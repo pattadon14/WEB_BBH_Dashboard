@@ -544,9 +544,33 @@ function renderOpdExtras(data, isToday) {
     document.getElementById('visit-mix-bar').setAttribute('aria-label',
         `Walk-in ${share(data.walkin)} มาตามนัด ${share(data.oapp_success)} ของทั้งหมด ${fmtN(total)} ครั้ง`);
 
+    // รอใบนัด/รอแล็บมีความหมายเฉพาะวันนี้ (เหมือนรอซักประวัติ/รอตรวจ)
+    Object.entries(data.follow || {}).forEach(([k, n]) =>
+        setText('fl_' + k, !isToday && TODAY_ONLY.includes(k) ? '—' : fmtN(n)));
+    renderShare('visit-clinic-share', data.depts || [], 'dept');
+
     renderDeptChart(data.depts || []);
     renderApptTimeChart(data.appt_times || []);
     renderNationChart(data.nations || []);
+}
+
+// สัดส่วนรายคลินิกในการ์ด 2–3: 5 อันดับแรก ที่เหลือกดดูเพิ่ม · % ของผลรวมทุกแถว · คลิกแถวดูรายชื่อ
+function renderShare(id, rows, type) {
+    const box = document.getElementById(id);
+    const sum = rows.reduce((s, r) => s + r.total, 0);
+    if (!sum) { box.innerHTML = '<p class="er-note">ไม่มีข้อมูลในวันที่เลือก</p>'; return; }
+    const open = box.querySelector('details')?.open;   // รีเฟรชทุก 60 วินาที ไม่พับรายการที่เปิดอยู่
+    const row = r => {
+        const pct = r.total * 100 / sum;
+        return `<button type="button" class="opd-share" data-drill="${type}" data-key="${escHtml(r.name)}" title="คลิกเพื่อดูรายชื่อ">
+            <span>${escHtml(r.name.replace(/^\d+\s*/, ''))}</span>
+            <span><b>${fmtN(r.total)}</b> ${pct < 1 ? '&lt;1' : Math.round(pct)}%</span>
+            <span class="er-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>
+        </button>`;
+    };
+    const rest = rows.slice(5);
+    box.innerHTML = rows.slice(0, 5).map(row).join('') + (rest.length
+        ? `<details class="opd-share-more"${open ? ' open' : ''}><summary>อีก ${rest.length} รายการ (${fmtN(rest.reduce((s, r) => s + r.total, 0))} ราย)</summary>${rest.map(row).join('')}</details>` : '');
 }
 
 // สัญชาติ (patient.nationality) — 6 อันดับแรก ที่เหลือรวมเป็น "อื่นๆ"
@@ -693,6 +717,7 @@ async function loadOpdGeneralExtras() {
         renderFlowChart(data.hours || []);
         renderRoomChart(data.rooms || []);
         renderClinicChart(data.clinics || [], isToday);
+        renderShare('appt-clinic-share', (data.clinics || []).map(c => ({ name: c.name, total: c.came + c.miss })).sort((a, b) => b.total - a.total), 'appt');
     } catch (e) {
         console.error('Load OPD general extras:', e);
     }
@@ -1117,8 +1142,12 @@ const DRILL_TITLES = {
     wait_triage: 'รอซักประวัติ', wait_exam: 'รอตรวจ', finish: 'ตรวจเสร็จแล้ว', no_doctor: 'ไม่มีบันทึกพบแพทย์', not_seen: 'ไม่มีบันทึกพบแพทย์',
     admit: 'Admit', refer: 'Refer ส่งต่อ',
     dept: 'แผนก', payer: 'สิทธิ์', nation: 'สัญชาติ',
-    hour_in: 'มาลงทะเบียน', hour_seen: 'พบแพทย์ (ครั้งแรก)', room: 'จุดตรวจ'
+    hour_in: 'มาลงทะเบียน', hour_seen: 'พบแพทย์ (ครั้งแรก)', room: 'จุดตรวจ',
+    wheel: 'รถนั่ง', bed: 'รถนอน', appt_wheel: 'มาตามนัด: รถนั่ง', appt_bed: 'มาตามนัด: รถนอน',
+    next_appt: 'มีนัดครั้งต่อไป', wait_slip: 'รอรับใบนัด', lab_draw: 'รอเจาะเลือด', lab_result: 'รอผลแล็บ'
 };
+// สถานะ "รอ" ของวันที่ผ่านมาแล้วแสดง "—" และไม่เปิดรายชื่อ
+const TODAY_ONLY = ['wait_triage', 'wait_exam', 'wait_slip', 'lab_draw', 'lab_result'];
 
 // ตัวเลือกคอลัมน์ (bbh_drill.js): nowrap = บรรทัดเดียว · short = ตัดรหัสนำหน้า "115 " / "77- " · max = ยาวเกินตัดด้วย …
 const NW = { nowrap: true };
@@ -1141,6 +1170,10 @@ const DEST_COL = {
     refer: ['refer_to', 'ส่งต่อไปที่', { display: shortHosp, max: '16em' }]
 };
 const withDest = (list, type) => DEST_COL[type] ? list.map(c => c[0] === 'cur_dep' ? DEST_COL[type] : c) : list;
+
+// จุดตรวจของแพทย์: เพิ่มชื่อแพทย์ผู้ตรวจหลังชื่อผู้ป่วย และเป็นตัวกรองแรก
+const DOCTOR_COL = ['doctor', 'แพทย์ผู้ตรวจ', { max: '14em' }];
+const withDoctor = (list, type, at = 2) => type === 'room' ? [...list.slice(0, at), DOCTOR_COL, ...list.slice(at)] : list;
 
 const APPT_COLS = [
     ['hn', 'HN', NW], ['name', 'ชื่อ-สกุล', NW], ['appt_time', 'เวลานัด', NW], ['clinic', 'คลินิก', { short: true, max: '13em' }],
@@ -1176,8 +1209,7 @@ function openDrill(type, key, label, slot) {
 
     const date = getSelectedServiceDate();
     const isToday = date === getTodayServiceDate();
-    // วันที่ผ่านมาแล้วการ์ดรอซักประวัติ/รอตรวจแสดง "—" จึงไม่เปิดรายชื่อ
-    if (!isToday && (type === 'wait_triage' || type === 'wait_exam')) return;
+    if (!isToday && TODAY_ONLY.includes(type)) return;
     if (!isToday && type === 'no_doctor') type = 'not_seen';
 
     const qs = new URLSearchParams({ date, type, scope: opdScope });
@@ -1189,9 +1221,9 @@ function openDrill(type, key, label, slot) {
         sub: SCOPE_NAMES[opdScope] + ' · วันที่ ' + formatThaiDate(date),
         url: '../api/opd_visit_list.php?' + qs,
         placeholder: 'ค้นหา HN / ชื่อ / แผนก / สิทธิ์',
-        cols: data => data.kind === 'appt' ? APPT_COLS : withDest(VISIT_COLS, type),
-        exportCols: data => data.kind === 'appt' ? APPT_COLS : withDest(VISIT_EXPORT, type),
-        filters: data => data.kind === 'appt' ? DRILL_FILTERS.appt : withDest(DRILL_FILTERS.visit, type),
+        cols: data => data.kind === 'appt' ? APPT_COLS : withDoctor(withDest(VISIT_COLS, type), type),
+        exportCols: data => data.kind === 'appt' ? APPT_COLS : withDoctor(withDest(VISIT_EXPORT, type), type),
+        filters: data => data.kind === 'appt' ? DRILL_FILTERS.appt : withDoctor(withDest(DRILL_FILTERS.visit, type), type, 0),
         mapRows: data => data.rows.map(r => ({ ...r, ptkind: r.is_new ? 'ผู้ป่วยใหม่' : 'ผู้ป่วยเก่า' })),
         cell: drillCell,
         file: `OPD_${type}${key ? '_' + key.replace(/[^\wก-๙]+/g, '-') : ''}_${date}.csv`,
@@ -1239,4 +1271,4 @@ bindFyRows(document.getElementById('opd-top10-tbody'), 'tr[data-pdx]', t => {
 
 // ตัวเลข/การ์ดที่คลิกได้ในแท็บตรวจโรคทั่วไป (แท่งกราฟเรียก openDrill ผ่าน DRILL_BAR)
 const opdGeneralTab = document.getElementById('opd-tab-general');
-if (opdGeneralTab) bbhDrill.bind(opdGeneralTab, type => openDrill(type));
+if (opdGeneralTab) bbhDrill.bind(opdGeneralTab, (type, n) => openDrill(type, n.dataset.key, n.dataset.key?.replace(/^\d+\s*/, '')));

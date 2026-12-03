@@ -153,6 +153,17 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span><i class="er-dot mix-walkin" aria-hidden="true"></i>Walk-in <b id="mix-walkin-pct">–</b></span>
                             <span><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="mix-appt-pct">–</b></span>
                         </div>
+                        <h3 class="er-h3 er-h3-gap">แยกตามแผนกที่ลงทะเบียน</h3>
+                        <div id="visit-clinic-share"></div>
+                        <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย</h3>
+                        <div class="er-stat" data-drill="wheel">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-wheelchair"></i></span>รถนั่ง</span>
+                            <span class="er-stat-value"><b id="fl_wheel">—</b> ราย</span>
+                        </div>
+                        <div class="er-stat" data-drill="bed">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bed"></i></span>รถนอน</span>
+                            <span class="er-stat-value"><b id="fl_bed">—</b> ราย</span>
+                        </div>
                     </section>
 
                     <!-- % คิดจากนัดที่ไม่ได้ยกเลิก (มา + ไม่มา) -->
@@ -173,6 +184,17 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div class="er-stat" data-drill="appt_miss">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-square-xmark"></i></span><span id="miss_label">ไม่มาตามนัด</span></span>
                             <span class="er-stat-value"><b id="miss_today">—</b> ราย <small id="miss_pct">–</small></span>
+                        </div>
+                        <h3 class="er-h3 er-h3-gap">แยกตามคลินิกที่นัด</h3>
+                        <div id="appt-clinic-share"></div>
+                        <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (ที่มาตามนัด)</h3>
+                        <div class="er-stat" data-drill="appt_wheel">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-wheelchair"></i></span>รถนั่ง</span>
+                            <span class="er-stat-value"><b id="fl_appt_wheel">—</b> ราย</span>
+                        </div>
+                        <div class="er-stat" data-drill="appt_bed">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bed"></i></span>รถนอน</span>
+                            <span class="er-stat-value"><b id="fl_appt_bed">—</b> ราย</span>
                         </div>
                     </section>
 
@@ -199,7 +221,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="opd-sec5">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">5</span>
-                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 แถวรวมได้ยอดทั้งหมด</p></div>
+                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 แถวแรกรวมได้ยอดทั้งหมด</p></div>
                         </header>
                         <div class="er-stat" data-drill="wait_triage">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-nurse"></i></span>รอซักประวัติ</span>
@@ -217,6 +239,24 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             title="กลับบ้าน / Admit / อยู่ห้องยา–การเงิน โดยไม่มีบันทึกเวลาพบแพทย์ (เช่น รับยาเดิม ตรวจแล็บ หรือลืมกดเวลา)">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>ไม่มีบันทึกพบแพทย์ <small>รับยาเดิม ตรวจแล็บ หรือไม่ได้กดเวลา</small></span>
                             <span class="er-stat-value"><b id="no_doctor">—</b> ราย</span>
+                        </div>
+                        <h3 class="er-h3 er-h3-gap">นัดต่อและแล็บ</h3>
+                        <p class="er-sec-sub">นับซ้อนกับ 4 แถวด้านบน</p>
+                        <div class="er-stat" data-drill="next_appt">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>มีนัดครั้งต่อไป <small>พบแพทย์และออกใบนัดแล้ว</small></span>
+                            <span class="er-stat-value"><b id="fl_next_appt">—</b> ราย</span>
+                        </div>
+                        <div class="er-stat" data-drill="wait_slip">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-plus"></i></span>รอรับใบนัด <small>อยู่จุดออกใบนัด ยังไม่มีนัด</small></span>
+                            <span class="er-stat-value"><b id="fl_wait_slip">—</b> ราย</span>
+                        </div>
+                        <div class="er-stat" data-drill="lab_draw">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-syringe"></i></span>รอเจาะเลือด <small>แล็บยังไม่รับสิ่งส่งตรวจ</small></span>
+                            <span class="er-stat-value"><b id="fl_lab_draw">—</b> ราย</span>
+                        </div>
+                        <div class="er-stat" data-drill="lab_result">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-flask-vial"></i></span>รอผลแล็บ</span>
+                            <span class="er-stat-value"><b id="fl_lab_result">—</b> ราย</span>
                         </div>
                     </section>
 

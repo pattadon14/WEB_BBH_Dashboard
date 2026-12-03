@@ -89,7 +89,7 @@ $VISIT_FILTERS = [
                         ORDER BY t.service_begin_datetime LIMIT 1) = :key",
     // ส่วนช่วงเวลา: การวินิจฉัยหลัก (นิยามเดียวกับ api/opd_top10_disease.php)
     'pdx'         => 'EXISTS (SELECT 1 FROM vn_stat vs WHERE vs.vn = o.vn AND vs.pdx = :key)',
-];
+] + opd_visit_conditions();
 $APPT_FILTERS = [
     'appt'      => "(($APPT_CAME) OR ($APPT_MISS))",
     'appt_came' => $APPT_CAME,
@@ -154,6 +154,7 @@ try {
                 COALESCE(n.name, 'ไม่ระบุ')                  AS nation,
                 TO_CHAR(st.screen_at, 'HH24:MI')             AS screen_at,
                 TO_CHAR(st.doctor_at, 'HH24:MI')             AS doctor_at,
+                d.name                                       AS doctor,
                 (EXTRACT(EPOCH FROM st.screen_at - (o.vstdate + o.vsttime)) / 60)::int AS wait_screen,
                 (EXTRACT(EPOCH FROM st.doctor_at - st.screen_at) / 60)::int           AS wait_doctor,
                 (p.firstday = o.vstdate)                     AS is_new,
@@ -172,10 +173,13 @@ try {
             LEFT JOIN LATERAL (
                 SELECT
                     MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-SCREEN') AS screen_at,
-                    MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR') AS doctor_at
+                    MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR') AS doctor_at,
+                    -- แพทย์ของบันทึกพบแพทย์ครั้งแรก (บันทึกเดียวกับที่ใช้ระบุจุดตรวจ)
+                    (ARRAY_AGG(s.doctor ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS doctor_code
                 FROM ovst_service_time s
                 WHERE s.vn = o.vn
             ) st ON TRUE
+            LEFT JOIN doctor d ON d.code = st.doctor_code
             WHERE {$visitDate}
               AND o.main_dep IN (" . opd_dep_sql($scope) . ")
               AND {$VISIT_FILTERS[$type]}

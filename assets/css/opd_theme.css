@@ -69,6 +69,16 @@
 .er-theme.opd-theme .opd-cap-sub { display: block; margin-top: 2px; font-size: 1.05rem; font-weight: 400; line-height: 1.3; color: var(--er-muted-text); }
 .er-theme.opd-theme .er-stats .er-chart { margin-bottom: 0; }
 
+/* การ์ด 2–5 สูงตามเนื้อหา (การ์ด 4 มีแค่ 3 แถว ไม่ยืดเป็นที่ว่าง) */
+.er-theme.opd-theme .er-cols { align-items: start; }
+/* สัดส่วนรายคลินิกในการ์ด 2–3: ชื่อ | จำนวน % / แถบสัดส่วนเต็มแถว */
+.er-theme.opd-theme .opd-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; font-size: 1.15rem; color: var(--er-ink-text); cursor: pointer; }
+.er-theme.opd-theme .opd-share:hover { color: var(--er-text); }
+.er-theme.opd-theme .opd-share b { font-variant-numeric: tabular-nums; color: var(--er-text); }
+.er-theme.opd-theme .opd-share .er-meter { grid-column: 1 / -1; height: 6px; }
+.er-theme.opd-theme .opd-share-more summary { padding: 6px 0; font-size: 1.15rem; color: var(--er-text); cursor: pointer; }
+:root .er-theme.opd-theme :is(.opd-share, .opd-share-more summary):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+
 /* ปุ่มไปแท็บเวลารอ */
 :root .er-theme.opd-theme .opd-wait-more { border-color: var(--er-card-line); background: var(--er-wash); color: var(--er-text); }
 :root .er-theme.opd-theme .opd-wait-more:is(:hover, :focus-visible) { background: var(--er-solid); color: var(--er-on-solid); }

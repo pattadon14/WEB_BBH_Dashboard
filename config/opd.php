@@ -64,3 +64,37 @@ function opd_appt_miss_sql(string $date, string $scope = 'all', string $a = 'oa'
         AND $a.depcode IN (" . opd_dep_sql($scope) . ")
         AND NOT EXISTS (SELECT 1 FROM patient pd WHERE pd.hn = $a.hn AND pd.death IS NOT NULL AND pd.death <> 'N')";
 }
+
+// จุดหลังพบแพทย์ที่พยาบาลออกใบนัด: Exit ทั่วไป/นัด/กระดูก/คลินิกพิเศษ, หลังพบแพทย์ med/NCD
+// ไม่รวม 199 Exit ARI — ผู้ป่วยที่ผ่านจุดนี้มีนัดต่อแค่ 15% (ตรวจ 23 พ.ย.–2 ธ.ค. 2569)
+const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
+
+// เงื่อนไขของ visit (alias o) ที่ใช้ทั้งนับบนการ์ด (opd_visit_today.php) และดึงรายชื่อ (opd_visit_list.php)
+//  - wheel / bed  : opdscreen.walk_id 3 = รถเข็น, 4 = รถนอน (appt_* = เฉพาะที่มาตามนัด)
+//  - next_appt    : พบแพทย์แล้วและมีนัดครั้งต่อไปที่ออกจาก visit นี้ (ไม่นับที่ยกเลิก)
+//  - wait_slip    : พบแพทย์แล้ว อยู่ที่จุดออกใบนัด ยังไม่มีนัดครั้งต่อไป
+//  - lab_draw     : มีใบสั่งแล็บของวันนั้นที่ห้องแล็บยังไม่รับสิ่งส่งตรวจ
+//  - lab_result   : ห้องแล็บรับครบแล้วแต่ยังรายงานผลไม่ครบ
+//    ไม่นับใบสั่งแม่ที่ไม่มีรายการตรวจ (สถานะค้าง) และแล็บส่งนอก/พยาธิ (ชื่อฟอร์มลงท้าย *) ที่รอผลเป็นวัน
+function opd_visit_conditions(): array
+{
+    $here = "o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999'";
+    $seen = "EXISTS (SELECT 1 FROM ovst_service_time sd WHERE sd.vn = o.vn AND sd.ovst_service_time_type_code = 'OPD-DOCTOR')";
+    $next = "EXISTS (SELECT 1 FROM oapp oa_n WHERE oa_n.vn = o.vn AND oa_n.nextdate > o.vstdate AND oa_n.oapp_status_id IS DISTINCT FROM 4)";
+    $walk = fn(int $id) => "EXISTS (SELECT 1 FROM opdscreen sw WHERE sw.vn = o.vn AND sw.walk_id = $id)";
+    $lab = fn(string $cond) => "EXISTS (SELECT 1 FROM lab_head h
+        WHERE h.vn = o.vn AND h.order_date = o.vstdate AND COALESCE(h.form_name, '') NOT LIKE '%*' AND $cond
+          AND EXISTS (SELECT 1 FROM lab_order l WHERE l.lab_order_number = h.lab_order_number))";
+    $draw = $lab("COALESCE(h.lab_receive, 'N') <> 'Y'");
+
+    return [
+        'wheel'      => $walk(3),
+        'bed'        => $walk(4),
+        'appt_wheel' => $walk(3) . ' AND ' . opd_appt_came_sql(),
+        'appt_bed'   => $walk(4) . ' AND ' . opd_appt_came_sql(),
+        'next_appt'  => "$seen AND $next",
+        'wait_slip'  => "$here AND $seen AND o.cur_dep IN ('" . implode("','", OPD_SLIP_DEPS) . "') AND NOT $next",
+        'lab_draw'   => "$here AND $draw",
+        'lab_result' => "$here AND NOT $draw AND " . $lab("COALESCE(h.confirm_report, 'N') <> 'Y'"),
+    ];
+}

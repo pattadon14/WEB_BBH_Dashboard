@@ -123,6 +123,24 @@ try {
 
     /*
     ==========================
+    รถเข็น/รถนอน, นัดครั้งต่อไป, รอใบนัด, รอเจาะเลือด, รอผลแล็บ — นิยามใน config/opd.php (opd_visit_conditions)
+    ==========================
+    */
+
+    $follow_cols = [];
+    foreach (opd_visit_conditions() as $name => $cond) {
+        $follow_cols[] = "COUNT(*) FILTER (WHERE $cond) AS $name";
+    }
+    $stmt = $conn->prepare("SELECT " . implode(",\n            ", $follow_cols) . "
+        FROM ovst o
+        WHERE o.vstdate = :targetDate
+          AND o.main_dep IN (" . opd_dep_sql($scope) . ")
+    ");
+    $stmt->execute([':targetDate' => $targetDate]);
+    $follow = array_map('intval', $stmt->fetch(PDO::FETCH_ASSOC));
+
+    /*
+    ==========================
     จำนวนคน / ผู้ป่วยใหม่ / Admit / Refer (visit ชุด OPD เดียวกับยอดรวม)
     - ผู้ป่วยใหม่ : จำนวนคน (HN) ที่ patient.firstday = วันที่มารับบริการ (ลงทะเบียนครั้งแรกวันนั้น)
     - Admit      : visit ที่มี an
@@ -273,6 +291,7 @@ try {
         'admit'             => (int)$extra['admit'],
         'refer'             => (int)$extra['refer'],
         'prev_week'         => (int)$compare['prev_week'],
+        'follow'            => $follow,
         'depts'             => $depts,
         'nations'           => $nations,
         'appt_times'        => $appt_times,
