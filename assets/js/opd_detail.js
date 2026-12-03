@@ -532,7 +532,11 @@ function renderOpdExtras(data, isToday) {
     setText('oapp_success_pct', apptPct(data.oapp_success));
     setText('miss_pct', apptPct(data.miss_today));
     document.getElementById('appt-progress-bar').style.width = apptPct(data.oapp_success).replace('–', '0%');
-    document.getElementById('appt-progress').setAttribute('aria-label', `มาตามนัด ${apptPct(data.oapp_success)}`);
+    document.getElementById('appt-miss-bar').style.width = apptPct(data.miss_today).replace('–', '0%');
+    const missText = isToday ? 'ยังไม่มา' : 'ไม่มาตามนัด';
+    setText('miss_legend', missText);
+    document.getElementById('appt-progress').setAttribute('aria-label',
+        `มาตามนัด ${apptPct(data.oapp_success)} ${missText} ${apptPct(data.miss_today)}`);
 
     // Walk-in + มาตามนัด = ยอดรวม (นิยามใน config/opd.php)
     const total = data.opd_total_today;

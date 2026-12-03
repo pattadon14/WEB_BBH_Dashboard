@@ -133,7 +133,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                 </section>
 
                 <!-- 2–5 ผู้ป่วยของวันที่เลือก: แต่ละหมวดเป็นการ์ดของตัวเอง แต่ละแถวคลิกดูรายชื่อ -->
-                <div class="er-cols">
+                <div class="opd-cols-box"><div class="er-cols">
 
                     <!-- Walk-in + มาตามนัด = ทั้งหมด (config/opd.php) -->
                     <section class="er-panel er-col" aria-labelledby="opd-sec2">
@@ -141,6 +141,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-sec-no" aria-hidden="true">2</span>
                             <div><h2 class="er-h2" id="opd-sec2">ประเภทการมารับบริการ <?= opd_info_btn('sec2', 'ประเภทการมารับบริการ') ?></h2><p class="er-sec-sub">Walk-in และมาตามนัด</p></div>
                         </header>
+                        <div class="opd-split"><div>
                         <div class="er-stat er-stat-lead" data-drill="walkin">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-person-walking"></i></span>Walk-in <small>มารับบริการโดยไม่มีนัดล่วงหน้า</small></span>
                             <span class="er-stat-value"><b id="walkin_today">—</b> ราย</span>
@@ -153,8 +154,6 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span><i class="er-dot mix-walkin" aria-hidden="true"></i>Walk-in <b id="mix-walkin-pct">–</b></span>
                             <span><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="mix-appt-pct">–</b></span>
                         </div>
-                        <h3 class="er-h3 er-h3-gap">แยกตามแผนกที่ลงทะเบียน</h3>
-                        <div id="visit-clinic-share"></div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย</h3>
                         <div class="er-stat" data-drill="wheel">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-wheelchair"></i></span>รถนั่ง</span>
@@ -164,6 +163,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bed"></i></span>รถนอน</span>
                             <span class="er-stat-value"><b id="fl_bed">—</b> ราย</span>
                         </div>
+                        </div><div>
+                        <h3 class="er-h3 er-h3-gap">แยกตามแผนกที่ลงทะเบียน</h3>
+                        <div id="visit-clinic-share"></div>
+                        </div></div>
                     </section>
 
                     <!-- % คิดจากนัดที่ไม่ได้ยกเลิก (มา + ไม่มา) -->
@@ -172,21 +175,27 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-sec-no" aria-hidden="true">3</span>
                             <div><h2 class="er-h2"><span id="appt-section-title">นัดหมายวันนี้</span> <?= opd_info_btn('sec3', 'นัดหมาย') ?></h2><p class="er-sec-sub">ไม่นับนัดที่ยกเลิก</p></div>
                         </header>
+                        <div class="opd-split"><div>
                         <div class="er-stat er-stat-lead" data-drill="appt">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>นัดทั้งหมด</span>
                             <span class="er-stat-value"><b id="appoint_today">—</b> ราย</span>
                         </div>
-                        <div class="er-meter opd-appt-meter" role="img" id="appt-progress" aria-label="สัดส่วนมาตามนัด"><span id="appt-progress-bar"></span></div>
+                        <div class="er-mix-bar" role="img" id="appt-progress" aria-label="สัดส่วนมาตามนัด">
+                            <span class="mix-appt" id="appt-progress-bar"></span>
+                            <span class="mix-miss" id="appt-miss-bar"></span>
+                        </div>
+                        <div class="er-mix-legend">
+                            <span><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="oapp_success_pct">–</b></span>
+                            <span><i class="er-dot mix-miss" aria-hidden="true"></i><span id="miss_legend">ไม่มาตามนัด</span> <b id="miss_pct">–</b></span>
+                        </div>
                         <div class="er-stat" data-drill="appt_came">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-square-check"></i></span>มาตามนัด</span>
-                            <span class="er-stat-value"><b id="oapp_success">—</b> ราย <small id="oapp_success_pct">–</small></span>
+                            <span class="er-stat-value"><b id="oapp_success">—</b> ราย</span>
                         </div>
                         <div class="er-stat" data-drill="appt_miss">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-square-xmark"></i></span><span id="miss_label">ไม่มาตามนัด</span></span>
-                            <span class="er-stat-value"><b id="miss_today">—</b> ราย <small id="miss_pct">–</small></span>
+                            <span class="er-stat-value"><b id="miss_today">—</b> ราย</span>
                         </div>
-                        <h3 class="er-h3 er-h3-gap">แยกตามคลินิกที่นัด</h3>
-                        <div id="appt-clinic-share"></div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (ที่มาตามนัด)</h3>
                         <div class="er-stat" data-drill="appt_wheel">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-wheelchair"></i></span>รถนั่ง</span>
@@ -196,6 +205,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bed"></i></span>รถนอน</span>
                             <span class="er-stat-value"><b id="fl_appt_bed">—</b> ราย</span>
                         </div>
+                        </div><div>
+                        <h3 class="er-h3 er-h3-gap">แยกตามคลินิกที่นัด</h3>
+                        <div id="appt-clinic-share"></div>
+                        </div></div>
                     </section>
 
                     <section class="er-panel er-col" aria-labelledby="opd-sec4">
@@ -223,6 +236,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-sec-no" aria-hidden="true">5</span>
                             <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 แถวแรกรวมได้ยอดทั้งหมด</p></div>
                         </header>
+                        <div class="opd-split"><div>
                         <div class="er-stat" data-drill="wait_triage">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-nurse"></i></span>รอซักประวัติ</span>
                             <span class="er-stat-value"><b id="wait_triage">—</b> ราย</span>
@@ -240,8 +254,8 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>ไม่มีบันทึกพบแพทย์ <small>รับยาเดิม ตรวจแล็บ หรือไม่ได้กดเวลา</small></span>
                             <span class="er-stat-value"><b id="no_doctor">—</b> ราย</span>
                         </div>
-                        <h3 class="er-h3 er-h3-gap">นัดต่อและแล็บ</h3>
-                        <p class="er-sec-sub">นับซ้อนกับ 4 แถวด้านบน</p>
+                        </div><div>
+                        <h3 class="er-h3 er-h3-gap">รายละเอียดเพิ่มเติม <small class="opd-cap-sub">นับซ้อนกับสถานะการตรวจ</small></h3>
                         <div class="er-stat" data-drill="next_appt">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>มีนัดครั้งต่อไป <small>พบแพทย์และออกใบนัดแล้ว</small></span>
                             <span class="er-stat-value"><b id="fl_next_appt">—</b> ราย</span>
@@ -258,9 +272,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-flask-vial"></i></span>รอผลแล็บ</span>
                             <span class="er-stat-value"><b id="fl_lab_result">—</b> ราย</span>
                         </div>
+                        </div></div>
                     </section>
 
-                </div>
+                </div></div>
 
                 <!-- 6 ข้อมูลของวันที่เลือก (api/opd_general_today.php, api/opd_visit_today.php, api/opd_service_kpi.php) -->
                 <section class="er-panel" aria-labelledby="opd-day-title">
