@@ -6,6 +6,7 @@
  *  - rooms : จุดที่บันทึกพบแพทย์ครั้งแรก (ovst_service_time.depcode) จำนวนที่ตรวจ + รอแพทย์เฉลี่ย
  *            รอแพทย์ = ซักประวัติครั้งแรกก่อนพบแพทย์ → พบแพทย์ นับเฉพาะ 0–360 นาที (กฎเดียวกับ opd_service_kpi.php)
  *  - clinics : นัดรายคลินิก มาตามนัด (visit) / ยังไม่มา (คน) นิยามเดียวกับการ์ดนัดหมาย (config/opd.php)
+ *              ไม่รวมคลินิกกายภาพ (clinic 002) เพราะไม่ใช่ของแผนก OPD
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -77,7 +78,8 @@ try {
                COUNT(DISTINCT oa.hn) FILTER (WHERE COALESCE(oa.visit_vn, '') = '')::int AS miss
         FROM oapp oa
         LEFT JOIN clinic cl ON cl.clinic = oa.clinic
-        WHERE ($came) OR ($miss)
+        WHERE (($came) OR ($miss))
+          AND oa.clinic IS DISTINCT FROM '002'
         GROUP BY 1
         ORDER BY 3 DESC, 2 DESC");
     $stmt->execute([':d1' => $date, ':d2' => $date]);

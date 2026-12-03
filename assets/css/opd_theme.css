@@ -88,24 +88,68 @@
 @container opd-cols (min-width: 700px) {
     .er-theme.opd-theme .opd-cols-box .er-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-cols-box .er-panel:nth-child(n+3) { grid-column: 1 / -1; }
-    .er-theme.opd-theme .er-panel:nth-child(4) .opd-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .er-theme.opd-theme .er-panel:nth-child(4) .opd-split > div + div > .er-h3-gap { margin-top: 0; padding-top: 0; border-top: 0; }
 }
 @container opd-cols (min-width: 1100px) {
     .er-theme.opd-theme .opd-cols-box .er-panel:nth-child(n+3) { grid-column: auto; }
-    /* การ์ด 4 มี 3 แถว: กระจายให้เต็มความสูงเท่าการ์ด 5 */
+    /* การ์ด 4: วงแหวนอยู่กลางความสูงเท่าการ์ด 5 */
     .er-theme.opd-theme .opd-cols-box .er-panel:nth-child(3) { display: flex; flex-direction: column; }
-    .er-theme.opd-theme .opd-cols-box .er-panel:nth-child(3) .er-stat { flex: 1; }
+    .er-theme.opd-theme .opd-gauges { margin: auto 0; }
     .er-theme.opd-theme .opd-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-split > div + div > .er-h3-gap { margin-top: 0; padding-top: 0; border-top: 0; }
+    /* รายการคลินิก: สูงเท่าเนื้อหาฝั่งซ้ายพอดี ที่เหลือเลื่อนดู */
+    .er-theme.opd-theme .opd-split > div + div { display: flex; flex-direction: column; }
+    .er-theme.opd-theme .opd-share-list { flex: 1 1 0px; min-height: 240px; max-height: none; }
 }
 /* สัดส่วนรายคลินิกในการ์ด 2–3: ชื่อ | จำนวน % / แถบสัดส่วนเต็มแถว */
-.er-theme.opd-theme .opd-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; font-size: 1.15rem; color: var(--er-ink-text); cursor: pointer; }
-.er-theme.opd-theme .opd-share:hover { color: var(--er-text); }
+.er-theme.opd-theme .opd-share-list {
+    max-height: 300px; overflow-y: auto; margin: 0 -8px; padding-bottom: 14px;
+    scrollbar-width: thin; scrollbar-color: var(--er-solid) var(--er-tint);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+}
+.er-theme.opd-theme .opd-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 1.15rem; color: var(--er-ink-text); cursor: pointer; }
+/* เงานูนของ [data-drill] (opd_tabs.css) ทำให้แถวไม่มีพื้นดูเป็นกล่องเหลี่ยม → ใช้พื้นอ่อนมุมมนแทน */
+:root .er-theme.opd-theme #opd-tab-general :is(.opd-share, .er-mix-legend [data-drill]):hover { box-shadow: none; }
+.er-theme.opd-theme .opd-share:hover { background: var(--er-tint); color: var(--er-text); }
+.er-theme.opd-theme .opd-share:hover .er-meter { background: var(--er-page-bg); }
 .er-theme.opd-theme .opd-share b { font-variant-numeric: tabular-nums; color: var(--er-text); }
 .er-theme.opd-theme .opd-share .er-meter { grid-column: 1 / -1; height: 6px; }
-.er-theme.opd-theme .opd-share-more summary { padding: 6px 0; font-size: 1.15rem; color: var(--er-text); cursor: pointer; }
-:root .er-theme.opd-theme :is(.opd-share, .opd-share-more summary):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+:root .er-theme.opd-theme #opd-tab-general .opd-share:focus-visible { outline: 2px solid var(--er-solid); outline-offset: -2px; }
+
+/* การ์ด 4: วงแหวน KPI ตามช่วงเวลา (เติมวงตาม % ของยอดรวม — opd_detail.js) */
+.er-theme.opd-theme .opd-gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.er-theme.opd-theme .opd-gauge { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 12px 4px; border-radius: 14px; text-align: center; color: var(--er-ink-text); }
+.er-theme.opd-theme .opd-gauge > small { font-size: 1.05rem; color: var(--er-muted-text); }
+.er-theme.opd-theme .opd-ring { position: relative; display: block; width: min(100%, 168px); aspect-ratio: 1; }
+.er-theme.opd-theme .opd-ring svg { display: block; width: 100%; transform: rotate(-90deg); }
+.er-theme.opd-theme .opd-ring circle { fill: none; stroke: var(--er-tint); stroke-width: 12; }
+.er-theme.opd-theme .opd-ring .opd-ring-fill { stroke: var(--er-solid); stroke-dasharray: 100 102; stroke-dashoffset: 101; transition: stroke-dashoffset 700ms ease-out; }
+.er-theme.opd-theme .opd-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.er-theme.opd-theme .opd-ring b { font-size: 2.4rem; color: var(--er-text); font-variant-numeric: tabular-nums; }
+.er-theme.opd-theme .opd-ring small { font-size: 1.05rem; color: var(--er-muted-text); }
+.er-theme.opd-theme .opd-gauge-pct { margin: 6px 0 2px; padding: 1px 12px; border-radius: 999px; background: var(--er-tint); color: var(--er-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.er-theme.opd-theme .opd-gauge-name { font-weight: 700; line-height: 1.3; }
+.er-theme.opd-theme .opd-gauge-name i { display: block; margin: 4px 0 2px; color: var(--er-text); }
+
+/* การ์ด 5: 4 สถานะหลักเป็นช่อง (ชื่อ / ตัวเลข / คำอธิบาย ตรงแนวกัน) · รายละเอียดเป็นแถว 2 คอลัมน์ */
+.er-theme.opd-theme .opd-states-box { container: opd-states / inline-size; }
+.er-theme.opd-theme .opd-states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.er-theme.opd-theme .opd-state { display: grid; grid-template-rows: auto 1fr auto auto; gap: 4px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--er-tint); color: var(--er-ink-text); }
+.er-theme.opd-theme .opd-state .er-ico { background: var(--er-page-bg); }
+.er-theme.opd-theme .opd-state-name { font-weight: 700; line-height: 1.3; }
+.er-theme.opd-theme .opd-state .er-stat-value b { font-size: 2.4rem; line-height: 1.1; }
+.er-theme.opd-theme .opd-state small { font-size: 1.05rem; line-height: 1.3; color: var(--er-muted-text); }
+.er-theme.opd-theme .opd-more { display: grid; gap: 0 32px; }
+@container opd-states (min-width: 480px) {
+    .er-theme.opd-theme .opd-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .er-theme.opd-theme .opd-more .er-stat:nth-child(2) { border-top: 0; }
+}
+@container opd-states (min-width: 600px) {
+    .er-theme.opd-theme .opd-states { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+:root .er-theme.opd-theme #opd-tab-general :is(.opd-gauge, .opd-state):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    .er-theme.opd-theme .opd-ring .opd-ring-fill { transition: none; }
+}
 
 /* ปุ่มไปแท็บเวลารอ */
 :root .er-theme.opd-theme .opd-wait-more { border-color: var(--er-card-line); background: var(--er-wash); color: var(--er-text); }

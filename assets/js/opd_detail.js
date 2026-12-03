@@ -554,17 +554,22 @@ function renderOpdExtras(data, isToday) {
         setText('fl_' + k, !isToday && TODAY_ONLY.includes(k) ? '—' : fmtN(n)));
     renderShare('visit-clinic-share', data.depts || [], 'dept');
 
+    // วงแหวนช่วงเวลา: % ของยอดรวม (3 วงรวมกัน = ผู้มารับบริการทั้งหมด)
+    ['before_time', 'worktime', 'after_time'].forEach(id => {
+        setText(id + '_pct', share(data[id]));
+        document.getElementById(id + '_ring').style.strokeDashoffset = data[id] ? 100 - data[id] * 100 / total : 101;
+    });
+
     renderDeptChart(data.depts || []);
     renderApptTimeChart(data.appt_times || []);
     renderNationChart(data.nations || []);
 }
 
-// สัดส่วนรายคลินิกในการ์ด 2–3: 5 อันดับแรก ที่เหลือกดดูเพิ่ม · % ของผลรวมทุกแถว · คลิกแถวดูรายชื่อ
+// สัดส่วนรายคลินิกในการ์ด 2–3: เลื่อนดูได้ทุกแถวในกรอบ · % ของผลรวมทุกแถว · คลิกแถวดูรายชื่อ
 function renderShare(id, rows, type) {
     const box = document.getElementById(id);
     const sum = rows.reduce((s, r) => s + r.total, 0);
     if (!sum) { box.innerHTML = '<p class="er-note">ไม่มีข้อมูลในวันที่เลือก</p>'; return; }
-    const open = box.querySelector('details')?.open;   // รีเฟรชทุก 60 วินาที ไม่พับรายการที่เปิดอยู่
     const row = r => {
         const pct = r.total * 100 / sum;
         return `<button type="button" class="opd-share" data-drill="${type}" data-key="${escHtml(r.name)}" title="คลิกเพื่อดูรายชื่อ">
@@ -573,9 +578,7 @@ function renderShare(id, rows, type) {
             <span class="er-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>
         </button>`;
     };
-    const rest = rows.slice(5);
-    box.innerHTML = rows.slice(0, 5).map(row).join('') + (rest.length
-        ? `<details class="opd-share-more"${open ? ' open' : ''}><summary>อีก ${rest.length} รายการ (${fmtN(rest.reduce((s, r) => s + r.total, 0))} ราย)</summary>${rest.map(row).join('')}</details>` : '');
+    box.innerHTML = rows.map(row).join('');
 }
 
 // สัญชาติ (patient.nationality) — 6 อันดับแรก ที่เหลือรวมเป็น "อื่นๆ"

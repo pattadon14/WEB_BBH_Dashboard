@@ -165,7 +165,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         </div>
                         </div><div>
                         <h3 class="er-h3 er-h3-gap">แยกตามประเภทคลินิค</h3>
-                        <div id="visit-clinic-share"></div>
+                        <div id="visit-clinic-share" class="opd-share-list"></div>
                         </div></div>
                     </section>
 
@@ -198,73 +198,101 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-value"><b id="fl_appt_bed">—</b> ราย</span>
                         </div>
                         </div><div>
-                        <h3 class="er-h3 er-h3-gap">แยกตามประเภทคลินิค <small class="opd-cap-sub">ผู้ที่นัดหลายคลินิกนับทุกคลินิก</small></h3>
-                        <div id="appt-clinic-share"></div>
+                        <h3 class="er-h3 er-h3-gap">แยกตามประเภทคลินิค</h3>
+                        <div id="appt-clinic-share" class="opd-share-list"></div>
                         </div></div>
                     </section>
 
                     <section class="er-panel er-col" aria-labelledby="opd-sec4">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">4</span>
-                            <div><h2 class="er-h2" id="opd-sec4">แยกตามช่วงเวลา <?= opd_info_btn('sec4', 'แยกตามช่วงเวลา') ?></h2><p class="er-sec-sub">ตามเวลาที่ลงทะเบียน</p></div>
+                            <div><h2 class="er-h2" id="opd-sec4">แยกตามช่วงเวลา <?= opd_info_btn('sec4', 'แยกตามช่วงเวลา') ?></h2><p class="er-sec-sub">ตามเวลาที่ลงทะเบียน, % ของผู้มารับบริการทั้งหมด</p></div>
                         </header>
-                        <div class="er-stat" data-drill="night">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-moon"></i></span>ก่อนเวลาราชการ <small>20:01 – 07:59 น.</small></span>
-                            <span class="er-stat-value"><b id="before_time">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="morning">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-sun"></i></span>ในเวลาราชการ <small>08:00 – 15:59 น.</small></span>
-                            <span class="er-stat-value"><b id="worktime">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="evening">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-cloud-sun"></i></span>นอกเวลาราชการ <small>16:00 – 20:00 น.</small></span>
-                            <span class="er-stat-value"><b id="after_time">—</b> ราย</span>
+                        <div class="opd-gauges">
+                            <div class="opd-gauge" data-drill="night">
+                                <span class="opd-ring">
+                                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="opd-ring-fill" id="before_time_ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
+                                    <span><b id="before_time">—</b><small>ราย</small></span>
+                                </span>
+                                <span class="opd-gauge-pct" id="before_time_pct">—</span>
+                                <span class="opd-gauge-name"><i class="fa-solid fa-moon" aria-hidden="true"></i> ก่อนเวลาราชการ</span>
+                                <small>20:01 – 07:59</small>
+                            </div>
+                            <div class="opd-gauge" data-drill="morning">
+                                <span class="opd-ring">
+                                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="opd-ring-fill" id="worktime_ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
+                                    <span><b id="worktime">—</b><small>ราย</small></span>
+                                </span>
+                                <span class="opd-gauge-pct" id="worktime_pct">—</span>
+                                <span class="opd-gauge-name"><i class="fa-solid fa-sun" aria-hidden="true"></i> ในเวลาราชการ</span>
+                                <small>08:00 – 15:59</small>
+                            </div>
+                            <div class="opd-gauge" data-drill="evening">
+                                <span class="opd-ring">
+                                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="opd-ring-fill" id="after_time_ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
+                                    <span><b id="after_time">—</b><small>ราย</small></span>
+                                </span>
+                                <span class="opd-gauge-pct" id="after_time_pct">—</span>
+                                <span class="opd-gauge-name"><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i> นอกเวลาราชการ</span>
+                                <small>16:00 – 20:00</small>
+                            </div>
                         </div>
                     </section>
 
-                    <!-- 4 แถวรวมได้ยอดรวม -->
+                    <!-- 4 ช่องบนรวมได้ยอดรวม -->
                     <section class="er-panel er-col" aria-labelledby="opd-sec5">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">5</span>
-                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 แถวแรกรวมได้ยอดทั้งหมด</p></div>
+                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 ช่องบนรวมได้ยอดทั้งหมด</p></div>
                         </header>
-                        <div class="opd-split"><div>
-                        <div class="er-stat" data-drill="wait_triage">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-nurse"></i></span>รอซักประวัติ</span>
-                            <span class="er-stat-value"><b id="wait_triage">—</b> ราย</span>
+                        <div class="opd-states-box">
+                            <div class="opd-states">
+                                <div class="opd-state" data-drill="wait_triage">
+                                    <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-nurse"></i></span>
+                                    <span class="opd-state-name">รอซักประวัติ</span>
+                                    <span class="er-stat-value"><b id="wait_triage">—</b> ราย</span>
+                                    <small>ยังไม่ซักประวัติ</small>
+                                </div>
+                                <div class="opd-state" data-drill="wait_exam">
+                                    <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stethoscope"></i></span>
+                                    <span class="opd-state-name">รอตรวจ</span>
+                                    <span class="er-stat-value"><b id="wait_exam">—</b> ราย</span>
+                                    <small>ซักประวัติแล้ว</small>
+                                </div>
+                                <div class="opd-state" data-drill="finish">
+                                    <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                                    <span class="opd-state-name">ตรวจเสร็จแล้ว</span>
+                                    <span class="er-stat-value"><b id="finish_exam">—</b> ราย</span>
+                                    <small>พบแพทย์แล้ว</small>
+                                </div>
+                                <div class="opd-state" data-drill="no_doctor"
+                                    title="กลับบ้าน / Admit / อยู่ห้องยา–การเงิน โดยไม่มีบันทึกเวลาพบแพทย์ (เช่น รับยาเดิม ตรวจแล็บ หรือลืมกดเวลา)">
+                                    <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>
+                                    <span class="opd-state-name">ไม่มีบันทึกพบแพทย์</span>
+                                    <span class="er-stat-value"><b id="no_doctor">—</b> ราย</span>
+                                    <small>เช่น รับยาเดิม ตรวจแล็บ</small>
+                                </div>
+                            </div>
+                            <h3 class="er-h3 er-h3-gap">รายละเอียดเพิ่มเติม <small class="opd-cap-sub">นับซ้อนกับสถานะการตรวจ</small></h3>
+                            <div class="opd-more">
+                                <div class="er-stat" data-drill="next_appt">
+                                    <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>มีนัดครั้งต่อไป <small>ออกใบนัดแล้ว</small></span>
+                                    <span class="er-stat-value"><b id="fl_next_appt">—</b> ราย</span>
+                                </div>
+                                <div class="er-stat" data-drill="wait_slip">
+                                    <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-plus"></i></span>รอรับใบนัด <small>อยู่จุดออกใบนัด</small></span>
+                                    <span class="er-stat-value"><b id="fl_wait_slip">—</b> ราย</span>
+                                </div>
+                                <div class="er-stat" data-drill="lab_draw">
+                                    <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-syringe"></i></span>รอเจาะเลือด <small>แล็บยังไม่รับสิ่งส่งตรวจ</small></span>
+                                    <span class="er-stat-value"><b id="fl_lab_draw">—</b> ราย</span>
+                                </div>
+                                <div class="er-stat" data-drill="lab_result">
+                                    <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-flask-vial"></i></span>รอผลแล็บ <small>แล็บรับสิ่งส่งตรวจแล้ว</small></span>
+                                    <span class="er-stat-value"><b id="fl_lab_result">—</b> ราย</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="er-stat" data-drill="wait_exam">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stethoscope"></i></span>รอตรวจ</span>
-                            <span class="er-stat-value"><b id="wait_exam">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="finish">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>ตรวจเสร็จแล้ว</span>
-                            <span class="er-stat-value"><b id="finish_exam">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="no_doctor"
-                            title="กลับบ้าน / Admit / อยู่ห้องยา–การเงิน โดยไม่มีบันทึกเวลาพบแพทย์ (เช่น รับยาเดิม ตรวจแล็บ หรือลืมกดเวลา)">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>ไม่มีบันทึกพบแพทย์ <small>รับยาเดิม ตรวจแล็บ หรือไม่ได้กดเวลา</small></span>
-                            <span class="er-stat-value"><b id="no_doctor">—</b> ราย</span>
-                        </div>
-                        </div><div>
-                        <h3 class="er-h3 er-h3-gap">รายละเอียดเพิ่มเติม <small class="opd-cap-sub">นับซ้อนกับสถานะการตรวจ</small></h3>
-                        <div class="er-stat" data-drill="next_appt">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>มีนัดครั้งต่อไป <small>พบแพทย์และออกใบนัดแล้ว</small></span>
-                            <span class="er-stat-value"><b id="fl_next_appt">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="wait_slip">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-plus"></i></span>รอรับใบนัด <small>อยู่จุดออกใบนัด ยังไม่มีนัด</small></span>
-                            <span class="er-stat-value"><b id="fl_wait_slip">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="lab_draw">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-syringe"></i></span>รอเจาะเลือด <small>แล็บยังไม่รับสิ่งส่งตรวจ</small></span>
-                            <span class="er-stat-value"><b id="fl_lab_draw">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="lab_result">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-flask-vial"></i></span>รอผลแล็บ</span>
-                            <span class="er-stat-value"><b id="fl_lab_result">—</b> ราย</span>
-                        </div>
-                        </div></div>
                     </section>
 
                 </div></div>
