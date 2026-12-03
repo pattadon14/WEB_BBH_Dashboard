@@ -142,7 +142,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
 $cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v3_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
-if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
+if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     readfile($cacheFile);

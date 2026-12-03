@@ -2364,3 +2364,19 @@ h1, h2, h3, h4, h5, h6 {
     }
 
 }
+
+/* ปุ่ม i → คำสั่ง SQL สำหรับ IT (er_info.js) · สีอิง currentColor ใช้ได้ทุกธีมและโหมดมืด */
+.er-sql { margin-top: 16px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 10px; }
+.er-sql > summary { padding: 10px 14px; font-weight: 700; cursor: pointer; border-radius: 10px; }
+.er-sql > summary:focus-visible, .er-sql-copy:focus-visible, .er-sql pre:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.er-sql-box { padding: 0 14px 14px; }
+.er-sql h5 { margin: 4px 0; font-size: 1em; font-weight: 700; }
+.er-sql ul { margin: 0; padding-left: 1.3em; }
+.er-sql li { margin: 3px 0; overflow-wrap: anywhere; }
+.er-sql mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, orange 38%, transparent); color: inherit; }
+.er-sql-q { margin-top: 16px; }
+.er-sql-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.er-sql-bar > span { opacity: .8; font-size: .9em; overflow-wrap: anywhere; }
+.er-sql-copy { margin-left: auto; min-height: 36px; padding: 4px 12px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.er-sql-copy:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.er-sql pre { max-height: 340px; margin: 6px 0 0; padding: 12px; overflow: auto; border-radius: 8px; background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; font: 13px/1.55 Consolas, monospace; white-space: pre; }

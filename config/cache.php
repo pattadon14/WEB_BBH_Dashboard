@@ -1,11 +1,16 @@
 <?php
 
+require_once __DIR__ . '/sql_view.php';
+
 // cache คำตอบ API ที่หน้าเว็บรีเฟรชอัตโนมัติ ไว้ใช้ร่วมกันทุกจอ
 // เปิดกี่จอพร้อมกันก็ query ฐานข้อมูล HOSxP แค่ครั้งเดียวต่อรอบ TTL
 // เรียกก่อน require database.php — ถ้าได้จาก cache จะจบเลยโดยไม่ต่อฐานข้อมูล
 // เก็บเฉพาะคำตอบที่สำเร็จ (HTTP 200, เป็น JSON และไม่มี key "error")
 function api_cache(string $key, int $ttl = 60): void
 {
+    if (bbh_sql_view()) {
+        return;
+    }
     $dir  = __DIR__ . '/../storage/cache/';
     $file = $dir . 'api_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $key) . '.json';
 

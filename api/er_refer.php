@@ -23,7 +23,7 @@ try {
 
     $cacheDir  = __DIR__ . '/../storage/cache/';
     $cacheFile = $cacheDir . 'er_refer_v2_' . $p['key'] . '.json';
-    if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 5 * 60) {
+    if (!bbh_sql_view() && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 5 * 60) {
         echo file_get_contents($cacheFile);
         exit;
     }

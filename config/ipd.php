@@ -77,7 +77,7 @@ function ipd_cached(string $name, array $p, callable $build, int $liveTtl = 60):
     $file = $dir . $name . '_' . $p['key'] . '.json';
     $ttl  = $p['end'] >= date('Y-m-d') ? $liveTtl : 30 * 60;
 
-    if (is_file($file) && time() - filemtime($file) < $ttl) {
+    if (!bbh_sql_view() && is_file($file) && time() - filemtime($file) < $ttl) {
         echo file_get_contents($file);
         return;
     }

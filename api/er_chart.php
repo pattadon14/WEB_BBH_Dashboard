@@ -24,7 +24,7 @@ try {
     $cacheTTL  = 5 * 60; // 5 นาที
 
     if (
-        file_exists($cacheFile) &&
+        !bbh_sql_view() && file_exists($cacheFile) &&
         (time() - filemtime($cacheFile)) < $cacheTTL
     ) {
         echo file_get_contents($cacheFile);

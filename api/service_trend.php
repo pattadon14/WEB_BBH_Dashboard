@@ -16,7 +16,7 @@ try {
     $cacheFile = $cacheDir . 'opd_trend_v2_' . $p['key'] . '.json';
     $cacheTTL  = $p['end'] >= date('Y-m-d') ? 5 * 60 : 30 * 60;
 
-    if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTTL) {
+    if (!bbh_sql_view() && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTTL) {
         echo file_get_contents($cacheFile);
         exit;
     }

@@ -38,10 +38,11 @@
     const PERIOD = `ตามช่วงเวลาที่เลือกด้านบน (วันนี้ / เดือนนี้ / ปีงบประมาณ ต.ค.–ก.ย. / กำหนดเอง ไม่เกิน 400 วัน)
         นับตามวันที่มารับบริการ (${T('er_regist.vstdate')})`;
 
-    // หน้าอื่น (เช่น OPD) ใช้หน้าต่างเดียวกันโดยตั้ง window.BBH_INFO = { key: { title, src, cond, def, limit, idea } } ก่อนโหลดไฟล์นี้
+    // หน้าอื่น (เช่น OPD) ใช้หน้าต่างเดียวกันโดยตั้ง window.BBH_INFO = { key: { title, sql, src, cond, def, limit, idea } } ก่อนโหลดไฟล์นี้
     const INFO = window.BBH_INFO || {
         mast: {
             title: 'ผู้มารับบริการ ER (หัวหน้า)',
+            sql: [['er_today_summary']],
             src: [`${T('er_regist')} ทะเบียนผู้ป่วย ER ของ HOSxP (1 แถว = 1 visit ที่ผ่าน ER)`],
             cond: ['นับทุก visit ของวันที่เลือก',
                    'เทียบกับวันเดียวกันของสัปดาห์ก่อน ถ้าดูวันนี้จะนับถึงเวลาเดียวกัน เพื่อให้เทียบกันได้ระหว่างวัน'],
@@ -50,6 +51,7 @@
         },
         sec1: {
             title: '1 ภาพรวม ER',
+            sql: [['er_today_summary']],
             src: [`${T('er_regist')} (visit ER, เวลาเข้า/ออก ER, ระดับ, ประเภท)`,
                   `${T('ovst')} (วิธีมา ${T('ovstist')}, แผนกปัจจุบัน ${T('cur_dep')})`,
                   `เวลาพบแพทย์: ${T('service_time')}, ${T('lab_head')}, ${T('xray_report')}, ${T('opitemrece')}, ${T('opdscreen')}`],
@@ -67,6 +69,7 @@
         },
         d2d: {
             title: '2 Door-to-Doctor',
+            sql: [['er_d2d']],
             src: [`${T('er_regist.enter_er_time')} เวลาเข้า ER`, `${T('service_time')}, ${T('lab_head')}, ${T('xray_report')}, ${T('opitemrece')} + ${T('drugitems')}, ${T('opdscreen.hpi')}`],
             cond: [`เฉพาะ visit ที่ ${SCREENED}`, 'แยกระดับ 1–5 (ไม่รวม Black)'],
             def: [D2D, LEVEL,
@@ -79,6 +82,7 @@
         },
         los: {
             title: '3 Length of Stay',
+            sql: [['er_los']],
             src: [`${T('er_regist')} (${T('enter_er_time')}, ${T('leave_datetime')})`, `${T('ipt')} เวลาลงทะเบียน Admit (${T('regdate')} + ${T('regtime')})`, `${T('referout')} เวลาส่งต่อ (${T('refer_date')} + ${T('refer_time')})`],
             cond: [`เฉพาะ visit ที่ ${SCREENED}`, 'LOS ไม่นับงานบริการ (ประเภท 4, 5 ทำแผล ฉีดยา)',
                    'นับเฉพาะค่า 0–1,440 นาที (ติดลบหรือเกิน 1 วัน = บันทึกผิด)'],
@@ -92,6 +96,7 @@
         },
         sec4: {
             title: '4 ระดับความเร่งด่วน',
+            sql: [['er_today_summary']],
             src: [`${T('er_regist')} + ${T('er_emergency_type')}`, `${T('ovst.ovstist')}, ${T('referin')}, ${T('referout')} (การส่งต่อ)`],
             cond: ['ทุก visit ของวันที่เลือก (รวม Black และไม่ระบุระดับ) แถบสีรวมได้ยอดทั้งหมด'],
             def: [LEVEL, REFER_IN,
@@ -102,6 +107,7 @@
         },
         sec5: {
             title: '5 ประเภทผู้ป่วย',
+            sql: [['er_today_summary']],
             src: [`${T('er_regist.er_pt_type')} (ชื่อจากตาราง ${T('er_pt_type')} ย่อให้อ่านง่าย)`],
             cond: ['ทุก visit ของวันที่เลือก, การ์ดรวมประเภท 4 และ 5 เป็น "รับบริการอื่น"'],
             def: [PT],
@@ -110,6 +116,7 @@
         },
         sec6: {
             title: '6 แยกตามเวร',
+            sql: [['er_today_summary']],
             src: [`${T('er_regist.enter_er_time')}`],
             cond: ['ทุก visit ของวันที่เลือก'],
             def: [SHIFT],
@@ -118,6 +125,7 @@
         },
         sec7: {
             title: '7 ผลการจำหน่าย',
+            sql: [['er_today_summary']],
             src: [`${T('er_regist.er_dch_type')} (${T('er_dch_type')})`, `${T('ipt')} (Admit), ${T('referout')} (ส่งต่อ)`],
             cond: ['ทุก visit ของวันที่เลือก, 6 แถวรวมกันได้ยอดทั้งหมด (แต่ละ visit อยู่แถวเดียว)'],
             def: [DCH],
@@ -126,6 +134,7 @@
         },
         stats: {
             title: '8 สถิติงานอุบัติเหตุและฉุกเฉิน',
+            sql: [['er_chart'], ['er_triage'], ['er_timeslot'], ['er_refer'], ['er_top10_diagnosis']],
             src: [`${T('er_regist')} เป็นหลัก ร่วมกับ ${T('ovst')}, ${T('ipt')}, ${T('referout')}, ${T('referin')}, ${T('vn_stat')}, ${T('icd101')}, ${T('patient')}`],
             cond: [PERIOD, 'ช่วงไม่เกิน 62 วันแสดงรายวัน ยาวกว่านั้นแสดงรายเดือน',
                    'ทุกกราฟนับเป็นครั้ง (visit) และยอดรวมของทุกกราฟเท่ากัน'],
@@ -134,6 +143,7 @@
         },
         trend: {
             title: 'จำนวนผู้รับบริการ ER',
+            sql: [['er_chart', /bucket/]],
             src: [`${T('er_regist')} (${T('vstdate')}, ${T('er_pt_type')})`],
             cond: [PERIOD],
             def: ['ความสูงแท่ง = ผู้รับบริการ ER ทั้งหมด, ส่วนสีส้ม = อุบัติเหตุ (ประเภท 2), ส่วนสีแดง = ผู้ป่วยอื่น'],
@@ -142,6 +152,7 @@
         },
         triage: {
             title: 'ระดับความเร่งด่วน (Triage)',
+            sql: [['er_triage']],
             src: [`${T('er_regist')} + ${T('er_emergency_type')}`],
             cond: [PERIOD, 'แสดง Black และไม่ระบุระดับเป็นแท่งของตัวเอง (ต้นแบบรวม Black ไว้ในระดับ 5)'],
             def: [LEVEL, 'สีตามป้ายจำแนกผู้ป่วยหน้าห้อง ER (แดง ชมพู เหลือง เขียว ขาว)'],
@@ -149,6 +160,7 @@
         },
         type: {
             title: 'ประเภทผู้ป่วย',
+            sql: [['er_chart', /typename/]],
             src: [`${T('er_regist.er_pt_type')}, ${T('ipt')} (Admit), ${T('er_emergency_type')} (ระดับ)`],
             cond: [PERIOD],
             def: [PT, 'ชี้ที่แท่งเพื่อดูจำนวนระดับ 1–2 และ Admit (มีรายการใน ipt) ของแต่ละประเภท'],
@@ -157,6 +169,7 @@
         },
         shift: {
             title: 'แยกตามเวร',
+            sql: [['er_timeslot']],
             src: [`${T('er_regist.enter_er_time')}`],
             cond: [PERIOD],
             def: [SHIFT],
@@ -164,6 +177,7 @@
         },
         refer: {
             title: 'การส่งต่อผู้ป่วย (Refer)',
+            sql: [['er_refer']],
             src: [`${T('referout')} ใบส่งต่อ (ปลายทาง ${T('refer_hospcode')}, เหตุผล ${T('rfrcs')})`,
                   `${T('referin')} ใบรับส่งต่อ (ต้นทาง ${T('refer_hospcode')})`, `${T('ipt')} (Admit, แบบจำหน่าย ${T('dchtype')})`,
                   `${T('hospcode')} ชื่อสถานพยาบาล, ${T('opdconfig')} รหัส รพ.บ้านบึง`],
@@ -179,6 +193,7 @@
         },
         top10: {
             title: '10 อันดับโรค/การวินิจฉัย',
+            sql: [['er_top10_diagnosis']],
             src: [`${T('vn_stat.pdx')} การวินิจฉัยหลักของ visit, ${T('icd101')} ชื่อโรค, ${T('patient.sex')} เพศ`],
             cond: [PERIOD, 'ไม่นับงานบริการ (ประเภท 4, 5) และการวินิจฉัยรหัส Z (ทำแผล ตัดไหม วัคซีน ติดตามอาการ)',
                    'ไม่นับ visit ที่ยังไม่มีการวินิจฉัยหลัก'],
@@ -250,6 +265,105 @@
         });
     }
 
+    /* ---------- คำสั่ง SQL สำหรับเจ้าหน้าที่ IT (login เท่านั้น) ----------
+     * info.sql = [[ชื่อไฟล์ api, เลือกคำสั่ง (regex), เลือก URL (regex)], …] · SQL มาจากเซิร์ฟเวอร์ตอนกดเปิด (config/sql_view.php)
+     * ใช้ URL ล่าสุดที่หน้านี้เรียก วันที่ใน SQL จึงตรงกับที่เลือกบนหน้า */
+    const calls = [];
+    new PerformanceObserver(l => l.getEntries().forEach(e => {
+        if (/\/api\/\w+\.php/.test(e.name) && !e.name.includes('_sql=1')) calls.push(e.name);
+        if (calls.length > 300) calls.shift();
+    })).observe({ type: 'resource', buffered: true });
+
+    function lastCall(api, urlRe) {
+        const hit = calls.filter(u => u.includes('/api/' + api + '.php') && (!urlRe || urlRe.test(u)));
+        const period = window.bbhPeriod && window.bbhPeriod.query();   // การ์ดแนวโน้มเรียก API เดียวกันหลายช่วง → เอาช่วงที่เลือก
+        return hit.filter(u => period && u.includes(period)).pop() || hit.pop();
+    }
+
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const thDate = d => new Date(d + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+    const EDIT = /'\d{4}-\d\d-\d\d'|\bCURRENT_DATE\b/g;
+
+    function dedent(sql) {
+        const lines = sql.replace(/\t/g, '    ').replace(/\r/g, '').replace(/^\s*\n/, '').trimEnd().split('\n');
+        const pad = Math.min(...lines.slice(1).filter(l => l.trim()).map(l => l.search(/\S/)), Infinity);
+        return lines.map((l, i) => i ? l.slice(pad === Infinity ? 0 : pad) : l.trimStart()).join('\n') + ';';
+    }
+
+    // จุดที่ต้องแก้ของคำสั่งหนึ่ง: วันที่แต่ละค่า + คอลัมน์/บทบาทที่ใช้
+    function editPoints(sql) {
+        const out = new Map();
+        for (const m of sql.matchAll(EDIT)) {
+            if (m[0] === 'CURRENT_DATE') {
+                out.set(m[0], new Set(['วันนี้ · ดูวันอื่นให้แทนด้วย DATE \'ปี-เดือน-วัน\'']));
+                continue;
+            }
+            const before = sql.slice(0, m.index), after = sql.slice(m.index + m[0].length);
+            const role = /BETWEEN\s+(DATE\s+|CAST\()?$/i.test(before) || /^ AS date\) AS s(tart_date)?\b/i.test(after) ? 'วันเริ่ม'
+                : /BETWEEN\s+\S*'[\d-]+'\S*( AS date\))?\s+AND\s+(DATE\s+|CAST\()?$/i.test(before) || /^ AS date\)\s*\+ 1/i.test(after) ? 'วันสิ้นสุด (รวมวันนั้นด้วย)'
+                : /<\s*(CAST\()?$/.test(before) || /^ AS date\)(, CURRENT_DATE \+ 1\))? AS (u|e|end_date)\b/i.test(after) ? 'วันถัดจากวันสุดท้าย (ไม่รวมวันนั้น)'
+                : />=\s*(CAST\()?$/.test(before) ? 'วันเริ่ม' : 'วันที่ที่ดู';
+            const col = (before.match(/([\w.]+)\s*(?:BETWEEN\s+(?:\S+\s+AND\s+)?|[<>=]+\s*)(?:CAST\()?$/i) || [])[1];
+            if (!out.has(m[0])) out.set(m[0], new Set());
+            out.get(m[0]).add(role + (col ? ' ของ ' + col : ''));
+        }
+        return [...out].map(([v, roles]) =>
+            `<li><mark>${v}</mark> ${v[0] === "'" ? '(' + thDate(v.slice(1, -1)) + ') ' : ''}= ${[...roles].join(', ')}</li>`).join('');
+    }
+
+    function sqlHtml(list) {
+        const all = list.map(q => q.sql).join('\n');
+        const tips = [
+            'วิธีง่ายที่สุด: เลือกวันที่/ช่วงเวลาบนหน้าเว็บก่อน แล้วเปิดหน้าต่างนี้ใหม่ วันที่ในคำสั่งจะเปลี่ยนตามให้เอง คัดลอกไปรันได้ทันที',
+            'ถ้าแก้เอง: แก้เฉพาะ<mark>ส่วนที่ไฮไลต์</mark> ใช้ปี ค.ศ. รูปแบบ <mark>\'ปี-เดือน-วัน\'</mark> เช่น 3 ธ.ค. 2569 = \'2026-12-03\' และค่าเดียวกันต้องแก้ให้ครบทุกจุด',
+            'ดูวันเดียว: ใส่วันเริ่มและวันสิ้นสุดเป็นวันเดียวกัน · ถ้าวันที่ในคำสั่งห่างกัน ให้เลื่อนทุกค่าไปเท่า ๆ กัน'
+        ];
+        if (/\b(main_dep|cur_dep|depcode|dep_code|ward)\b[^\n]{0,12}\bIN\s*\(\s*'/i.test(all)) tips.push('ตัวเลขใน IN (…) คือรหัสแผนก/หอผู้ป่วย แก้เมื่อต้องการดูเฉพาะบางแผนก (ชื่อดูที่ตาราง kskdepartment / ward)');
+        if (list.some(q => !/\b(COUNT|SUM|AVG)\s*\(/i.test(q.sql))) tips.push('คำสั่งที่ได้ผลเป็นรายแถว (ไม่มี COUNT/SUM) เว็บนำแถวไปนับต่อ ตัวเลขบนการ์ดจึงไม่ใช่จำนวนแถวโดยตรง');
+        tips.push('รันกับฐาน HOSxP (PostgreSQL) เป็นคำสั่งอ่านอย่างเดียว · ข้อมูลของวันนี้เปลี่ยนตลอด ผลอาจต่างจากหน้าเว็บเล็กน้อย ให้ทดสอบกับวันที่ผ่านมาแล้ว');
+        return `<h5>ก่อนนำไปทดสอบ</h5><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>` + list.map((q, i) => {
+            const pts = editPoints(q.sql);
+            return `<div class="er-sql-q">
+                <div class="er-sql-bar"><b>คำสั่งที่ ${i + 1}/${list.length}</b> <span>${esc(q.at)}</span>
+                    <button type="button" class="er-sql-copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> <span aria-live="polite">คัดลอก</span></button></div>
+                ${pts ? `<ul>${pts}</ul>` : ''}
+                <pre tabindex="0" aria-label="คำสั่ง SQL ที่ ${i + 1}">${esc(dedent(q.sql)).replace(EDIT, '<mark>$&</mark>')}</pre></div>`;
+        }).join('');
+    }
+
+    async function loadSql(box, specs) {
+        box.textContent = 'กำลังโหลดคำสั่ง SQL…';
+        try {
+            const parts = await Promise.all(specs.map(async ([api, sqlRe, urlRe]) => {
+                const url = lastCall(api, urlRe);
+                if (!url) return [];
+                const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_sql=1');
+                const d = await res.json();
+                if (!d.queries) throw new Error(d.error);
+                return d.queries.filter(q => (!sqlRe || sqlRe.test(q.sql)) && !/^\s*SELECT depcode, department FROM kskdepartment\s*$/.test(q.sql));
+            }));
+            const list = parts.flat();
+            if (list.length) box.innerHTML = sqlHtml(list);
+            else box.textContent = 'ยังไม่มีข้อมูลของส่วนนี้บนหน้า รอให้ตัวเลขโหลดเสร็จแล้วเปิดใหม่';
+        } catch (e) {
+            box.textContent = 'โหลดคำสั่ง SQL ไม่สำเร็จ ลองเปิดใหม่อีกครั้ง หรือเข้าสู่ระบบใหม่';
+        }
+    }
+
+    function addSql(body, specs) {
+        if (!specs || !document.querySelector('[data-provider-logged-in="1"]')) return;
+        body.insertAdjacentHTML('beforeend', `<details class="er-sql"><summary><i class="fa-solid fa-code" aria-hidden="true"></i> คำสั่ง SQL (สำหรับเจ้าหน้าที่ IT)</summary><div class="er-sql-box"></div></details>`);
+        const det = body.lastElementChild, box = det.querySelector('.er-sql-box');
+        det.addEventListener('toggle', () => { if (det.open && !box.querySelector('pre')) loadSql(box, specs); });
+        box.addEventListener('click', e => {
+            const b = e.target.closest('.er-sql-copy');
+            if (!b) return;
+            // เว็บภายใน รพ. เป็น http → navigator.clipboard ใช้ไม่ได้ จึงเลือกข้อความแล้วสั่ง copy
+            getSelection().selectAllChildren(b.closest('.er-sql-q').querySelector('pre'));
+            b.querySelector('span').textContent = document.execCommand('copy') ? 'คัดลอกแล้ว' : 'กด Ctrl+C';
+        });
+    }
+
     let dlg;
     function build() {
         dlg = document.createElement('dialog');
@@ -280,6 +394,7 @@
                     <ul>${info[k].map(t => `<li>${t}</li>`).join('')}</ul>
                 </section>`).join('');
         addGloss(dlg.querySelector('.er-info-body'));
+        addSql(dlg.querySelector('.er-info-body'), info.sql);
         dlg.querySelector('.er-info-body').scrollTop = 0;
         if (!dlg.open) dlg.showModal();
     }

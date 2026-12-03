@@ -10,7 +10,7 @@ require_once '../config/services.php'; // นิยามแต่ละบร�
 try {
     $out = [];
     foreach (service_defs() as $key => $def) {
-        $out[$key . '_total'] = service_count($conn, $def['sql'], date('Y-m-d'));
+        $out[$key . '_total'] = service_count($conn, '-- ' . $def['label'] . "\n" . $def['sql'], date('Y-m-d'));
     }
     echo json_encode($out, JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
