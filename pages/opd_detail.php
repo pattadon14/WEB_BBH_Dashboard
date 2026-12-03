@@ -206,7 +206,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-value"><b id="fl_appt_bed">—</b> ราย</span>
                         </div>
                         </div><div>
-                        <h3 class="er-h3 er-h3-gap">แยกตามคลินิกที่นัด</h3>
+                        <h3 class="er-h3 er-h3-gap">แยกตามคลินิกที่นัด <small class="opd-cap-sub">ผู้ที่นัดหลายคลินิกนับทุกคลินิก</small></h3>
                         <div id="appt-clinic-share"></div>
                         </div></div>
                     </section>

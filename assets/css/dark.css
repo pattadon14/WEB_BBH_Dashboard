@@ -152,6 +152,11 @@ html[data-theme="dark"] .home-dash #hm-toggle,
 html[data-theme="dark"] .home-dash .service-more b { color: #4fc98a; }
 html[data-theme="dark"] .home-dash #hm-toggle:hover { color: #fff; }
 
+/* กราฟหน้า OPD: เขียวเข้มบนพื้นมืดได้ไม่ถึง 3:1 → ยกทั้งคู่ให้สว่างขึ้น (รวมสัญลักษณ์ใน legend) */
+html[data-theme="dark"] :is(#opd-flow-chart, #oq-hours) .highcharts-series-0 .highcharts-point { fill: #c4ecd5; }
+html[data-theme="dark"] :is(#opd-flow-chart, #oq-hours) .highcharts-series-1 .highcharts-point { fill: #2e9e62; }
+html[data-theme="dark"] #opd-clinic-chart .highcharts-series-0 .highcharts-point { fill: #1d8450; }
+
 /* หน้า ER: พื้นหน้า + แถบหัวแดงในโหมดมืด (ชื่อ token ไม่มีบทบาท สคริปต์จึงไม่แปลงให้) — แดงเข้มลง ตัวอักษรขาวยังผ่าน 4.5:1 */
 html[data-theme="dark"] body .er-theme { --er-canvas: #120e0e; --er-mast: #6e1a15; --er-on-mast-veil: #84302a; }
 /* หน้า OPD (โครงเดียวกับ ER ชุดสีเขียว — opd_theme.css) */

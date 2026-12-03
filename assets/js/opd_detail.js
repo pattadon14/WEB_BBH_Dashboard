@@ -821,7 +821,7 @@ function renderClinicChart(clinics, isToday) {
             miss: rest.reduce((s, c) => s + c.miss, 0) });
     }
     const worst = rows.filter(c => c.total >= 10).sort((a, b) => b.miss / b.total - a.miss / a.total)[0];
-    setText('clinic-note', `เรียงตามจำนวนนัด · ${missLabel} = นัดที่ยังไม่มีการมารับบริการ` +
+    setText('clinic-note', `เรียงตามจำนวนนัด · ${missLabel} = นัดที่ยังไม่มีการมารับบริการ · ผู้ที่นัดหลายคลินิกนับทุกคลินิก` +
         (worst && worst.miss ? ` · ${missLabel}สัดส่วนสูงสุด: ${worst.name} ${Math.round(worst.miss * 100 / worst.total)}%` : ''));
 
     Highcharts.chart('opd-clinic-chart', {

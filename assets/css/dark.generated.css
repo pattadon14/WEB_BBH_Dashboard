@@ -1116,13 +1116,10 @@ html[data-theme="dark"] .opd-wait-row.over .opd-wait-val {
     color: #ffa698;
 }
 html[data-theme="dark"] .opd-wait-bar {
-    background: #1b1d1c;
+    background: #38211f;
 }
 html[data-theme="dark"] .opd-wait-bar span {
     background: #198754;
-}
-html[data-theme="dark"] .opd-wait-row.over .opd-wait-bar span {
-    background: #d9534f;
 }
 html[data-theme="dark"] .opd-wait-sub {
     color: #afc4bc;

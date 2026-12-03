@@ -465,9 +465,9 @@
 .opd-wait-val { font-size: 1.8rem; font-weight: bold; color: #146c43; white-space: nowrap; }
 .opd-wait-val small { font-size: 1.1rem; font-weight: normal; color: #5c6f68; }
 .opd-wait-row.over .opd-wait-val { color: #b42318; }
-.opd-wait-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #e6ece9; overflow: hidden; }
+/* เขียว = สัดส่วนที่ทันเป้า · แดงอ่อน = ส่วนที่ไม่ทัน (เขียวยาว = ดี) */
+.opd-wait-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #efb8b2; overflow: hidden; }
 .opd-wait-bar span { display: block; height: 100%; border-radius: 4px; background: #198754; }
-.opd-wait-row.over .opd-wait-bar span { background: #d9534f; }
 .opd-wait-sub { grid-column: 1 / -1; font-size: 1.1rem; color: #5c6f68; }
 .opd-wait-more {
     width: 100%;

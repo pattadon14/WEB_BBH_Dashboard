@@ -95,6 +95,7 @@ html[data-theme="dark"] body .er-theme dialog { --er-page-bg: #1a201d; }
     small, .badge, .rank-badge, td.text-center, .bbh-range-sep, .diag-en,
     .er-sec-sub, .er-note, .er-kpi-sub, .er-flag, .er-refer-n, .er-refer-nm, .er-refer-total, .er-refer-stats, .er-refer-warn, .er-refer-sub,
     .opd-tool-btn, .opd-page-tab, .opd-wait-sub, .opd-cap-sub, .opd-live,
+    .oq-d, .oq-note, .oq-lv, .oq-table, .oq-kpi b span, .oq-seg button, .oq-range-sep, .oq-date,
     .ward-status, .ward-period, .ward-detail, .bed-full, .ipd-flag-warn,
     .anc-h-note, .anc-src, .anc-srcb, .anc-delta, .anc-lv, .anc-pass-of, .anc-st, .anc-filter-label, .anc-alert,
     .ipd-filter-label, .ipd-quick-label, .ipd-quick-btn, .ipd-filter-reset, .ipd-filter-result, .ipd-flow-label, .ipd-ward-status,

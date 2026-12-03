@@ -36,16 +36,17 @@
         return `<span class="oq-d ${cls}">${arrow} ${Math.abs(v)}% เทียบช่วงก่อน</span>`;
     }
 
-    function kpis(k, t) {
+    function kpis(k, t, d2dTarget) {
         const card = (label, value, unit, sub, cls = '') =>
             `<div class="oq-kpi card shadow-sm ${cls}"><small>${label}</small><b>${value}<span>${unit}</span></b>${sub}</div>`;
         const lvl = (bad) => bad ? 'bad' : 'ok';
+        const goal = m => `<span class="oq-d">เป้า ≤ ${m} นาที</span>`;
         $('oq-kpis').innerHTML = [
             card('ผู้ป่วยนอก (visit)', fmt(k.visits), 'ราย', (k.visits_delta === null ? '<span class="oq-d">ยังไม่จบวัน ไม่เทียบช่วงก่อน</span>' : delta(k.visits_delta, false))
                 + (k.remote ? `<span class="oq-d">ไม่รวม Telemed/PCU/ส่งยาไปรษณีย์ ${fmt(k.remote)} ราย</span>` : '')),
             card('Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, '', `<span class="oq-d">นัด ${k.visits ? Math.round(k.appt * 100 / k.visits) : 0}%</span>`),
-            card('Door-to-Doctor', fmt(k.d2d), 'นาที', delta(k.d2d_delta, true)),
-            card('เวลารวมต่อราย', fmt(k.total), 'นาที', delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
+            card('Door-to-Doctor', fmt(k.d2d), 'นาที', goal(d2dTarget) + delta(k.d2d_delta, true), k.d2d !== null ? lvl(k.d2d > d2dTarget) : ''),
+            card('เวลารวมต่อราย', fmt(k.total), 'นาที', goal(t.total) + delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
             card('จบภายใน 2 ชม.', k.done ?? '–', '%', `<span class="oq-d">เป้า ≥ ${t.done}% · ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
             card('อัตราผิดนัด', k.noshow ?? '–', '%', `<span class="oq-d">เป้า ≤ ${t.noshow}% · ไม่รวมนัดวันนี้</span>`, k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
         ].join('');
@@ -55,7 +56,8 @@
         $('oq-sla').innerHTML = steps.map(s => {
             const pass = s.avg === null ? null : s.avg <= s.target;
             const badge = pass === null ? '<span class="text-muted">–</span>'
-                : pass ? '<span class="oq-ok"><i class="fa-solid fa-check"></i></span>' : '<span class="oq-bad"><i class="fa-solid fa-xmark"></i></span>';
+                : pass ? '<span class="oq-ok text-nowrap"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>'
+                    : '<span class="oq-bad text-nowrap"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>';
             return `<tr><td>${esc(s.label)}</td><td class="text-right"><b>${fmt(s.avg)}</b></td><td class="text-right">≤ ${s.target}</td>`
                 + `<td class="text-right">${s.ok_pct ?? '–'}%</td><td class="text-right">${fmt(s.n)}</td><td class="text-center">${badge}</td></tr>`;
         }).join('');
@@ -119,7 +121,7 @@
             d2.value = j.period.d2;
             syncControls();
             $('oq-period').textContent = `${j.period.label} · ${j.period.days} วัน · ข้อมูล ณ ${j.generated} น.`;
-            kpis(j.kpi, j.targets);
+            kpis(j.kpi, j.targets, (j.steps[2] || {}).target);
             sla(j.steps);
             funnel(j.funnel);
             hours(j.hours, j.off_hours);
