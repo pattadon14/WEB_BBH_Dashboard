@@ -529,12 +529,11 @@ function renderOpdExtras(data, isToday) {
     // % คิดจากนัดที่ไม่ได้ยกเลิก (มา + ไม่มา)
     const apptBase = data.oapp_success + data.miss_today;
     const apptPct = n => apptBase ? Math.round(n * 100 / apptBase) + '%' : '–';
-    setText('oapp_success_pct', apptPct(data.oapp_success));
-    setText('miss_pct', apptPct(data.miss_today));
+    setText('oapp_success_pct', `(${apptPct(data.oapp_success)})`);
+    setText('miss_pct', `(${apptPct(data.miss_today)})`);
     document.getElementById('appt-progress-bar').style.width = apptPct(data.oapp_success).replace('–', '0%');
     document.getElementById('appt-miss-bar').style.width = apptPct(data.miss_today).replace('–', '0%');
     const missText = isToday ? 'ยังไม่มา' : 'ไม่มาตามนัด';
-    setText('miss_legend', missText);
     document.getElementById('appt-progress').setAttribute('aria-label',
         `มาตามนัด ${apptPct(data.oapp_success)} ${missText} ${apptPct(data.miss_today)}`);
 
@@ -543,8 +542,10 @@ function renderOpdExtras(data, isToday) {
     const share = n => total ? Math.round(n * 100 / total) + '%' : '0%';
     document.getElementById('mix-walkin-bar').style.width = share(data.walkin);
     document.getElementById('mix-appt-bar').style.width = share(data.oapp_success);
-    setText('mix-walkin-pct', share(data.walkin));
-    setText('mix-appt-pct', share(data.oapp_success));
+    setText('mix-walkin-n', fmtN(data.walkin));
+    setText('mix-appt-n', fmtN(data.oapp_success));
+    setText('mix-walkin-pct', `(${share(data.walkin)})`);
+    setText('mix-appt-pct', `(${share(data.oapp_success)})`);
     document.getElementById('visit-mix-bar').setAttribute('aria-label',
         `Walk-in ${share(data.walkin)} มาตามนัด ${share(data.oapp_success)} ของทั้งหมด ${fmtN(total)} ครั้ง`);
 
@@ -1275,4 +1276,9 @@ bindFyRows(document.getElementById('opd-top10-tbody'), 'tr[data-pdx]', t => {
 
 // ตัวเลข/การ์ดที่คลิกได้ในแท็บตรวจโรคทั่วไป (แท่งกราฟเรียก openDrill ผ่าน DRILL_BAR)
 const opdGeneralTab = document.getElementById('opd-tab-general');
+// แถบสัดส่วนในการ์ด 2–3: คลิกแต่ละสีเปิดรายชื่อ (คีย์บอร์ดใช้ข้อความใต้แถบ ซึ่งเป็น data-drill)
+document.querySelectorAll('.er-mix-bar [data-seg]').forEach(s => {
+    s.title = 'คลิกเพื่อดูรายชื่อ';
+    s.addEventListener('click', () => openDrill(s.dataset.seg));
+});
 if (opdGeneralTab) bbhDrill.bind(opdGeneralTab, (type, n) => openDrill(type, n.dataset.key, n.dataset.key?.replace(/^\d+\s*/, '')));

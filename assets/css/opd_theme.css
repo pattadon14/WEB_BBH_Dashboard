@@ -54,7 +54,15 @@
 /* สัดส่วน Walk-in / มาตามนัด และแถบมาตามนัด */
 .er-theme.opd-theme .mix-walkin { background: var(--opd-walkin-fill); }
 .er-theme.opd-theme .mix-appt { background: var(--opd-appt-fill); }
+.er-theme.opd-theme .er-mix-bar { height: 16px; }
 .er-theme.opd-theme .er-mix-bar span { display: block; height: 100%; }
+.er-theme.opd-theme .er-mix-bar [data-seg] { cursor: pointer; }
+.er-theme.opd-theme .er-mix-bar [data-seg]:hover { filter: brightness(1.12); }
+.er-theme.opd-theme .er-mix-legend { font-size: 1.25rem; }
+.er-theme.opd-theme .er-mix-legend b { font-size: 1.5rem; color: var(--er-text); }
+.er-theme.opd-theme .er-mix-legend [data-drill] { padding: 4px 0; border-radius: 6px; cursor: pointer; }
+.er-theme.opd-theme .er-mix-legend [data-drill]:hover { color: var(--er-text); }
+:root .er-theme.opd-theme .er-mix-legend [data-drill]:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
 .er-theme.opd-theme .mix-miss { background: var(--opd-miss-fill); }
 .er-theme.opd-theme .er-stat-value small { margin-left: 4px; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 
@@ -76,6 +84,7 @@
 .er-theme.opd-theme .opd-cols-box .er-cols { grid-template-columns: minmax(0, 1fr); }
 .er-theme.opd-theme .opd-split { display: grid; gap: 0 32px; }
 .er-theme.opd-theme .opd-split > div { min-width: 0; }
+.er-theme.opd-theme .opd-split .er-h3 { flex-wrap: wrap; gap: 0 10px; }   /* คำอธิบายข้างหัวข้อลงบรรทัดใหม่เมื่อไม่พอ */
 @container opd-cols (min-width: 700px) {
     .er-theme.opd-theme .opd-cols-box .er-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-cols-box .er-panel:nth-child(n+3) { grid-column: 1 / -1; }

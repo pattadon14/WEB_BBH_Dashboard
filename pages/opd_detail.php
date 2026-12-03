@@ -147,12 +147,12 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-value"><b id="walkin_today">—</b> ราย</span>
                         </div>
                         <div class="er-mix-bar" role="img" id="visit-mix-bar" aria-label="สัดส่วน Walk-in และมาตามนัด">
-                            <span class="mix-walkin" id="mix-walkin-bar"></span>
-                            <span class="mix-appt" id="mix-appt-bar"></span>
+                            <span class="mix-walkin" id="mix-walkin-bar" data-seg="walkin"></span>
+                            <span class="mix-appt" id="mix-appt-bar" data-seg="appt_came"></span>
                         </div>
                         <div class="er-mix-legend">
-                            <span><i class="er-dot mix-walkin" aria-hidden="true"></i>Walk-in <b id="mix-walkin-pct">–</b></span>
-                            <span><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="mix-appt-pct">–</b></span>
+                            <span data-drill="walkin"><i class="er-dot mix-walkin" aria-hidden="true"></i>Walk-in <b id="mix-walkin-n">–</b> <span id="mix-walkin-pct"></span></span>
+                            <span data-drill="appt_came"><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="mix-appt-n">–</b> <span id="mix-appt-pct"></span></span>
                         </div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย</h3>
                         <div class="er-stat" data-drill="wheel">
@@ -164,7 +164,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-value"><b id="fl_bed">—</b> ราย</span>
                         </div>
                         </div><div>
-                        <h3 class="er-h3 er-h3-gap">แยกตามแผนกที่ลงทะเบียน</h3>
+                        <h3 class="er-h3 er-h3-gap">แยกตามประเภทคลินิค</h3>
                         <div id="visit-clinic-share"></div>
                         </div></div>
                     </section>
@@ -181,20 +181,12 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-value"><b id="appoint_today">—</b> ราย</span>
                         </div>
                         <div class="er-mix-bar" role="img" id="appt-progress" aria-label="สัดส่วนมาตามนัด">
-                            <span class="mix-appt" id="appt-progress-bar"></span>
-                            <span class="mix-miss" id="appt-miss-bar"></span>
+                            <span class="mix-appt" id="appt-progress-bar" data-seg="appt_came"></span>
+                            <span class="mix-miss" id="appt-miss-bar" data-seg="appt_miss"></span>
                         </div>
                         <div class="er-mix-legend">
-                            <span><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="oapp_success_pct">–</b></span>
-                            <span><i class="er-dot mix-miss" aria-hidden="true"></i><span id="miss_legend">ไม่มาตามนัด</span> <b id="miss_pct">–</b></span>
-                        </div>
-                        <div class="er-stat" data-drill="appt_came">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-square-check"></i></span>มาตามนัด</span>
-                            <span class="er-stat-value"><b id="oapp_success">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="appt_miss">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-square-xmark"></i></span><span id="miss_label">ไม่มาตามนัด</span></span>
-                            <span class="er-stat-value"><b id="miss_today">—</b> ราย</span>
+                            <span data-drill="appt_came"><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="oapp_success">–</b> <span id="oapp_success_pct"></span></span>
+                            <span data-drill="appt_miss"><i class="er-dot mix-miss" aria-hidden="true"></i><span id="miss_label">ไม่มาตามนัด</span> <b id="miss_today">–</b> <span id="miss_pct"></span></span>
                         </div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (ที่มาตามนัด)</h3>
                         <div class="er-stat" data-drill="appt_wheel">
@@ -206,7 +198,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-stat-value"><b id="fl_appt_bed">—</b> ราย</span>
                         </div>
                         </div><div>
-                        <h3 class="er-h3 er-h3-gap">แยกตามคลินิกที่นัด <small class="opd-cap-sub">ผู้ที่นัดหลายคลินิกนับทุกคลินิก</small></h3>
+                        <h3 class="er-h3 er-h3-gap">แยกตามประเภทคลินิค <small class="opd-cap-sub">ผู้ที่นัดหลายคลินิกนับทุกคลินิก</small></h3>
                         <div id="appt-clinic-share"></div>
                         </div></div>
                     </section>
