@@ -51,9 +51,15 @@ function opd_main_dep_sql(): string
 //  - มาตามนัด = visit ชุด OPD ที่ผูกกับนัด (oapp.visit_vn) นับเป็น visit
 //  - ยังไม่มา = นัดของวันนั้นที่แผนกปลายทาง (oapp.depcode) อยู่ในชุด OPD ยังไม่มี visit ไม่ยกเลิก (status 4)
 //    ผู้ป่วยไม่เสียชีวิต — oapp.depcode อยู่แท็บเดียวกับแผนกที่มาจริง 99.7% (ตรวจนัดที่มาแล้ว 2–16 พ.ย. 2569)
+//  - ไม่นับนัดคลินิกกายภาพ (clinic 002) เพราะไม่ใช่ของแผนก OPD — visit ที่มีแต่นัดกายภาพจึงเป็น Walk-in
+function opd_appt_clinic_sql(string $a = 'oa'): string
+{
+    return "$a.clinic IS DISTINCT FROM '002'";
+}
+
 function opd_appt_came_sql(string $vn = 'o.vn'): string
 {
-    return "EXISTS (SELECT 1 FROM oapp oa_c WHERE oa_c.visit_vn = $vn)";
+    return "EXISTS (SELECT 1 FROM oapp oa_c WHERE oa_c.visit_vn = $vn AND " . opd_appt_clinic_sql('oa_c') . ")";
 }
 
 function opd_appt_miss_sql(string $date, string $scope = 'all', string $a = 'oa'): string
@@ -61,6 +67,7 @@ function opd_appt_miss_sql(string $date, string $scope = 'all', string $a = 'oa'
     return "$a.nextdate = $date
         AND COALESCE($a.visit_vn, '') = ''
         AND $a.oapp_status_id IS DISTINCT FROM 4
+        AND " . opd_appt_clinic_sql($a) . "
         AND $a.depcode IN (" . opd_dep_sql($scope) . ")
         AND NOT EXISTS (SELECT 1 FROM patient pd WHERE pd.hn = $a.hn AND pd.death IS NOT NULL AND pd.death <> 'N')";
 }

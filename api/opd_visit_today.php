@@ -248,6 +248,7 @@ try {
             JOIN ovst o ON o.vn = oa.visit_vn
             WHERE o.vstdate = :d1
               AND o.main_dep IN (" . opd_dep_sql($scope) . ")
+              AND " . opd_appt_clinic_sql() . "
             GROUP BY oa.visit_vn
             UNION ALL
             SELECT MIN(oa.nexttime)

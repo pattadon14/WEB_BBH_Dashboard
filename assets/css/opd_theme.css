@@ -33,6 +33,12 @@
     --opd-appt-fill: #146c3c;     /* สัดส่วนมาตามนัด: เขียวเข้ม */
     --opd-miss-fill: #c2410c;     /* ยังไม่มา / ไม่มาตามนัด: ส้ม (สีเดียวกับกราฟนัดหมายรายคลินิก) */
     --opd-3d-solid: #0f5132;
+
+    /* วงแหวนช่วงเวลา: ฟ้าบน / ฟ้าล่าง / แสง — ตัวอักษรขาวผ่าน 4.5:1 ทุกช่วง ใช้ค่าเดียวกันทั้งโหมดสว่างและมืด */
+    --opd-night-a: #0b1437;  --opd-night-b: #2f3f86;  --opd-night-c: #f3e9b8;   /* กลางคืน: กรมท่า + แสงจันทร์ */
+    --opd-day-a: #0f5b9e;    --opd-day-b: #2475b5;    --opd-day-c: #ffc933;     /* กลางวัน: ฟ้าใส + แดด */
+    --opd-dusk-a: #4c2a6b;   --opd-dusk-b: #b8431f;   --opd-dusk-c: #ffb36b;    /* เย็น: ม่วงไล่ส้ม ตะวันตกดิน */
+    --opd-sky-track: rgba(255, 255, 255, .2);
 }
 
 /* แถบบน: กลับหน้าแรก | แท็บ | 3D Monitor — ปุ่มพื้นฐาน (.opd-toolbar / .opd-tool-btn) อยู่ใน er_theme.css ใช้ร่วมกับหน้า ER / IPD */
@@ -70,10 +76,6 @@
 :root .er-theme.opd-theme #opd-tab-general .er-kpi[data-drill]:focus-visible { outline: 3px solid var(--er-ink-text); outline-offset: 2px; }
 :root .er-theme.opd-theme #opd-tab-general .er-stat:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
 
-/* กราฟของวันที่เลือก: กริด 6 ช่อง → 4+2 / 3+3 (≤1199 ทีละแถว ตาม er_theme.css) */
-.er-theme.opd-theme .opd-span-4 { grid-column: span 4; }
-.er-theme.opd-theme .opd-span-3 { grid-column: span 3; }
-.er-theme.opd-theme .opd-span-2 { grid-column: span 2; }
 .er-theme.opd-theme .er-chart figcaption { align-items: flex-start; margin-bottom: 8px; }
 .er-theme.opd-theme .opd-cap-sub { display: block; margin-top: 2px; font-size: 1.05rem; font-weight: 400; line-height: 1.3; color: var(--er-muted-text); }
 .er-theme.opd-theme .er-stats .er-chart { margin-bottom: 0; }
@@ -103,7 +105,7 @@
 /* สัดส่วนรายคลินิกในการ์ด 2–3: ชื่อ | จำนวน % / แถบสัดส่วนเต็มแถว */
 .er-theme.opd-theme .opd-share-list {
     max-height: 300px; overflow-y: auto; margin: 0 -8px; padding-bottom: 14px;
-    scrollbar-width: thin; scrollbar-color: var(--er-solid) var(--er-tint);
+    scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--er-solid) 28%, transparent) transparent;
     -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
 }
 .er-theme.opd-theme .opd-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 1.15rem; color: var(--er-ink-text); cursor: pointer; }
@@ -121,14 +123,18 @@
 .er-theme.opd-theme .opd-gauge > small { font-size: 1.05rem; color: var(--er-muted-text); }
 .er-theme.opd-theme .opd-ring { position: relative; display: block; width: min(100%, 168px); aspect-ratio: 1; }
 .er-theme.opd-theme .opd-ring svg { display: block; width: 100%; transform: rotate(-90deg); }
-.er-theme.opd-theme .opd-ring circle { fill: none; stroke: var(--er-tint); stroke-width: 12; }
-.er-theme.opd-theme .opd-ring .opd-ring-fill { stroke: var(--er-solid); stroke-dasharray: 100 102; stroke-dashoffset: 101; transition: stroke-dashoffset 700ms ease-out; }
+.er-theme.opd-theme .opd-ring { border-radius: 50%; background: radial-gradient(circle at 74% 24%, color-mix(in srgb, var(--sky-c) 38%, transparent), transparent 42%), linear-gradient(180deg, var(--sky-a), var(--sky-b)); color: var(--er-on-solid); }
+.er-theme.opd-theme .opd-ring.is-night { --sky-a: var(--opd-night-a); --sky-b: var(--opd-night-b); --sky-c: var(--opd-night-c); }
+.er-theme.opd-theme .opd-ring.is-day { --sky-a: var(--opd-day-a); --sky-b: var(--opd-day-b); --sky-c: var(--opd-day-c); }
+.er-theme.opd-theme .opd-ring.is-dusk { --sky-a: var(--opd-dusk-a); --sky-b: var(--opd-dusk-b); --sky-c: var(--opd-dusk-c); }
+.er-theme.opd-theme .opd-ring circle { fill: none; stroke: var(--opd-sky-track); stroke-width: 9; }
+.er-theme.opd-theme .opd-ring .opd-ring-fill { stroke: var(--sky-c); stroke-dasharray: 100 102; stroke-dashoffset: 101; transition: stroke-dashoffset 700ms ease-out; }
 .er-theme.opd-theme .opd-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
-.er-theme.opd-theme .opd-ring b { font-size: 2.4rem; color: var(--er-text); font-variant-numeric: tabular-nums; }
-.er-theme.opd-theme .opd-ring small { font-size: 1.05rem; color: var(--er-muted-text); }
+.er-theme.opd-theme .opd-ring i { color: var(--sky-c); font-size: 1.5rem; }
+.er-theme.opd-theme .opd-ring b { font-size: 2.4rem; color: var(--er-on-solid); font-variant-numeric: tabular-nums; }
+.er-theme.opd-theme .opd-ring small { font-size: 1.05rem; color: var(--er-on-solid); }
 .er-theme.opd-theme .opd-gauge-pct { margin: 6px 0 2px; padding: 1px 12px; border-radius: 999px; background: var(--er-tint); color: var(--er-text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .er-theme.opd-theme .opd-gauge-name { font-weight: 700; line-height: 1.3; }
-.er-theme.opd-theme .opd-gauge-name i { display: block; margin: 4px 0 2px; color: var(--er-text); }
 
 /* การ์ด 5: 4 สถานะหลักเป็นช่อง (ชื่อ / ตัวเลข / คำอธิบาย ตรงแนวกัน) · รายละเอียดเป็นแถว 2 คอลัมน์ */
 .er-theme.opd-theme .opd-states-box { container: opd-states / inline-size; }
@@ -149,6 +155,29 @@
 :root .er-theme.opd-theme #opd-tab-general :is(.opd-gauge, .opd-state):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
     .er-theme.opd-theme .opd-ring .opd-ring-fill { transition: none; }
+}
+
+/* การ์ด 6: กราฟตามเวลา 2 ช่องบน · รายการ 6 ช่อง สูงเท่ากันทุกช่อง รายการยาวเลื่อนในช่อง */
+.er-theme.opd-theme .opd-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.er-theme.opd-theme .opd-day .er-chart { display: flex; flex-direction: column; }
+.er-theme.opd-theme .opd-day .opd-wait-list { flex: 1; justify-content: space-between; }
+.er-theme.opd-theme .opd-day .opd-wait-bar { background: var(--er-tint); }
+.er-theme.opd-theme .opd-day .opd-wait-bar span { background: var(--er-solid); }
+.er-theme.opd-theme .opd-share .opd-bar { display: flex; gap: 2px; height: 10px; background: none; }
+.er-theme.opd-theme .opd-share:hover .opd-bar { background: none; }
+.er-theme.opd-theme .opd-bar span { flex: none; min-width: 4px; border-radius: 4px; }
+.er-theme.opd-theme .opd-bar .mix-appt { background: var(--opd-appt-fill); }
+.er-theme.opd-theme .opd-bar .mix-miss { background: var(--opd-miss-fill); }
+:root .er-theme.opd-theme #opd-tab-general .opd-bar [data-drill]:hover { box-shadow: none; filter: brightness(1.15); }
+@container opd-cols (min-width: 700px) {
+    .er-theme.opd-theme .opd-day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .er-theme.opd-theme .opd-day .is-time { grid-column: 1 / -1; }
+    .er-theme.opd-theme .opd-day .opd-share-list { flex: 1 1 330px; min-height: 0; max-height: none; }
+}
+@container opd-cols (min-width: 1000px) {
+    .er-theme.opd-theme .opd-day { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .er-theme.opd-theme .opd-day .er-chart { grid-column: span 2; }
+    .er-theme.opd-theme .opd-day .is-time { grid-column: span 3; }
 }
 
 /* ปุ่มไปแท็บเวลารอ */
@@ -174,8 +203,6 @@
 /* ข้อความในกราฟ: custom.css บังคับ #333 !important ไว้ทุกหน้า → หน้า OPD ใช้สีหมึก/สีรองของธีม (โหมดมืดตาม token) */
 :root body .er-theme.opd-theme :is(.highcharts-axis-labels text, .highcharts-axis-title, .highcharts-legend-item text) { fill: var(--er-muted-text) !important; color: var(--er-muted-text) !important; }
 :root body .er-theme.opd-theme .highcharts-data-label text { fill: var(--er-ink-text) !important; color: var(--er-ink-text) !important; }
-/* ตัวเลขในแท่งสีเข้ม (นัดหมายรายคลินิก) = ขาว */
-:root body .er-theme.opd-theme .highcharts-data-label.dl-in text { fill: var(--er-on-solid) !important; color: var(--er-on-solid) !important; }
 :root body .er-theme.opd-theme .highcharts-grid-line { stroke: var(--g-line) !important; }
 
 /* ส่วนช่วงเวลา: แถว 10 อันดับโรค คลิกดูรายชื่อ (opd_detail.js openFyDrill) · การ์ดกลุ่มอายุเป็นยอดสรุปอย่างเดียว */
@@ -199,6 +226,8 @@
     .er-theme.opd-theme .opd-tool-btn.is-3d { margin-left: 0; }
 }
 @media (max-width: 575.98px) {
+    .er-theme.opd-theme .opd-ring small { display: none; }   /* วงเล็ก: เหลือไอคอน + ตัวเลข */
+    .er-theme.opd-theme .opd-ring i { font-size: 1.2rem; }
     .er-theme.opd-theme .opd-toolbar .opd-page-tabs { flex-basis: 100%; order: 3; }
     .er-theme.opd-theme .opd-tool-btn { flex: 1 1 0; justify-content: center; }
     .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -139,7 +139,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="opd-sec2">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">2</span>
-                            <div><h2 class="er-h2" id="opd-sec2">ประเภทการมารับบริการ <?= opd_info_btn('sec2', 'ประเภทการมารับบริการ') ?></h2><p class="er-sec-sub">Walk-in และมาตามนัด</p></div>
+                            <div><h2 class="er-h2" id="opd-sec2">ประเภทการมารับบริการ <?= opd_info_btn('sec2', 'ประเภทการมารับบริการ') ?></h2><p class="er-sec-sub">ผู้บริการประเภท Walk-in</p></div>
                         </header>
                         <div class="opd-split"><div>
                         <div class="er-stat er-stat-lead" data-drill="walkin">
@@ -173,7 +173,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="appt-section-title">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">3</span>
-                            <div><h2 class="er-h2"><span id="appt-section-title">นัดหมายวันนี้</span> <?= opd_info_btn('sec3', 'นัดหมาย') ?></h2><p class="er-sec-sub">ไม่นับนัดที่ยกเลิก</p></div>
+                            <div><h2 class="er-h2"><span id="appt-section-title">นัดหมายวันนี้</span> <?= opd_info_btn('sec3', 'นัดหมาย') ?></h2><p class="er-sec-sub">ผู้บริการประเภทนัดหมาย</p></div>
                         </header>
                         <div class="opd-split"><div>
                         <div class="er-stat er-stat-lead" data-drill="appt">
@@ -210,30 +210,30 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         </header>
                         <div class="opd-gauges">
                             <div class="opd-gauge" data-drill="night">
-                                <span class="opd-ring">
+                                <span class="opd-ring is-night">
                                     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="opd-ring-fill" id="before_time_ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
-                                    <span><b id="before_time">—</b><small>ราย</small></span>
+                                    <span><i class="fa-solid fa-moon" aria-hidden="true"></i><b id="before_time">—</b><small>ราย</small></span>
                                 </span>
                                 <span class="opd-gauge-pct" id="before_time_pct">—</span>
-                                <span class="opd-gauge-name"><i class="fa-solid fa-moon" aria-hidden="true"></i> ก่อนเวลาราชการ</span>
+                                <span class="opd-gauge-name">ก่อนเวลาราชการ</span>
                                 <small>20:01 – 07:59</small>
                             </div>
                             <div class="opd-gauge" data-drill="morning">
-                                <span class="opd-ring">
+                                <span class="opd-ring is-day">
                                     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="opd-ring-fill" id="worktime_ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
-                                    <span><b id="worktime">—</b><small>ราย</small></span>
+                                    <span><i class="fa-solid fa-sun" aria-hidden="true"></i><b id="worktime">—</b><small>ราย</small></span>
                                 </span>
                                 <span class="opd-gauge-pct" id="worktime_pct">—</span>
-                                <span class="opd-gauge-name"><i class="fa-solid fa-sun" aria-hidden="true"></i> ในเวลาราชการ</span>
+                                <span class="opd-gauge-name">ในเวลาราชการ</span>
                                 <small>08:00 – 15:59</small>
                             </div>
                             <div class="opd-gauge" data-drill="evening">
-                                <span class="opd-ring">
+                                <span class="opd-ring is-dusk">
                                     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="opd-ring-fill" id="after_time_ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
-                                    <span><b id="after_time">—</b><small>ราย</small></span>
+                                    <span><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i><b id="after_time">—</b><small>ราย</small></span>
                                 </span>
                                 <span class="opd-gauge-pct" id="after_time_pct">—</span>
-                                <span class="opd-gauge-name"><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i> นอกเวลาราชการ</span>
+                                <span class="opd-gauge-name">นอกเวลาราชการ</span>
                                 <small>16:00 – 20:00</small>
                             </div>
                         </div>
@@ -307,46 +307,46 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         </div>
                     </header>
 
-                    <div class="er-charts">
-                        <figure class="er-chart opd-span-4">
+                    <!-- กราฟตามเวลา 2 ช่อง (แท่งตั้ง) · รายการจัดอันดับ 6 ช่อง (แถบนอนแบบเดียวกับการ์ด 2–3 เลื่อนดูในช่อง) -->
+                    <div class="opd-cols-box"><div class="opd-day">
+                        <figure class="er-chart is-time">
                             <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-column"></i></span><span>ผู้ป่วยเข้า – พบแพทย์ รายชั่วโมง <?= opd_info_btn('flow', 'ผู้ป่วยเข้า พบแพทย์ รายชั่วโมง') ?><small class="opd-cap-sub" id="flow-note">—</small></span></figcaption>
                             <div id="opd-flow-chart"></div>
                         </figure>
-                        <figure class="er-chart opd-span-2">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stopwatch"></i></span><span>เวลารอเฉลี่ย <?= opd_info_btn('wait', 'เวลารอเฉลี่ย') ?><small class="opd-cap-sub" id="wait-note">—</small></span></figcaption>
-                            <div id="opd-wait-list" class="opd-wait-list"></div>
-                            <button type="button" class="opd-wait-more" data-goto-tab="quality">
-                                ดูรายละเอียดที่แท็บเวลารอ &amp; คุณภาพบริการ <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                            </button>
-                        </figure>
-
-                        <figure class="er-chart opd-span-3">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span><span>จุดตรวจของแพทย์ <?= opd_info_btn('room', 'จุดตรวจของแพทย์') ?><small class="opd-cap-sub">จำนวนที่ตรวจ, ตัวเลขในวงเล็บ = รอแพทย์เฉลี่ยหลังซักประวัติ (นาที)</small></span></figcaption>
-                            <div id="opd-room-chart"></div>
-                        </figure>
-                        <figure class="er-chart opd-span-3">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span><span>นัดหมายรายคลินิก <?= opd_info_btn('clinic', 'นัดหมายรายคลินิก') ?><small class="opd-cap-sub" id="clinic-note">—</small></span></figcaption>
-                            <div id="opd-clinic-chart"></div>
-                        </figure>
-
-                        <figure class="er-chart opd-span-3">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-hospital"></i></span><span>แผนกที่ลงทะเบียน <?= opd_info_btn('dept', 'แผนกที่ลงทะเบียน') ?><small class="opd-cap-sub">10 แผนกที่มีผู้มารับบริการมากที่สุด</small></span></figcaption>
-                            <div id="opd-dept-chart"></div>
-                        </figure>
-                        <figure class="er-chart opd-span-3">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span><span>กลุ่มสิทธิ์การรักษา <?= opd_info_btn('pttype', 'กลุ่มสิทธิ์การรักษา') ?><small class="opd-cap-sub">ชี้ที่แท่งเพื่อดูสิทธิ์ย่อย</small></span></figcaption>
-                            <div id="pttype-chart" class="pttype-chart"></div>
-                        </figure>
-
-                        <figure class="er-chart opd-span-4">
+                        <figure class="er-chart is-time">
                             <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-clock"></i></span><span>การกระจายเวลานัดหมาย <?= opd_info_btn('appttime', 'การกระจายเวลานัดหมาย') ?><small class="opd-cap-sub" id="appt-time-note">—</small></span></figcaption>
                             <div id="opd-appt-time-chart"></div>
                         </figure>
-                        <figure class="er-chart opd-span-2">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-earth-asia"></i></span><span>สัญชาติ <?= opd_info_btn('nation', 'สัญชาติ') ?><small class="opd-cap-sub" id="nation-note">—</small></span></figcaption>
-                            <div id="opd-nation-chart"></div>
+
+                        <figure class="er-chart">
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stopwatch"></i></span><span>เวลารอเฉลี่ย <?= opd_info_btn('wait', 'เวลารอเฉลี่ย') ?><small class="opd-cap-sub" id="wait-note">—</small></span></figcaption>
+                            <div id="opd-wait-list" class="opd-wait-list"></div>
+                            <button type="button" class="opd-wait-more" data-goto-tab="quality">
+                                ดูแท็บเวลารอ &amp; คุณภาพบริการ <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </button>
                         </figure>
-                    </div>
+                        <figure class="er-chart">
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span><span>จุดตรวจของแพทย์ <?= opd_info_btn('room', 'จุดตรวจของแพทย์') ?><small class="opd-cap-sub">จำนวนที่ตรวจ, เวลารอแพทย์เฉลี่ย</small></span></figcaption>
+                            <div id="opd-room-chart" class="opd-share-list"></div>
+                        </figure>
+                        <figure class="er-chart">
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span><span>นัดหมายรายคลินิก <?= opd_info_btn('clinic', 'นัดหมายรายคลินิก') ?><small class="opd-cap-sub" id="clinic-note">—</small></span></figcaption>
+                            <div id="opd-clinic-chart" class="opd-share-list"></div>
+                        </figure>
+
+                        <figure class="er-chart">
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-hospital"></i></span><span>แผนกที่ลงทะเบียน <?= opd_info_btn('dept', 'แผนกที่ลงทะเบียน') ?><small class="opd-cap-sub">เรียงจากมากไปน้อย</small></span></figcaption>
+                            <div id="opd-dept-chart" class="opd-share-list"></div>
+                        </figure>
+                        <figure class="er-chart">
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span><span>กลุ่มสิทธิ์การรักษา <?= opd_info_btn('pttype', 'กลุ่มสิทธิ์การรักษา') ?><small class="opd-cap-sub">ชี้ที่แถวเพื่อดูสิทธิ์ย่อย</small></span></figcaption>
+                            <div id="opd-pttype-chart" class="opd-share-list"></div>
+                        </figure>
+                        <figure class="er-chart">
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-earth-asia"></i></span><span>สัญชาติ <?= opd_info_btn('nation', 'สัญชาติ') ?><small class="opd-cap-sub" id="nation-note">—</small></span></figcaption>
+                            <div id="opd-nation-chart" class="opd-share-list"></div>
+                        </figure>
+                    </div></div>
                 </section>
 
                 <!-- 7 ข้อมูลตามช่วงเวลา (assets/js/period_filter.js: วันนี้ / เดือนนี้ / ปีงบ / กำหนดเอง) — OPD ทั้งหมด (ทั่วไป + คลินิคพิเศษ) แสดงเหมือนกันทั้ง 2 แท็บ -->

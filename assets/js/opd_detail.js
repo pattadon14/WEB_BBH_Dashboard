@@ -29,23 +29,13 @@ const PAYER_GROUPS = {
 // ชุดสีกราฟหน้า OPD: เขียวเป็นหลัก (ตามธีม opd_theme.css) · แท่งแต่ละแถวมีชื่อกำกับอยู่แล้ว จึงใช้เขียวไล่เฉดสีเดียว
 // สีเสริมมีเฉพาะที่มีความหมาย: ยังไม่มา/ไม่มาตามนัด = ส้ม, เส้นแนวโน้ม = ส้มเข้ม · "อื่นๆ" = เทา
 const G = { light: '#5fb98a', main: '#22894f', dark: '#146c3c', deep: '#0f5132', soft: '#9fd3b5' };
-const OTHER_COLOR = '#9aa9a2';
-const MISS_COLOR = '#c2410c';   // ตัวเลขขาวบนแท่งผ่าน 5:1
 // แท่งสีเรียบ (ไม่ไล่เฉด) เข้าชุดแถบในหน้าแรก — gCol(a, b) ใช้สีที่ 2 ซึ่งเป็นเฉดหลักของชุดนั้น
-const gBar = () => G.main;
 const gCol = (from, to = G.main) => to;
 // แท่งกราฟที่มี point.drill = [type, key, label?, slot?] คลิกแล้วเปิดรายชื่อ (แท่ง "อื่นๆ" ที่รวมหลายกลุ่มไม่มี drill)
 const DRILL_BAR = {
     cursor: 'pointer',
     point: { events: { click() { const d = this.options.drill; if (d) openDrill(d[0], d[1], d[2] || this.name, d[3]); } } }
 };
-
-// กราฟแท่งแนวนอน: ชื่อยาวขึ้นบรรทัดใหม่แทนการตัด "..." และตัวเลขอยู่นอกแท่งเสมอ (ในแท่งสีเข้มอ่านไม่ออก)
-const BAR_LABEL_STYLE = { fontSize: '15px', width: '170px', textOverflow: 'none' };
-const BAR_DATA_LABELS = { enabled: true, inside: false, crop: false, overflow: 'allow', color: '#17241d', style: { fontSize: '15px', fontWeight: '600', textOutline: 'none' } };
-// กราฟแท่งแนวนอน: แท่งหนาคงที่ + ความสูงตามจำนวนแถว — วันหยุดที่มี 1–2 แถว แท่งไม่พองเต็มกรอบ
-const BAR_ROW = 36;
-const barHeight = (n, extra = 70) => n * BAR_ROW + extra;
 
 // ธีมกราฟหน้า OPD (เข้าชุดหน้าแรก): 'BBH Sans Chart' = Prompt ย่อ 88% → 14px ≈ Prompt 12.3px
 // พื้นโปร่ง (กระจกของการ์ด), เส้น grid จาง, ไม่มีเส้นแกน, แท่งมุมมน
@@ -229,78 +219,16 @@ async function loadPttypeChart(){
         g.y += n;
         g.subs.push({ name: row.pttype_name || 'ไม่ระบุสิทธิ์', n });
     });
-    // แท่งเขียวไล่เฉด · "อื่นๆ" (ไม่อยู่ในกลุ่มใด) เป็นสีเทา
-    const points = Object.values(groups).sort((a, b) => b.y - a.y).map(g => {
-        // คลิกแท่งเพื่อดูรายชื่อ: ส่งรหัส hipdata ทุกตัวของกลุ่ม ("อื่นๆ" ที่ไม่มีรหัสในตาราง คลิกไม่ได้)
+    const total = data.reduce((s, row) => s + (parseInt(row.total_patient, 10) || 0), 0);
+    renderBars('opd-pttype-chart', Object.values(groups).sort((a, b) => b.y - a.y).map(g => {
+        // คลิกดูรายชื่อ: ส่งรหัส hipdata ทุกตัวของกลุ่ม ("อื่นๆ" ที่ไม่มีรหัสในตาราง คลิกไม่ได้)
         const codes = Object.keys(PAYER_GROUPS).filter(c => PAYER_GROUPS[c] === g.name);
-        return { ...g, color: codes.length ? gBar() : OTHER_COLOR,
+        const subs = g.subs.sort((a, b) => b.n - a.n);
+        const tip = subs.slice(0, 6).map(s => `${s.name}: ${fmtN(s.n)}`);
+        if (subs.length > 6) tip.push(`และอีก ${subs.length - 6} รายการ`);
+        return { name: g.name, y: g.y, text: sharePct(g.y, total), tip: tip.join('\n'),
                  drill: codes.length ? ['payer', codes.join(',')] : null };
-    });
-    const total = points.reduce((s, p) => s + p.y, 0);
-    const pct = y => total ? (y * 100 / total).toFixed(1) : '0.0';
-
-    Highcharts.chart('pttype-chart', {
-
-        chart: {
-            type: 'bar',
-            height: barHeight(points.length)
-        },
-
-        title: {
-            text: null
-        },
-
-        xAxis: {
-            type: 'category',
-            labels: {
-                style: BAR_LABEL_STYLE
-            }
-        },
-
-        yAxis: {
-            allowDecimals: false,
-            maxPadding: 0.4,   // เว้นที่ให้ป้าย "จำนวน (%)" อยู่นอกแท่ง
-            title: {
-                text: 'จำนวน (ครั้ง)'
-            }
-        },
-
-        tooltip: {
-            formatter: function () {
-                const subs = this.point.subs.slice().sort((a, b) => b.n - a.n);
-                const lines = subs.slice(0, 6).map(s => `${s.name}: ${s.n}`);
-                if (subs.length > 6) lines.push(`และอีก ${subs.length - 6} รายการ`);
-                return `<b>${this.point.name}</b> ${this.point.y} ครั้ง (${pct(this.point.y)}%)<br>` + lines.join('<br>');
-            }
-        },
-
-        plotOptions: {
-            bar: {
-                minPointLength: 6,
-                ...DRILL_BAR,
-                dataLabels: {
-                    ...BAR_DATA_LABELS,
-                    formatter: function () {
-                        return `${this.y} (${pct(this.y)}%)`;
-                    }
-                }
-            }
-        },
-
-        credits: {
-            enabled: false
-        },
-
-        legend: {
-            enabled: false
-        },
-
-        series: [{
-            name: 'จำนวนผู้ป่วย',
-            data: points
-        }]
-
-    });
+    }), 'ไม่มีผู้มารับบริการในวันที่เลือก');
 
 }
 
@@ -581,7 +509,28 @@ function renderShare(id, rows, type) {
     box.innerHTML = rows.map(row).join('');
 }
 
-// สัญชาติ (patient.nationality) — 6 อันดับแรก ที่เหลือรวมเป็น "อื่นๆ"
+const sharePct = (n, total) => { const p = total ? n * 100 / total : 0; return p > 0 && p < 1 ? '<1%' : Math.round(p) + '%'; };
+
+// รายการจัดอันดับในการ์ด 6: หน้าตาเดียวกับ renderShare แต่แถบยาวเทียบกับแถวที่มากที่สุด
+// row = { name, y, text?, tip?, drill: [type, key]?, segs?: [[จำนวน, class สี, type]] } · segs = แถบแบ่งสี คลิกแยกสีได้
+function renderBars(id, rows, empty) {
+    if (!rows.length) { emptyBox(id, empty); return; }
+    const max = Math.max(...rows.map(r => r.y), 1);
+    document.getElementById(id).innerHTML = rows.map(r => {
+        const attr = r.drill ? ` type="button" data-drill="${r.drill[0]}" data-key="${escHtml(r.drill[1])}" data-label="${escHtml(r.name.replace(/^\d+\s*/, ''))}"` : '';
+        const tip = [r.tip, r.drill && 'คลิกเพื่อดูรายชื่อ'].filter(Boolean).join('\n');
+        const segs = (r.segs || [[r.y, '', '']]).filter(s => s[0]).map(([n, cls, type]) =>
+            `<span class="${cls}" style="width:${n * 100 / max}%"${type ? ` data-drill="${type}" data-key="${escHtml(r.drill[1])}" data-label="${escHtml(r.name)}"` : ''}></span>`).join('');
+        const tag = r.drill ? 'button' : 'div';
+        return `<${tag} class="opd-share"${attr} title="${escHtml(tip)}">
+            <span>${escHtml(r.name.replace(/^\d+\s*/, ''))}</span>
+            <span><b>${fmtN(r.y)}</b> ${escHtml(r.text || '')}</span>
+            <span class="er-meter opd-bar" aria-hidden="true">${segs}</span>
+        </${tag}>`;
+    }).join('');
+}
+
+// สัญชาติ (patient.nationality)
 function renderNationChart(nations) {
 
     const total = nations.reduce((s, r) => s + r.total, 0);
@@ -591,78 +540,21 @@ function renderNationChart(nations) {
         ? `ไทย ${pct(thai)}% · ไม่ใช่ไทย ${fmtN(total - thai)} ครั้ง (${pct(total - thai)}%)`
         : '—');
 
-    // ถ้าเกินมาแค่ 1 กลุ่ม แสดงชื่อจริงไปเลย ไม่ต้องรวมเป็น "อื่นๆ"
-    const TOP = nations.length <= 7 ? 7 : 6;
-    const points = nations.slice(0, TOP).map(r => ({
-        name: r.name, y: r.total, people: r.people, drill: ['nation', r.name],
-        color: r.name === 'ไม่ระบุ' ? OTHER_COLOR : gBar()
-    }));
-    const rest = nations.slice(TOP);
-    if (rest.length) {
-        points.push({
-            name: `อื่นๆ (${rest.length} สัญชาติ)`,
-            y: rest.reduce((s, r) => s + r.total, 0),
-            people: rest.reduce((s, r) => s + r.people, 0),
-            detail: rest.map(r => `${r.name} ${fmtN(r.total)}`).join('<br>'),
-            color: OTHER_COLOR
-        });
-    }
-
-    if (!points.length) {
-        document.getElementById('opd-nation-chart').innerHTML = '<p class="text-muted text-center py-5">ไม่มีผู้มารับบริการในวันที่เลือก</p>';
-        return;
-    }
-
-    Highcharts.chart('opd-nation-chart', {
-        chart: { type: 'bar', height: barHeight(points.length) },
-        title: { text: null },
-        xAxis: { type: 'category', labels: { style: BAR_LABEL_STYLE } },
-        yAxis: { allowDecimals: false, maxPadding: 0.45, title: { text: 'จำนวน (ครั้ง)' } },
-        tooltip: {
-            pointFormatter() {
-                return `<b>${fmtN(this.y)} ครั้ง</b> (${fmtN(this.people)} คน)` + (this.detail ? `<br>${this.detail}` : '');
-            }
-        },
-        plotOptions: {
-            bar: {
-                minPointLength: 6,   // แท่งที่มีแค่ 1–2 ครั้งยังเห็นสีประจำสัญชาติ
-                ...DRILL_BAR,
-                dataLabels: { ...BAR_DATA_LABELS, formatter() { return `${fmtN(this.y)} (${pct(this.y)}%)`; } }
-            }
-        },
-        credits: { enabled: false },
-        legend: { enabled: false },
-        series: [{ name: 'สัญชาติ', data: points }]
-    });
+    renderBars('opd-nation-chart', nations.map(r => ({ name: r.name, y: r.total, text: sharePct(r.total, total),
+        tip: `${fmtN(r.people)} คน`, drill: ['nation', r.name] })), 'ไม่มีผู้มารับบริการในวันที่เลือก');
 }
 
-// A4: 10 แผนกที่ลงทะเบียนมากสุด ที่เหลือรวมเป็น "อื่นๆ"
+// A4: แผนกที่ลงทะเบียน
 function renderDeptChart(depts) {
-
-    const TOP = 10;
-    const points = depts.slice(0, TOP).map(d => ({ name: d.name.replace(/^\d+\s*/, ''), y: d.total, drill: ['dept', d.name] }));
-    const rest = depts.slice(TOP);
-    if (rest.length) {
-        points.push({ name: `แผนกอื่นๆ (${rest.length} แผนก)`, y: rest.reduce((s, d) => s + d.total, 0), color: '#9aa9a2' });
-    }
-
-    if (!points.length) {
-        document.getElementById('opd-dept-chart').innerHTML = '<p class="text-muted text-center py-5">ไม่มีผู้มารับบริการในวันที่เลือก</p>';
-        return;
-    }
-
-    Highcharts.chart('opd-dept-chart', {
-        chart: { type: 'bar', height: barHeight(points.length) },
-        title: { text: null },
-        xAxis: { type: 'category', labels: { style: BAR_LABEL_STYLE } },
-        yAxis: { allowDecimals: false, maxPadding: 0.2, title: { text: 'จำนวน (ครั้ง)' } },
-        tooltip: { pointFormat: '<b>{point.y} ครั้ง</b>' },
-        plotOptions: { bar: { ...DRILL_BAR, dataLabels: { ...BAR_DATA_LABELS } } },
-        credits: { enabled: false },
-        legend: { enabled: false },
-        series: [{ name: 'ผู้มารับบริการ', color: gBar(), data: points }]
-    });
+    const total = depts.reduce((s, d) => s + d.total, 0);
+    renderBars('opd-dept-chart', depts.map(d => ({ name: d.name, y: d.total, text: sharePct(d.total, total), drill: ['dept', d.name] })),
+        'ไม่มีผู้มารับบริการในวันที่เลือก');
 }
+
+// กราฟตามเวลา 2 ช่องของการ์ด 6: สูงเท่ากัน แท่งแบบเดียวกัน
+const DAY_CHART_H = 300;
+const DAY_COLUMN = { borderRadius: 4, groupPadding: 0.12, pointPadding: 0.04,
+    dataLabels: { enabled: true, color: '#17241d', style: { fontSize: '13px', fontWeight: '600', textOutline: 'none' } } };
 
 // A5: จำนวนนัดตามเวลานัด — เห็นว่านัดกระจุกเวลาเดียวกันแค่ไหน
 function renderApptTimeChart(times) {
@@ -677,28 +569,21 @@ function renderApptTimeChart(times) {
     }
 
     const peak = times.reduce((a, b) => (b.total > a.total ? b : a));
-    note.textContent = `ช่วง ${peak.time} น. (30 นาที) มีนัดมากที่สุด ${fmtN(peak.total)} ราย ` +
-        `(${Math.round(peak.total * 100 / total)}% ของนัด ${fmtN(total)} ราย) · ไม่นับนัดที่ยกเลิก`;
+    note.textContent = `นัดมากสุดช่วง ${peak.time} น. ${fmtN(peak.total)} ราย (${sharePct(peak.total, total)} ของทั้งหมด)`;
 
     Highcharts.chart('opd-appt-time-chart', {
-        chart: { type: 'areaspline', height: 320 },
+        chart: { type: 'column', height: DAY_CHART_H },
         title: { text: null },
         xAxis: { categories: times.map(t => t.time), title: { text: 'เวลานัด (ช่วงละ 30 นาที)' } },
         yAxis: { allowDecimals: false, min: 0, title: { text: 'จำนวนนัด (ราย)' } },
         tooltip: { headerFormat: '<b>{point.key} น.</b><br>', pointFormat: 'นัด <b>{point.y} ราย</b><br>คลิกเพื่อดูรายชื่อ' },
         plotOptions: {
-            areaspline: {
-                lineWidth: 2,
-                fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(34, 137, 79, .28)'], [1, 'rgba(34, 137, 79, 0)']] },
-                marker: { enabled: true, radius: 4, fillColor: '#fff', lineWidth: 2, lineColor: G.dark },
-                ...DRILL_BAR,
-                dataLabels: { enabled: true, color: '#17241d', style: { fontSize: '14px', fontWeight: '600', textOutline: 'none' } }
-            }
+            column: { ...DAY_COLUMN, ...DRILL_BAR }
         },
         credits: { enabled: false },
         legend: { enabled: false },
-        // คลิกจุด = รายชื่อนัดของช่วง 30 นาทีนั้น (นับเหมือนกราฟ: เวลานัดแรกของแต่ละราย)
-        series: [{ name: 'นัดหมาย', color: G.dark,
+        // คลิกแท่ง = รายชื่อนัดของช่วง 30 นาทีนั้น (นับเหมือนกราฟ: เวลานัดแรกของแต่ละราย)
+        series: [{ name: 'นัดหมาย', color: G.main,
             data: times.map(t => ({ y: t.total, drill: ['appt', '', `ช่วง ${t.time}${t.time === 'ไม่ระบุ' ? '' : ' น.'}`, t.time] })) }]
     });
 }
@@ -764,95 +649,39 @@ function renderFlowChart(hours) {
         `พบแพทย์มากสุดช่วง ${cats[ps]} น. (${fmtN(seen[ps])} ครั้ง)`);
 
     Highcharts.chart('opd-flow-chart', {
-        chart: { type: 'column', height: 400 },   // สูงเท่าแผงเวลารอข้าง ๆ
+        chart: { type: 'column', height: DAY_CHART_H },
         title: { text: null },
         xAxis: { categories: cats, title: { text: 'ช่วงเวลา (ชั่วโมง)' } },
         yAxis: { allowDecimals: false, min: 0, title: { text: 'จำนวน (ครั้ง)' } },
         tooltip: { shared: true, headerFormat: '<b>{point.key} น.</b><br>' },
-        plotOptions: { column: { borderRadius: 4, groupPadding: 0.12, pointPadding: 0.04, ...DRILL_BAR,
-            dataLabels: { enabled: true, color: '#17241d', style: { fontSize: '13px', fontWeight: '600', textOutline: 'none' } } } },
+        plotOptions: { column: { ...DAY_COLUMN, ...DRILL_BAR } },
         credits: { enabled: false },
         // สองชุดเขียวต่างความเข้ม: มาลงทะเบียน = อ่อน, พบแพทย์ = เข้ม
         series: [
             { name: 'มาลงทะเบียน', color: gCol('#a9dcbd', G.light), data: hourPts(arrive, 'hour_in') },
-            { name: 'พบแพทย์', color: gCol(G.main, G.deep), data: hourPts(seen, 'hour_seen') }
+            { name: 'พบแพทย์', color: G.dark, data: hourPts(seen, 'hour_seen') }
         ]
     });
 }
 
 function renderRoomChart(rooms) {
-    if (!rooms.length) {
-        emptyBox('opd-room-chart', 'ยังไม่มีบันทึกพบแพทย์ในวันที่เลือก');
-        return;
-    }
-    const TOP = 12;
-    const points = rooms.slice(0, TOP).map(r => ({ name: r.name.replace(/^\d+\s*/, ''), y: r.seen, wait: r.wait, drill: ['room', r.name] }));
-    const rest = rooms.slice(TOP);
-    if (rest.length) {
-        points.push({ name: `จุดอื่นๆ (${rest.length} จุด)`, y: rest.reduce((s, r) => s + r.seen, 0), wait: null, color: OTHER_COLOR });
-    }
-    Highcharts.chart('opd-room-chart', {
-        chart: { type: 'bar', height: barHeight(points.length) },
-        title: { text: null },
-        xAxis: { type: 'category', labels: { style: BAR_LABEL_STYLE } },
-        yAxis: { allowDecimals: false, maxPadding: 0.3, title: { text: 'จำนวนที่ตรวจ (ครั้ง)' } },
-        tooltip: {
-            pointFormatter() {
-                return `ตรวจ <b>${fmtN(this.y)} ครั้ง</b>` + (this.wait != null ? `<br>รอแพทย์เฉลี่ย ${this.wait} นาที` : '');
-            }
-        },
-        plotOptions: { bar: { ...DRILL_BAR, dataLabels: { ...BAR_DATA_LABELS,
-            formatter() { return fmtN(this.y) + (this.point.wait != null ? ` (${this.point.wait} นาที)` : ''); } } } },
-        credits: { enabled: false },
-        legend: { enabled: false },
-        series: [{ name: 'จุดตรวจ', color: gBar(), data: points }]
-    });
+    renderBars('opd-room-chart', rooms.map(r => ({ name: r.name, y: r.seen, text: r.wait != null ? `(รอ ${r.wait} นาที)` : '', drill: ['room', r.name] })),
+        'ยังไม่มีบันทึกพบแพทย์ในวันที่เลือก');
 }
 
 function renderClinicChart(clinics, isToday) {
     const missLabel = isToday ? 'ยังไม่มา' : 'ไม่มาตามนัด';
-    if (!clinics.length) {
-        emptyBox('opd-clinic-chart', 'ไม่มีนัดในวันที่เลือก');
-        setText('clinic-note', '—');
-        return;
-    }
+    document.getElementById('clinic-note').innerHTML =
+        `<i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด &nbsp; <i class="er-dot mix-miss" aria-hidden="true"></i>${missLabel}`;
     const rows = clinics.map(c => ({ ...c, total: c.came + c.miss })).sort((a, b) => b.total - a.total);
-    const TOP = 10;
-    const shown = rows.slice(0, TOP);
-    const rest = rows.slice(TOP);
-    if (rest.length) {
-        shown.push({ name: `คลินิกอื่นๆ (${rest.length} คลินิก)`, came: rest.reduce((s, c) => s + c.came, 0),
-            miss: rest.reduce((s, c) => s + c.miss, 0) });
-    }
-    const worst = rows.filter(c => c.total >= 10).sort((a, b) => b.miss / b.total - a.miss / a.total)[0];
-    setText('clinic-note', `เรียงตามจำนวนนัด · ${missLabel} = นัดที่ยังไม่มีการมารับบริการ · ผู้ที่นัดหลายคลินิกนับทุกคลินิก` +
-        (worst && worst.miss ? ` · ${missLabel}สัดส่วนสูงสุด: ${worst.name} ${Math.round(worst.miss * 100 / worst.total)}%` : ''));
-
-    Highcharts.chart('opd-clinic-chart', {
-        chart: { type: 'bar', height: barHeight(shown.length, 100) },
-        title: { text: null },
-        xAxis: { categories: shown.map(c => c.name), labels: { style: BAR_LABEL_STYLE } },
-        yAxis: { allowDecimals: false, reversedStacks: false, title: { text: 'จำนวน (ราย)' } },
-        tooltip: { shared: true },
-        // แท่งเรียงต่อกัน: หนากว่าแท่งเดี่ยวให้ตัวเลขในแท่งอ่านได้ · className dl-in = ตัวขาว (glass.css ชนะ custom.css ที่บังคับ #333)
-        plotOptions: { bar: { stacking: 'normal', pointWidth: 20, borderRadius: 4, borderWidth: 2, borderColor: 'rgba(255,255,255,.85)', ...DRILL_BAR,
-            dataLabels: { enabled: true, className: 'dl-in', color: '#fff', style: { fontSize: '13px', fontWeight: '600', textOutline: 'none' },
-                filter: { property: 'y', operator: '>', value: 0 } } } },
-        credits: { enabled: false },
-        // คลิกแท่ง = รายชื่อมาตามนัด / ยังไม่มา ของคลินิกนั้น ("คลินิกอื่นๆ" ที่รวมหลายคลินิกไม่มีรายชื่อ)
-        series: [
-            { name: 'มาตามนัด', color: G.dark,
-              data: shown.map((c, i) => ({ y: c.came, drill: i < TOP && c.came ? ['appt_came', c.name, c.name] : null })) },
-            { name: missLabel, color: MISS_COLOR,
-              data: shown.map((c, i) => ({ y: c.miss, drill: i < TOP && c.miss ? ['appt_miss', c.name, c.name] : null })) }
-        ]
-    });
+    renderBars('opd-clinic-chart', rows.map(c => ({ name: c.name, y: c.total, text: `(มา ${fmtN(c.came)})`, drill: ['appt', c.name],
+        tip: `มาตามนัด ${fmtN(c.came)}, ${missLabel} ${fmtN(c.miss)}`,
+        segs: [[c.came, 'mix-appt', 'appt_came'], [c.miss, 'mix-miss', 'appt_miss']] })), 'ไม่มีนัดในวันที่เลือก');
 }
 
 function renderWaitList(data, isToday) {
     const steps = (data.steps || []).filter(s => s.avg != null);
-    setText('wait-note', `ค่าเฉลี่ย${isToday ? 'วันนี้' : 'ของวันที่เลือก'} ${fmtN(data.kpi?.visits)} ครั้ง` +
-        ' (ไม่รวม Admit และ Telemed/PCU) · ปรับทุก 5 นาที');
+    setText('wait-note', `จาก ${fmtN(data.kpi?.visits)} ครั้ง ไม่รวม Admit และ Telemed/PCU`);
     if (!steps.length) {
         emptyBox('opd-wait-list', 'ยังไม่มีบันทึกเวลา');
         return;
@@ -1284,4 +1113,4 @@ document.querySelectorAll('.er-mix-bar [data-seg]').forEach(s => {
     s.title = 'คลิกเพื่อดูรายชื่อ';
     s.addEventListener('click', () => openDrill(s.dataset.seg));
 });
-if (opdGeneralTab) bbhDrill.bind(opdGeneralTab, (type, n) => openDrill(type, n.dataset.key, n.dataset.key?.replace(/^\d+\s*/, '')));
+if (opdGeneralTab) bbhDrill.bind(opdGeneralTab, (type, n) => openDrill(type, n.dataset.key, n.dataset.label || n.dataset.key?.replace(/^\d+\s*/, '')));

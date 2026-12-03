@@ -79,7 +79,7 @@ try {
         FROM oapp oa
         LEFT JOIN clinic cl ON cl.clinic = oa.clinic
         WHERE (($came) OR ($miss))
-          AND oa.clinic IS DISTINCT FROM '002'
+          AND " . opd_appt_clinic_sql() . "
         GROUP BY 1
         ORDER BY 3 DESC, 2 DESC");
     $stmt->execute([':d1' => $date, ':d2' => $date]);
