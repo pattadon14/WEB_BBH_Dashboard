@@ -85,20 +85,35 @@ $loggedIn = provider_is_logged_in();
     <button type="button" data-act="insight" title="วิเคราะห์ &amp; แนะนำ"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i><span>วิเคราะห์</span></button>
     <button type="button" data-act="how" title="วิธีคำนวณ"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><span>วิธีคิด</span></button>
 </nav>
-<input type="date" id="date" value="<?= htmlspecialchars($d) ?>" max="<?= $today ?>" class="sr-only" tabindex="-1" aria-hidden="true">
+<div class="datepop card" id="datePop" role="dialog" aria-label="เลือกวันที่ย้อนดู" hidden>
+    <b>เลือกวันที่ย้อนดู</b>
+    <button type="button" class="dpx" id="dpClose" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    <div>
+        <select id="dpD" aria-label="วัน"></select><select id="dpM" aria-label="เดือน"></select><select id="dpY" aria-label="ปี พ.ศ."></select>
+        <button type="button" class="mbtn on" id="dpGo">เปิดดู</button>
+        <button type="button" class="mbtn" data-back="1">เมื่อวาน</button>
+        <button type="button" class="mbtn" data-back="0">วันนี้</button>
+    </div>
+</div>
 
 <aside class="panel card" id="panel">
     <header>
         <h3>จุดบริการ</h3>
+        <button type="button" class="pcsv" id="panelCsv" title="บันทึกเป็นไฟล์ CSV (เปิดด้วย Excel)"><i class="fa-solid fa-download" aria-hidden="true"></i> CSV</button>
         <button type="button" class="tag" id="depTag" title="เลิกกรองแผนก" hidden></button>
         <button type="button" class="pclose" id="panelClose" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
         <div class="pfilter">
             <select id="fBld" aria-label="กรองอาคาร"></select>
             <select id="fSort" aria-label="เรียงลำดับ">
                 <option value="">เรียงตามอาคาร</option>
-                <option value="dens">หนาแน่นมากสุด</option>
-                <option value="n">คนมากสุด</option>
-                <option value="avg">รอนานสุด</option>
+                <option value="name">ชื่อ ก → ฮ</option>
+                <option value="-name">ชื่อ ฮ → ก</option>
+                <option value="-n">คนมาก → น้อย</option>
+                <option value="n">คนน้อย → มาก</option>
+                <option value="-avg">รอนาน → สั้น</option>
+                <option value="avg">รอสั้น → นาน</option>
+                <option value="-dens">หนาแน่นมาก → น้อย</option>
+                <option value="dens">หนาแน่นน้อย → มาก</option>
             </select>
         </div>
     </header>

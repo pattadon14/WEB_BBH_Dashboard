@@ -445,6 +445,25 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
 }
 
 /**
+ * การตรวจของแพทย์ทั้งวัน → [[vn, depcode, เครื่องคอมพิวเตอร์, ชื่อแพทย์, นาทีเริ่มตรวจ, นาทีตรวจเสร็จ], ...] เรียงตามเวลาเริ่ม
+ * OPD-DOCTOR มีแพทย์แผนไทยและกายภาพบำบัดด้วย — นับเฉพาะตำแหน่งแพทย์ (doctor.position_id = 1) · ทันตแพทย์บันทึกเป็น OPD-DENTAL ไม่นับ
+ */
+function flow_exams(PDO $conn, string $d): array
+{
+    $st = $conn->prepare("
+        SELECT t.vn, t.depcode, t.computer_name, TRIM(d.name),
+          EXTRACT(EPOCH FROM (t.service_begin_datetime - o.vstdate))/60.0,
+          EXTRACT(EPOCH FROM (t.service_end_datetime - o.vstdate))/60.0
+        FROM ovst_service_time t JOIN ovst o ON o.vn = t.vn JOIN doctor d ON d.code = t.doctor
+        WHERE o.vstdate = :d AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND d.position_id = 1
+          AND t.service_end_datetime >= t.service_begin_datetime
+        ORDER BY t.service_begin_datetime");
+    $st->execute([':d' => $d]);
+    return array_map(fn($r) => [(string) $r[0], $r[1], $r[2], (string) $r[3], round((float) $r[4], 1), round((float) $r[5], 1)],
+        $st->fetchAll(PDO::FETCH_NUM));
+}
+
+/**
  * แพทย์ประจำห้องตรวจตามเวลา → [ห้อง => [[นาทีเริ่ม, นาทีสิ้นสุด, ชื่อแพทย์], ...]]
  * $rows: [depcode, เครื่องคอมพิวเตอร์, ชื่อแพทย์, นาทีเริ่มตรวจ, นาทีตรวจเสร็จ] เรียงตามเวลาเริ่ม
  * HOSxP บันทึกแพทย์เมื่อตรวจเสร็จแต่ละราย — ถือว่ายังอยู่ห้องเดิมต่ออีก FLOW_DOCTOR_HOLD นาที หรือจนมีแพทย์คนอื่นใช้เครื่องเดียวกัน

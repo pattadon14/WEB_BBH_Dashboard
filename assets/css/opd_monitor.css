@@ -261,6 +261,10 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
 .panel h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
 .tag { min-width: 0; max-width: 220px; overflow: hidden; padding: 3px 10px; border: 0; border-radius: 999px; background: var(--g); color: #fff; font-size: .8rem; white-space: nowrap; text-overflow: ellipsis; }
 .pclose { display: none; }
+.pcsv { order: 1; margin-left: auto; padding: 4px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--g); font-size: .84rem; white-space: nowrap; }
+.pcsv:hover { background: var(--g-soft); }
+.pclose { order: 2; }
+.pfilter { order: 3; }
 .pfilter { display: grid; flex-basis: 100%; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pfilter select {
     min-width: 0;
@@ -292,6 +296,7 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
     text-align: left;
 }
 .arow .n { overflow: hidden; font-size: 1rem; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.arow .c, .arow .d { text-align: right; font-variant-numeric: tabular-nums; }   /* ตัวเลขชิดขวา ตรงกันทุกแถว */
 .arow .c { color: var(--muted); font-size: .84rem; white-space: nowrap; }
 .arow .c b { color: var(--ink); font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .arow .v { overflow: hidden; color: var(--muted); font-size: .84rem; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -316,6 +321,8 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
     color: #7b8f85;
 }
 .ago { width: 36px; height: 36px; }
+.ago i { opacity: .4; }
+.ago:hover i, .ago:focus-visible i { opacity: 1; }
 .ago:hover, .kinfo:hover { background: var(--g-soft); color: var(--g); }
 .remote { padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
 .remote:empty { display: none; }
@@ -485,6 +492,9 @@ body.is-live .pmain { display: flex; flex-direction: column; gap: 2px; }
 .fchips button:hover, .mbtn:hover { border-color: var(--g); color: var(--g); }
 .fchips button[aria-pressed="true"], .mbtn.on { border-color: var(--g); background: var(--g); color: #fff; }
 .fchips b { margin-left: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fsel { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
+.fsel select { flex: 1 1 130px; max-width: 240px; }
+.fsel .mbtn { margin-left: auto; color: var(--g); }
 .fnone { padding: 28px 0; color: var(--muted); text-align: center; }
 .rt { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: .95rem; }
 .rt th { padding: 0; border-bottom: 1px solid #cfdcd5; color: var(--muted); font-size: .84rem; font-weight: 500; text-align: left; }
@@ -515,10 +525,20 @@ tr:hover > td > .golink { color: var(--g); }
 .stats b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stats span { color: var(--muted); font-size: .84rem; }
 .mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
-.mrow input[type="date"] { height: 42px; padding: 0 12px; border: 1px solid #cfdcd5; border-radius: 11px; background: #fff; color: var(--ink); }
-.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(140px, 23%), 1fr)); gap: 8px; margin-bottom: 16px; }
-.days .mbtn { height: 60px; text-align: left; }
-.days small { display: block; opacity: .85; }
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.tabs button { padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 500; }
+.tabs button:hover { color: var(--g); }
+.tabs button[aria-selected="true"] { border-color: var(--g); color: var(--g); }
+
+/* ---------- popup เลือกวันที่ (ลอยใต้เมนู) ---------- */
+.datepop { position: fixed; z-index: 8; width: 396px; max-width: calc(100vw - 24px); padding: 14px; }
+.datepop[hidden] { display: none; }
+.datepop > b { font-weight: 600; }
+.dpx { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--g-soft); color: var(--g); }
+.datepop > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.datepop select, .fsel select { height: 38px; min-width: 0; padding: 0 8px; border: 1px solid #cfdcd5; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: .92rem; }
+.datepop .mbtn, .fsel .mbtn { height: 38px; padding: 0 12px; border-radius: 10px; }
+.datepop .mbtn:disabled { opacity: .45; }
 .src { margin-top: 14px; border-top: 1px solid var(--line); }
 .src summary { padding: 12px 0; color: var(--g); font-weight: 500; cursor: pointer; }
 .insights { display: flex; flex-direction: column; margin-bottom: 8px; }
@@ -532,6 +552,19 @@ tr:hover > td > .golink { color: var(--g); }
 .how { margin: 0; padding-left: 18px; font-size: .95rem; line-height: 1.65; }
 .how li { padding: 3px 0; }
 .how li::marker { color: var(--g); }
+/* วิธีคิด: คำ → ความหมาย → ตัวอย่าง */
+.hw { margin: 0 0 18px; }
+.hw > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2px 16px; padding: 12px 0; border-bottom: 1px solid #edf2ef; }
+.hw dt { font-weight: 600; }
+.hw dd { margin: 0; line-height: 1.6; }
+.hw .ex { grid-column: 2; margin-top: 4px; padding: 7px 12px; border-radius: 10px; background: #f1f7f4; color: #35594a; font-size: .9rem; }
+.hw .ex b { color: var(--g); font-weight: 600; }
+@media (max-width: 640px) {
+    .hw > div { grid-template-columns: minmax(0, 1fr); }
+    .hw .ex { grid-column: 1; }
+    .ftools { position: static; }   /* จอเล็ก: ไม่ให้ตัวกรองบังรายการ */
+    .fsel select { flex-basis: 40%; max-width: none; }
+}
 
 /* ---------- จอเล็ก ---------- */
 @media (max-width: 1420px) { #kQualSub { display: none; } }
@@ -575,7 +608,7 @@ tr:hover > td > .golink { color: var(--g); }
     .panel { display: none; top: auto; left: 8px; right: 8px; bottom: 8px; z-index: 8; width: auto; }
     .panel, body.is-live .panel { max-height: 72dvh; }
     .panel.open { display: flex; }
-    .pclose { display: block; width: 44px; height: 44px; margin: -8px -8px -8px auto; border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; }
+    .pclose { display: block; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; }
     .track { left: 12px; right: 12px; top: auto; bottom: var(--pb, 150px); width: auto; max-height: 40vh; }
     #modalBody { padding-left: 14px; padding-right: 2px; }
     .rt .opt { display: none; }

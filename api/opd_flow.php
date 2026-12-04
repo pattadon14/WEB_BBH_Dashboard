@@ -10,7 +10,7 @@
  *  - นับเป็น visit (ovst.vn) ของวันที่เลือก · ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 แผนก Telemed/PCU/ไปรษณีย์ และ 133 หลังคลอด
  *  - ส่งไปแผนก = ไปรอที่จุดนั้น · รับเข้าห้องตรวจ = อยู่ในห้อง · ส่ง 999 = กลับบ้าน (ยังไม่ส่ง = ยังอยู่ ยกเว้นค้างที่การเงิน/ห้องยา) · เวลาเกินลงทะเบียน + 10 ชม. ไม่นับ
  *
- * ส่งออกเฉพาะเวลา (นาทีนับจากเที่ยงคืน) จุดบริการ เพศ ระดับเร่งด่วน รหัสแผนก ลำดับแพทย์ — ไม่มี vn / HN / ชื่อ
+ * ส่งออกเฉพาะเวลา (นาทีนับจากเที่ยงคืน) จุดบริการ เพศ ระดับเร่งด่วน รหัสแผนก จำนวนแพทย์ — ไม่มี vn / HN / ชื่อ
  */
 
 require_once __DIR__ . '/../config/database.php';
@@ -20,7 +20,7 @@ $d = flow_date();
 $today = date('Y-m-d');
 $isToday = $d === $today;
 
-$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v15_' . $d . '.json';
+$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v16_' . $d . '.json';
 $ttl = $isToday ? 45 : 3600;
 if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -89,7 +89,6 @@ try {
     $visits = [];
     $remote = [];
     $admitted = 0;
-    $doctors = [];
     $depUsed = [];
     foreach ($rows as $r) {
         if (!empty($r['an'])) {
@@ -111,11 +110,6 @@ try {
         }
         $r['uc'] = isset($unclosed[$r['vn']]);
         [$segs, $end, $closing] = flow_segments($r, $queue[$r['vn']] ?? [], $deps, $now);
-        $dr = (string) $r['dr'];
-        $drIdx = null;
-        if ($dr !== '' && $r['has_dr']) {
-            $drIdx = $doctors[$dr] ??= count($doctors);   // ลำดับแพทย์ (ไม่ส่งรหัสแพทย์ออกไป)
-        }
         $md = (string) $r['md'];
         $depUsed[$md] = true;
         $sex = (string) $r['sex'];
@@ -126,7 +120,6 @@ try {
             'u' => flow_urgency($r['erl'], $r['pr']),
             'g' => in_array($sex, ['1', '2'], true) ? (int) $sex : 0,
             'd' => $md,
-            'dr' => $drIdx,
             // บันทึกเวลาครบคู่ = มีทั้งเวลาซักประวัติและแพทย์ตรวจใน ovst_service_time
             'q' => ($r['has_scr'] && $r['has_dr']) ? 1 : 0,
             'a' => $r['ap'] ? 1 : 0,     // ผู้ป่วยนัด
@@ -170,7 +163,7 @@ try {
         'areas' => array_map(fn($a) => ['id' => $a[0], 'name' => $a[1], 'target' => $a[2], 'nowait' => $a[0] === 'ER',
             'deps' => array_values($areaDeps[$a[0]] ?? [])], FLOW_AREAS),
         'deps' => $depList,
-        'doctors' => count($doctors),
+        'doctors' => count(array_unique(array_column(flow_exams($conn, $d), 3))),   // ไม่ส่งชื่อออกไป
         'admitted' => $admitted,
         'visits' => $visits,
         'remote' => $remote,

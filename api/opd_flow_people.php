@@ -4,6 +4,7 @@
  *
  * ข้อมูลส่วนบุคคล (PDPA): ต้อง login Provider ID · ไม่ cache ลงดิสก์
  * คืน people = { รหัสสุ่มของ visit (ชุดเดียวกับ opd_flow.php): [HN, ชื่อ-สกุล] } · doctors = ดู flow_room_doctors()
+ * exams = [[ชื่อแพทย์, รหัสสุ่มของ visit, แผนกที่ตรวจ, นาทีเริ่ม, นาทีเสร็จ], ...]
  */
 
 require_once __DIR__ . '/../auth/provider.php';
@@ -31,18 +32,11 @@ try {
     while ($r = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $out[flow_vid((string) $r['vn'])] = [(string) $r['hn'], (string) $r['nm']];
     }
-    $st = $conn->prepare("
-        SELECT t.depcode, t.computer_name, d.name,
-          EXTRACT(EPOCH FROM (t.service_begin_datetime - o.vstdate))/60.0,
-          EXTRACT(EPOCH FROM (t.service_end_datetime - o.vstdate))/60.0
-        FROM ovst_service_time t JOIN ovst o ON o.vn = t.vn JOIN doctor d ON d.code = t.doctor
-        WHERE o.vstdate = :d AND t.ovst_service_time_type_code = 'OPD-DOCTOR'
-          AND t.service_end_datetime >= t.service_begin_datetime
-        ORDER BY t.service_begin_datetime");
-    $st->execute([':d' => $d]);
-    $rows = array_map(fn($r) => [$r[0], $r[1], trim((string) $r[2]), round((float) $r[3], 1), round((float) $r[4], 1)],
-        $st->fetchAll(PDO::FETCH_NUM));
-    flow_json(['people' => (object) $out, 'doctors' => (object) flow_room_doctors($rows, flow_deps($conn))]);
+    $deps = flow_deps($conn);
+    $exams = flow_exams($conn, $d);
+    flow_json(['people' => (object) $out,
+        'doctors' => (object) flow_room_doctors(array_map(fn($x) => array_slice($x, 1), $exams), $deps),
+        'exams' => array_map(fn($x) => [$x[3], flow_vid($x[0]), $deps[(string) $x[1]]['name'] ?? '', $x[4], $x[5]], $exams)]);
 } catch (PDOException $e) {
     error_log('opd_flow_people: ' . $e->getMessage());
     flow_json(['error' => 'โหลดรายชื่อไม่สำเร็จ'], 500);
