@@ -202,4 +202,6 @@ require_once __DIR__ . '/../config/app.php';
 
 <body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed">
 
+    <?php include __DIR__ . '/pdpa.php'; ?>
+
     <div class="wrapper">

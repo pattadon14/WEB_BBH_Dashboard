@@ -1412,23 +1412,11 @@
 
   // ------------------------------------------------------------------ ชื่อผู้ป่วย (ต้อง login) และติดตามรายคน
   var names = null, roomDrs = {}, exams = [], namesAt = 0, visitById = {};
-  // ข้อตกลง PDPA: ยังไม่ยอมรับ = ไม่โหลดชื่อ/HN
-  var pdpaOk = false;
-  try { pdpaOk = localStorage.getItem('bbh-pdpa') === CFG.pdpa; } catch (e) {}
-  if (CFG.loggedIn && !pdpaOk) {
-    $('pdpa').addEventListener('close', function () { if (!pdpaOk) this.showModal(); });   // กด Esc ไม่ถือว่ายอมรับ
-    $('pdpaOk').onclick = function () {
-      pdpaOk = true;
-      try { localStorage.setItem('bbh-pdpa', CFG.pdpa); } catch (e) {}
-      $('pdpa').close();
-      loadNames();
-    };
-    $('pdpa').showModal();
-    $('pdpaOk').focus({ preventScroll: true });
-  }
+  // ยังไม่ยอมรับข้อตกลง PDPA (templates/pdpa.php) = ไม่โหลดชื่อ/HN
+  document.addEventListener('bbh-pdpa', function () { loadNames(); });
   function loadNames() {
     namesAt = Date.now();
-    if (!CFG.loggedIn || !pdpaOk || !CFG.people) return;
+    if (!CFG.loggedIn || !window.bbhPdpaOk || !CFG.people) return;
     var d = state.date;
     fetch(CFG.people + '?d=' + encodeURIComponent(d), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })

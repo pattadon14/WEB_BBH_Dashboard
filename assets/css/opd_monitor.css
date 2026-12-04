@@ -535,17 +535,6 @@ tr:hover > td > .golink { color: var(--g); }
 .tabs button:hover { color: var(--g); }
 .tabs button[aria-selected="true"] { border-color: var(--g); color: var(--g); }
 
-/* ---------- ข้อตกลง PDPA ---------- */
-.pdpa { width: min(620px, calc(100vw - 24px)); }
-.pdpa::backdrop { background: rgba(15, 30, 25, .6); backdrop-filter: blur(6px); }
-.pdbody { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; line-height: 1.6; }
-.pdbody > p { margin: 0 0 8px; }
-.pdbody > .ihead { margin: 12px 0 2px; }
-.pdbody > .high { color: #b42318; }
-.pdpa > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
-.pdpa > footer .mbtn { display: inline-flex; flex: 0 1 auto; align-items: center; justify-content: center; text-decoration: none; }
-@media (max-width: 480px) { .pdpa > footer { flex-direction: column-reverse; } }
-
 /* ---------- popup เลือกวันที่ (ลอยใต้เมนู) ---------- */
 .datepop { position: fixed; z-index: 8; width: 396px; max-width: calc(100vw - 24px); padding: 14px; }
 .datepop[hidden] { display: none; }
