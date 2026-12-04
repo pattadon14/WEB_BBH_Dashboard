@@ -62,14 +62,20 @@ const FLOW_AREAS = [
 ];
 // บ้านบึง: ห้อง 1–5 walk-in · 6 ห้องตรวจเด็ก · 7–10 ผู้ป่วยนัด · 11 แพทย์มาช่วยตรวจตอนคนไข้เยอะ (ไม่ใช่ของฝั่งไหน)
 const FLOW_ROOMS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
-// คิวค้างโดยไม่มีขั้นถัดไป — อยู่จุดนั้นต่อได้นานสุดกี่นาที (ห้องเก็บเงินแทบไม่กดรับคิว ส่งกลับบ้านช้าเป็นชั่วโมง)
-const FLOW_LINGER = ['REG' => 15, 'CASH' => 30, 'RX' => 60, 'LAB' => 60, 'XRAY' => 30, 'US' => 30];
-const FLOW_LINGER_DEFAULT = 120;
+// วันนี้: ผู้ป่วยอยู่บนผังจนกว่า HOSxP ส่งกลับบ้าน (999) ไม่จำกัดเวลา — มีคนนัดช่วงบ่ายแต่มาเปิดบัตรตั้งแต่เช้า (หัวหน้า OPD แจ้ง 4 ธ.ค. 2569)
+// ยกเว้นคิวสุดท้ายเป็นการเงิน/ห้องยา หรือแผนกที่ไม่แสดงบนผัง: อยู่ต่อได้กี่นาที (1 ใน 4 ของผู้ที่จ่ายเงินแล้วถูกส่งกลับบ้านช้าเกิน 2 ชม.)
+const FLOW_LINGER_CASH = 30;
+const FLOW_LINGER_RX = 60;
+const FLOW_LINGER_HIDDEN = 15;
+const FLOW_LINGER_PAST = 120;   // วันก่อนที่ไม่เคยส่งกลับบ้าน (ลืมกด) — ประมาณเวลาออก
 const FLOW_OPEN_AHEAD = 5;
 
 // จุด Exit / หลังพบแพทย์: พบแพทย์แล้ว รอทำนัดครั้งต่อไป/ส่งทำหัตถการต่อ — HOSxP บันทึกเป็น OPD-SCREEN แต่ไม่ใช่การซักประวัติ
 const FLOW_EXIT_RX = '/\bexit\b|หลังพบแพทย์/iu';
 const FLOW_CASH_RX = '/เก็บเงิน|การเงิน|ชำระเงิน/u';
+const FLOW_PHARM_RX = '/จ่ายยา|ห้องยา/u';
+// แผนกที่ไม่ใช่ OPD — ไม่นับ visit ที่ลงทะเบียนแผนกนี้ในผัง: 133 PP (หลังคลอด)
+const FLOW_EXCLUDE_DEPS = ['133'];
 
 // กลุ่มแผนกจากชื่อใน kskdepartment (ตัวแรกที่ตรงชนะ) — ชื่อแผนกบ้านบึงขึ้นต้นด้วยรหัส
 const FLOW_DEP_RULES = [
@@ -86,7 +92,7 @@ const FLOW_DEP_RULES = [
     ['CASH', FLOW_CASH_RX],
     ['TELE', '/telemed|โทรเวช/iu'],
     // ไม่แสดงบนผัง (หน่วยงานกำหนด 24 พ.ย. 2569): 107 124 005 004 216 · Ward / ผู้ป่วยพิเศษ / Admit (021 150 158) · 069 ไตเทียม
-    ['SKIP', '/แพทย์แผนจีน|กิจกรรมบำบัด|ห้องผ่าตัด|ห้องคลอด|เวชปฏิบัติทั่วไป|ward|ผู้ป่วยพิเศษ\s*ชั้น|admit|ไตเทียม/iu'],
+    ['SKIP', '/หลังคลอด|แพทย์แผนจีน|กิจกรรมบำบัด|ห้องผ่าตัด|ห้องคลอด|เวชปฏิบัติทั่วไป|ward|ผู้ป่วยพิเศษ\s*ชั้น|admit|ไตเทียม/iu'],
     ['PED', '/เด็ก|กุมาร/u'],             // 134 จุดซักประวัติคลินิกเด็ก → ห้องตรวจ 6
     ['ER', '/\ber\b|ฉุกเฉิน|อุบัติเหตุ/iu'],
     ['US', '/ultra|อัลตร/iu'],
@@ -277,6 +283,16 @@ function flow_place(array $deps, ?string $dep, bool $appt, ?string $dr): array
     return ['SCRW', 'SCRW'];
 }
 
+/** คิวสุดท้ายที่แผนกนี้ อยู่บนผังต่อได้กี่นาทีถ้ายังไม่ถูกส่งกลับบ้าน · null = ไม่จำกัด */
+function flow_linger(array $deps, ?string $dep): ?int
+{
+    $name = $deps[(string) $dep]['name'] ?? '';
+    if (preg_match(FLOW_CASH_RX, $name)) {
+        return FLOW_LINGER_CASH;
+    }
+    return preg_match(FLOW_PHARM_RX, $name) ? FLOW_LINGER_RX : null;
+}
+
 /**
  * 1 visit → [[นาทีที่เข้า, จุด], ...], นาทีที่ออก (นาทีนับจากเที่ยงคืนของวันที่มา)
  * $v: reg, md (แผนกหลัก), ap (ผู้ป่วยนัด), dr (แพทย์), lo/lr (แล็บสั่ง/รับสิ่งส่งตรวจ), xr, us
@@ -291,7 +307,8 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $ok = fn($t) => $t !== null && $t >= $reg - 1 && $t <= $reg + FLOW_MAX_TOTAL;
 
     $main = flow_place($deps, $v['md'] ?? null, $appt, $dr)[0];
-    $ev = [[$reg, 0, in_array($main, ['ER', 'ARI'], true) ? $main : 'REG']];   // ห้องบัตร ER/ARI อยู่ในอาคารนั้น
+    // [เวลา, ลำดับ, จุด, อยู่ต่อได้กี่นาทีถ้าเป็นเหตุการณ์สุดท้าย (null = ไม่จำกัด)] · ห้องบัตร ER/ARI อยู่ในอาคารนั้น
+    $ev = [[$reg, 0, in_array($main, ['ER', 'ARI'], true) ? $main : 'REG', $main === null ? FLOW_LINGER_HIDDEN : null]];
     if (!array_filter($q, fn($r) => $ok($r[0]) && $r[0] <= $reg + FLOW_EST_SEND) && $main !== null) {
         $ev[] = [$reg + FLOW_EST_SEND, 1, $main];
     }
@@ -305,19 +322,24 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     foreach ($q as $i => [$tq, $ta, $tf, $dep]) {
         [$wait, $in] = flow_place($deps, $dep, $appt, $dr);
         if ($wait === null) {
+            if ($ok($tq)) {
+                $ev[] = [$tq, 1, 'STAY', FLOW_LINGER_HIDDEN];    // ไปแผนกที่ไม่อยู่บนผัง — ไม่ย้ายจุด
+            }
             continue;
         }
-        if ($ok($tq)) {
+        $linger = flow_linger($deps, $dep);
+        // ส่งกลับบ้านหลังลงทะเบียนเกิน 10 ชม. ก็นับ ถ้ายังเป็นวันเดียวกัน (มาเช้า ตรวจบ่าย/เย็น)
+        if ($ok($tq) || ($wait === 'OUT' && $tq !== null && $tq > $reg && $tq < 1440)) {
             $t = max($tq, $reg + FLOW_EST_SEND);    // แสดงที่เวชระเบียนสักครู่ก่อนไปจุดแรก
             if ($wait !== 'OUT') {
                 foreach ($busy as $j => [$a, $b]) {
                     $t = ($j !== $i && $t > $a && $t < $b) ? $b : $t;
                 }
             }
-            $ev[] = [$t, 1, $wait];
+            $ev[] = [$t, 1, $wait, $linger];
         }
         if ($wait !== 'OUT' && $ok($ta)) {
-            $ev[] = [max($ta, $reg), 2, $in];
+            $ev[] = [max($ta, $reg), 2, $in, $linger];
             if ($in !== $wait && $ok($tf) && $tf > $ta) {
                 $ev[] = [$tf, 0, $wait];     // ออกจากห้องตรวจ — ถ้ามีคิวถัดไปเวลาเดียวกัน คิวนั้นชนะ
             }
@@ -337,10 +359,16 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $segs = [];
     $home = null;    // จุดล่าสุดที่ไม่ใช่แล็บ/X-Ray/Ultrasound
     $out = null;
-    foreach ($ev as [$t, , $a]) {
+    $cap = null;     // นาทีที่ถือว่าออกแล้วถ้าไม่มีขั้นถัดไป
+    foreach ($ev as $e) {
+        [$t, , $a] = $e;
         if ($a === 'OUT') {
             $out = $t;
             break;                            // หลังส่งกลับบ้านไม่นับ (กดย้อนหลัง)
+        }
+        $cap = isset($e[3]) ? $t + $e[3] : null;
+        if ($a === 'STAY') {
+            continue;
         }
         if ($a === 'BACK') {
             $a = $home;
@@ -357,16 +385,15 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
             $segs[] = [$t, $a];
         }
     }
-    [$lastT, $lastA] = end($segs);
-    $cap = $lastT + (FLOW_LINGER[$lastA] ?? FLOW_LINGER_DEFAULT);
+    $lastT = end($segs)[0];
     if ($out !== null) {
-        $end = min(max($out, $lastT) + FLOW_WALK_OUT, $cap);
-    } elseif ($now !== null && $now <= $cap) {
-        $end = min(max($now + FLOW_OPEN_AHEAD, $lastT + FLOW_WALK_OUT), $cap);   // ยังอยู่ใน รพ.
+        $end = max($out, $lastT) + FLOW_WALK_OUT;
+    } elseif ($now !== null) {
+        $end = max($now + FLOW_OPEN_AHEAD, $lastT + FLOW_WALK_OUT);   // ยังอยู่ใน รพ.
     } else {
-        $end = $cap;
+        $end = $lastT + FLOW_LINGER_PAST;
     }
-    return [$segs, $end];
+    return [$segs, $cap === null ? $end : min($end, max($cap, $lastT + FLOW_WALK_OUT))];
 }
 
 /** สีเสื้อ: ER ใช้ระดับคัดแยก · OPD ใช้ pt_priority (4 ฉุกเฉิน, 2/3 พระ-ผู้พิการ/ผู้สูงอายุ) */

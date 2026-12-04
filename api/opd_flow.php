@@ -7,8 +7,8 @@
  *
  * นิยาม (ดูปุ่ม "วิธีคำนวณ" บนหน้าเว็บด้วย):
  *  - ฝั่งผู้ป่วยนัด = มี oapp.visit_vn = vn (มาตามนัด) · ไม่งั้นฝั่ง walk-in
- *  - นับเป็น visit (ovst.vn) ของวันที่เลือก · ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 และแผนก Telemed/PCU/ไปรษณีย์
- *  - ส่งไปแผนก = ไปรอที่จุดนั้น · รับเข้าห้องตรวจ = อยู่ในห้อง · ส่ง 999 = กลับบ้าน · เวลาเกินลงทะเบียน + 10 ชม. ไม่นับ
+ *  - นับเป็น visit (ovst.vn) ของวันที่เลือก · ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 แผนก Telemed/PCU/ไปรษณีย์ และ 133 หลังคลอด
+ *  - ส่งไปแผนก = ไปรอที่จุดนั้น · รับเข้าห้องตรวจ = อยู่ในห้อง · ส่ง 999 = กลับบ้าน (ยังไม่ส่ง = ยังอยู่ ยกเว้นค้างที่การเงิน/ห้องยา) · เวลาเกินลงทะเบียน + 10 ชม. ไม่นับ
  *
  * ส่งออกเฉพาะเวลา (นาทีนับจากเที่ยงคืน) จุดบริการ เพศ ระดับเร่งด่วน รหัสแผนก ลำดับแพทย์ — ไม่มี vn / HN / ชื่อ
  */
@@ -20,7 +20,7 @@ $d = flow_date();
 $today = date('Y-m-d');
 $isToday = $d === $today;
 
-$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v9_' . $d . '.json';
+$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v10_' . $d . '.json';
 $ttl = $isToday ? 45 : 3600;
 if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -95,7 +95,7 @@ try {
             $admitted++;        // admit จาก OPD/ER — ไม่นับในผัง OPD
             continue;
         }
-        if ($r['reg'] === null) {
+        if ($r['reg'] === null || in_array((string) $r['md'], FLOW_EXCLUDE_DEPS, true)) {
             continue;
         }
         if (in_array((string) $r['md'], $remoteDeps, true) || (string) ($r['pst'] ?? '0') !== '0') {
