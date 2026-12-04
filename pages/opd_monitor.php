@@ -58,7 +58,7 @@ $loggedIn = provider_is_logged_in();
 </div>
 
 <section class="kpis">
-    <div class="kpi card"><small>ผู้ป่วยใน รพ.</small><button type="button" class="kinfo" data-kinfo="kIn" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kIn">0</b><span>คน</span></div>
+    <div class="kpi card"><button type="button" class="kopen" id="kInList" aria-label="ดูรายชื่อผู้ป่วยใน รพ." title="ดูรายชื่อ"></button><small>ผู้ป่วยใน รพ.</small><button type="button" class="kinfo" data-kinfo="kIn" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kIn">0</b><span>คน <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></div>
     <div class="kpi card"><small>รอเฉลี่ย</small><button type="button" class="kinfo" data-kinfo="kWait" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kWait">0</b><span>นาที</span></div>
     <div class="kpi card"><small>ความหนาแน่น</small><button type="button" class="kinfo" data-kinfo="kDens" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kDens">0%</b><em class="chip" id="kDensT">ว่าง</em></div>
     <div class="kpi card"><small>กลับบ้านแล้ว</small><button type="button" class="kinfo" data-kinfo="kLeft" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kLeft">0</b><span>คน</span></div>

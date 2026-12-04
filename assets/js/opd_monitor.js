@@ -1943,38 +1943,40 @@
   function asOf() { return data.date_label + ' · ณ ' + hhmm(state.T) + ' น.' + (state.dep ? ' · เฉพาะแผนกที่เลือก' : ''); }
 
   // รายชื่อผู้ป่วยที่จุดบริการ (รวมคนที่อยู่ในห้องตรวจของจุดนั้น) — ชื่อ/HN เฉพาะผู้ที่เข้าสู่ระบบ
+  // ไม่ส่ง a = ทุกคนใน รพ. (นับเหมือนการ์ด "ผู้ป่วยใน รพ.")
   function areaPopup(a) {
     var ps = [], cnt = { over: 0, appt: 0, walk: 0 };
     people.forEach(function (p) {
       var x = areas[p.area];
-      if (!x || (x !== a && x.L.wait !== a.id)) return;
-      var room = x !== a, over = isWait(x) && !parked(p) && p.lv !== 'ok', t = [p.ap ? 'appt' : 'walk'];
+      if (!x || (a ? x !== a && x.L.wait !== a.id : parked(p))) return;
+      var room = a ? x !== a : !!x.L.room, over = isWait(x) && !parked(p) && p.lv !== 'ok', t = [p.ap ? 'appt' : 'walk'];
       if (over) t.push('over');
       t.forEach(function (k) { cnt[k]++; });
-      ps.push({ p: p, w: state.T - p.enter, room: room, t: t.join(' '),
-        st: room ? ['ok', 'กำลังพบแพทย์'] : closing(p) ? ['', 'รอปิดสิทธิ์'] : a.nowait ? ['', 'ในห้องฉุกเฉิน'] : over ? [p.lv, 'รอเกินเป้า'] : ['ok', 'รอตามเวลา'] });
+      ps.push({ p: p, x: x, w: state.T - p.enter, room: room, t: t.join(' '),
+        st: room ? ['ok', 'กำลังพบแพทย์'] : closing(p) ? ['', 'รอปิดสิทธิ์'] : x.nowait ? ['', 'ในห้องฉุกเฉิน'] : over ? [p.lv, 'รอเกินเป้า'] : ['ok', 'รอตามเวลา'] });
     });
-    ps.sort(function (m, n) { return n.room - m.room || n.w - m.w; });
+    ps.sort(function (m, n) { return (a ? n.room - m.room : 0) || n.w - m.w; });
     var rows = ps.map(function (r, i) {
       var p = r.p, n = names && names[p.id];
       return ['<button type="button" class="golink">' + (n ? esc(n[1] || '-') : 'ผู้ป่วยคนที่ ' + (i + 1)) + '</button>' + (n ? '<small>HN ' + esc(n[0]) + '</small>' : ''),
-        '<span class="st ' + r.st[0] + '">' + r.st[1] + '</span>',
+        '<span class="st ' + r.st[0] + '">' + r.st[1] + '</span>' + (a ? '' : '<small>' + esc(r.x.name) + '</small>'),
         ['<b class="' + (r.st[1] === 'รอเกินเป้า' ? p.lv : '') + '">' + mins(r.w) + '</b><small>ตั้งแต่ ' + hhmm(p.enter) + ' น.</small>', r.w],
         [mins(state.T - p.total), state.T - p.total],
         '<i class="urg" style="background:' + (SHIRT[p.u] || SHIRT[5]) + '"></i>' + (URG_NAME[p.u] || 'ทั่วไป') + '<small>' + (p.ap ? 'ผู้ป่วยนัด' : 'Walk-in') + '</small>'];
     });
-    var drs = areas.filter(function (x) { return x.L.wait === a.id; }).reduce(function (o, x) { return o.concat(doctorsIn(x.id)); }, []);
-    var tiles = [[a.L.front ? 'รอตรวจ' : 'อยู่ที่จุดนี้', a.n, 'คน']];
-    if (a.L.front) tiles.push(['พบแพทย์ / ตรวจแล้ว', roomsIn(a) + ' / ' + roomsServed(a), 'คน']);
-    if (!a.nowait) tiles.push(['รอ (ค่ากลาง)', Math.round(a.avg), 'นาที · เป้า ≤ ' + a.target]);
-    if (a.cap && !a.nowait) tiles.push(['ความหนาแน่น', Math.round(a.dens * 100) + '%', DENS[a.dl].t + ' · ' + a.cap + ' ที่นั่ง']);
-    openModal(a.name, statTiles(tiles) +
-      (ps.length ? filterBar(names ? 'ค้นหาชื่อ หรือ HN' : 'ค้นหาในรายการ', [['', 'ทั้งหมด', ps.length], ['over', 'รอเกินเป้า', cnt.over], ['appt', 'นัด', cnt.appt], ['walk', 'Walk-in', cnt.walk]]) +
+    var drs = !a ? [] : areas.filter(function (x) { return x.L.wait === a.id; }).reduce(function (o, x) { return o.concat(doctorsIn(x.id)); }, []);
+    var tiles = !a ? [['อยู่ใน รพ.', ps.length, 'คน'], ['กำลังพบแพทย์', ps.filter(function (r) { return r.room; }).length, 'คน'], ['รอเกินเป้า', cnt.over, 'คน'], ['รอ (ค่ากลาง)', Math.round(state.stats.wait), 'นาที']]
+      : [[a.L.front ? 'รอตรวจ' : 'อยู่ที่จุดนี้', a.n, 'คน']];
+    if (a && a.L.front) tiles.push(['พบแพทย์ / ตรวจแล้ว', roomsIn(a) + ' / ' + roomsServed(a), 'คน']);
+    if (a && !a.nowait) tiles.push(['รอ (ค่ากลาง)', Math.round(a.avg), 'นาที · เป้า ≤ ' + a.target]);
+    if (a && a.cap && !a.nowait) tiles.push(['ความหนาแน่น', Math.round(a.dens * 100) + '%', DENS[a.dl].t + ' · ' + a.cap + ' ที่นั่ง']);
+    openModal(a ? a.name : 'ผู้ป่วยใน รพ.', statTiles(tiles) +
+      (ps.length ? filterBar(!a ? (names ? 'ค้นหาชื่อ HN หรือจุดบริการ' : 'ค้นหาจุดบริการ') : names ? 'ค้นหาชื่อ หรือ HN' : 'ค้นหาในรายการ', [['', 'ทั้งหมด', ps.length], ['over', 'รอเกินเป้า', cnt.over], ['appt', 'นัด', cnt.appt], ['walk', 'Walk-in', cnt.walk]]) +
         table(['ผู้ป่วย', 'สถานะ', '#อยู่จุดนี้มา', '~#อยู่ใน รพ.', '~ประเภท'], rows, function (i) { return 'data-go="' + ps[i].p.id + '" data-t="' + ps[i].t + '"'; }) +
         '<p class="muted">กดที่รายชื่อเพื่อติดตามบนผัง' + (names ? '' : ' · เข้าสู่ระบบเพื่อดูชื่อและ HN') + '</p>'
-        : '<p class="fnone">ไม่มีผู้ป่วยที่จุดนี้ในเวลาที่เลือก</p>') +
-      '<details class="src"><summary>ที่มาของข้อมูล</summary>' + areaInfo(a) + '</details>',
-      'fa-location-dot', (drs.length ? drs.join(', ') + ' · ' : '') + asOf());
+        : '<p class="fnone">ไม่มีผู้ป่วยในเวลาที่เลือก</p>') +
+      '<details class="src"><summary>ที่มาของข้อมูล</summary>' + (a ? areaInfo(a) : infoHtml(KPI_INFO.kIn[1], COMMON)) + '</details>',
+      a ? 'fa-location-dot' : 'fa-hospital-user', (drs.length ? drs.join(', ') + ' · ' : '') + asOf());
   }
 
   var REPORTS = {
@@ -2091,7 +2093,7 @@
       });
       var s = state.stats || {};
       if (s.arrived && s.qual / s.arrived < 0.7) out.push(['fa-clipboard-check', 'บันทึกเวลาครบคู่เพียง ' + Math.round(s.qual * 100 / s.arrived) + '% ของผู้ป่วย',
-        'ตัวเลขเวลารออาจคลาดเคลื่อน — ย้ำการกดเวลาซักประวัติและเวลาแพทย์เริ่มตรวจใน HOSxP']);
+        'เวลารอในหน้า OPD อาจคลาดเคลื่อน (หน้านี้ไม่กระทบ) — ย้ำการกดเวลาซักประวัติและเวลาแพทย์เริ่มตรวจใน HOSxP']);
       if (!out.length) out.push(['fa-circle-check', 'ยังไม่พบจุดที่น่ากังวล ณ เวลานี้', 'ทุกจุดอยู่ในเป้าหมาย']);
       openModal('วิเคราะห์ & แนะนำ', '<div class="insights">' + out.map(function (o) {
         return '<div class="ins"><i class="fa-solid ' + o[0] + '"></i><div><b>' + esc(o[1]) + '</b><span>' + esc(o[2]) + '</span></div></div>';
@@ -2165,8 +2167,9 @@
     kDens: ['ความหนาแน่น', ['คนในจุดรอทั้งหมด ÷ ที่นั่งรวม (จำนวนที่นั่งจริงที่หน่วยงานแจ้ง)', 'ต่ำกว่า 45% = ว่าง · 45–79% = ปานกลาง · ตั้งแต่ 80% = แน่น', 'ไม่รวมจุดที่ยืนต่อแถว (เวชระเบียน)']],
     kLeft: ['กลับบ้านแล้ววันนี้', ['จำนวน visit ที่ออกจาก รพ. แล้วถึงเวลาที่เลือก (ส่งคิว 999 กลับบ้าน หรือคิวสุดท้ายเป็นการเงิน (เกิน 30 นาที) / ห้องยา (เกิน 60 นาที))']],
     kPcu: ['Telemed / PCU วันนี้', ['visit ที่แผนกหลักเป็น Telemedicine / PCU / ส่งยาทางไปรษณีย์ หรือ ovst.pt_subtype ≠ 0 (ไม่ได้รับบริการใน รพ.) ที่ลงทะเบียนแล้วถึงเวลาที่เลือก', 'นับแยก ไม่แสดงบนผัง']],
-    kQual: ['บันทึกเวลาครบคู่', ['% ของ visit ที่ลงทะเบียนแล้ว ซึ่งมีทั้งเวลาซักประวัติ (OPD-SCREEN) และเวลาแพทย์เริ่มตรวจ (OPD-DOCTOR) ในตาราง ovst_service_time (บันทึกเวลาแต่ละขั้นบริการ)', 'ยิ่งต่ำ ตัวเลขเวลารอยิ่งคลาดเคลื่อน']]
+    kQual: ['บันทึกเวลาครบคู่', ['% ของ visit ที่ลงทะเบียนแล้ว ซึ่งมีทั้งเวลาซักประวัติ (OPD-SCREEN) และเวลาแพทย์เริ่มตรวจ (OPD-DOCTOR) ในตาราง ovst_service_time (บันทึกเวลาแต่ละขั้นบริการ)', 'นับรวมคนที่ยังไม่ถึงคิวตรวจ และคนที่ไม่ต้องพบแพทย์ ช่วงเช้าจึงต่ำเป็นปกติ', 'ไม่กระทบเวลารอในหน้านี้ (ใช้คิวส่งแผนก) แต่กระทบเวลารอในหน้า OPD']]
   };
+  $('kInList').onclick = function () { if (state.stats) areaPopup(); };
   document.querySelectorAll('[data-kinfo]').forEach(function (b) {
     b.onclick = function () {
       var k = KPI_INFO[b.dataset.kinfo];

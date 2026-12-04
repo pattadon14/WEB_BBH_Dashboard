@@ -321,6 +321,9 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
 .remote:empty { display: none; }
 .kpi { position: relative; }
 .kpi > small { padding-right: 22px; }
+.kopen { position: absolute; inset: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }   /* กดได้ทั้งการ์ด */
+.kopen:hover { box-shadow: inset 0 0 0 2px var(--g); }
+.kopen ~ span i { color: var(--g); font-size: .7rem; }
 .kinfo { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; font-size: .9rem; }
 
 /* ---------- ติดตามผู้ป่วยรายคน ---------- */
