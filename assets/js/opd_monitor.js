@@ -1438,7 +1438,7 @@
     var code = v.d;
     v.h.forEach(function (q) { if (q[0] <= T) code = q[1]; });
     var name = (data.dep_names[code] || '').replace(/^\d+\s*/, '');
-    return code ? '<div class="hosxp">HOSxP: <b>' + esc(code) + '</b> ' + esc(name) + '</div>' : '';
+    return code ? '<div class="hosxp">Station : <b>' + esc(code) + '</b> ' + esc(name) + '</div>' : '';
   }
   function startTrack(id) {
     state.track = id; state.follow = true;
