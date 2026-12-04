@@ -1974,7 +1974,21 @@
       Array.from(t.tHead.rows[0].cells).map(function (th, i) {
         var n = esc(th.textContent), w = th.classList.contains('num') ? ['น้อย → มาก', 'มาก → น้อย'] : ['ก → ฮ', 'ฮ → ก'];
         return '<option value="' + i + ':1">' + n + ': ' + w[1] + '</option><option value="' + i + ':0">' + n + ': ' + w[0] + '</option>';
-      }).join('') + '</select><button type="button" class="mbtn" data-reset disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ล้างตัวกรอง</button><button type="button" class="mbtn" data-csv title="บันทึกรายการที่เห็นอยู่เป็นไฟล์ (เปิดด้วย Excel)"><i class="fa-solid fa-download" aria-hidden="true"></i> CSV</button>');
+      }).join('') + '</select><button type="button" class="mbtn" data-reset disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ล้างตัวกรอง</button><button type="button" class="mbtn" data-csv title="บันทึกทุกหน้าตามตัวกรองเป็นไฟล์ (เปิดด้วย Excel)"><i class="fa-solid fa-download" aria-hidden="true"></i> CSV</button>');
+    t.insertAdjacentHTML('afterend', '<nav class="pager" aria-label="เปลี่ยนหน้า"><span aria-live="polite"></span><button type="button" class="mbtn" data-pg="-1">ก่อนหน้า</button><button type="button" class="mbtn" data-pg="1">ถัดไป</button></nav>');
+    applyFilter();
+  }
+  // แสดงหน้าละ 10 แถว · hidden = ไม่ตรงตัวกรอง, .off = อยู่หน้าอื่น (CSV ยังได้ครบทุกหน้า)
+  var PAGE = 10, page = 0;
+  function showPage(p) {
+    var b = $('modalBody'), nav = b.querySelector('.pager'), from = p * PAGE;
+    var rows = Array.from(b.querySelector('.rt').tBodies[0].rows).filter(function (r) { return !r.hidden; });
+    page = p;
+    rows.forEach(function (r, i) { r.classList.toggle('off', i < from || i >= from + PAGE); });
+    nav.hidden = rows.length <= PAGE;
+    nav.firstChild.textContent = (from + 1) + '–' + Math.min(from + PAGE, rows.length) + ' จาก ' + rows.length + ' รายการ';
+    nav.children[1].disabled = !p;
+    nav.children[2].disabled = from + PAGE >= rows.length;
   }
   function applyFilter() {
     if (!$('modalBody').querySelector('[data-reset]')) return;   // ตารางว่าง
@@ -1986,6 +2000,7 @@
       if (!tr.hidden) n++;
     });
     b.querySelector('.fnone').hidden = n > 0;
+    showPage(0);
     b.querySelector('[data-reset]').disabled = !(q || f || by.length || b.querySelector('.rt th[aria-sort]'));
   }
   function resetFilter() {
@@ -2005,7 +2020,7 @@
     }
   });
 
-  // ---------- CSV: เฉพาะแถวที่เห็นอยู่ ตามลำดับบนจอ · csv = { head, rows } ถ้าตารางบนจอรวมหลายค่าไว้ในช่องเดียว
+  // ---------- CSV: ทุกแถวที่ตรงตัวกรอง (ทุกหน้า) ตามลำดับบนจอ · csv = { head, rows } ถ้าตารางบนจอรวมหลายค่าไว้ในช่องเดียว
   var csv = null;
   function saveCsv(title, head, rows) {
     var cell = function (v) {
@@ -2036,8 +2051,9 @@
     }));
   }
   $('modalBody').addEventListener('click', function (e) {
-    var chip = e.target.closest('.fchips button'), th = e.target.closest('.rt th'), tr = e.target.closest('tr[data-go]'), tab = e.target.closest('[data-tab]');
+    var pg = e.target.closest('[data-pg]'), chip = e.target.closest('.fchips button'), th = e.target.closest('.rt th'), tr = e.target.closest('tr[data-go]'), tab = e.target.closest('[data-tab]');
     if (tab) { REPORTS.bydep(tab.dataset.tab); $('modalBody').querySelector('[aria-selected="true"]').focus(); }
+    else if (pg) { showPage(page + +pg.dataset.pg); this.scrollTop = 0; }
     else if (e.target.closest('[data-csv]')) tableCsv();
     else if (e.target.closest('[data-reset]')) resetFilter();
     else if (chip) {

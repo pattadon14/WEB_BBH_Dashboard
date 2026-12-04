@@ -12,7 +12,7 @@
     const $ = id => document.getElementById(id);
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = n => Number(n).toLocaleString('th-TH');
-    const PAGE = 50;
+    const PAGE = 10;
     const BY_LABEL = { item: 'แยกตามรายการ', dep: 'แยกตามแผนกที่ลงทะเบียน', pttype: 'แยกตามสิทธิ์' };
     // ตัวกรองรายชื่อ (แสดงเฉพาะที่มีค่ามากกว่า 1 แบบ) — item: 1 รายมีได้หลายรายการ กรองแบบ "มีรายการนี้"
     const FILTERS = [['kind', 'ประเภทผู้ป่วย'], ['shift', 'ช่วงเวลา'], ['item', 'รายการ'], ['dep', 'แผนก / วอร์ด'], ['pttype', 'สิทธิ์']];

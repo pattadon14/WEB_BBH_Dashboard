@@ -22,7 +22,7 @@
 window.bbhDrill = (function () {
     'use strict';
 
-    const PAGE_SIZE = 50;
+    const PAGE_SIZE = 10;
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = n => Number(n || 0).toLocaleString();
     // รหัสนำหน้าชื่อจาก HOSxP: "115 ", "77- ", "5." — ชื่อเต็มยังอยู่ใน tooltip / ค้นหา / Export

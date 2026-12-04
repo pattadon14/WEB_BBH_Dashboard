@@ -501,6 +501,13 @@ body.is-live .pmain { display: flex; flex-direction: column; gap: 2px; }
 .fsel [data-reset] { margin-left: auto; }
 .fsel .mbtn:disabled { opacity: .45; }
 .fnone { padding: 28px 0; color: var(--muted); text-align: center; }
+.rt tr.off { display: none; }
+/* ปุ่มเปลี่ยนหน้า ค้างด้านล่างตอนเลื่อน */
+.pager { position: sticky; bottom: -18px; display: flex; align-items: center; gap: 8px; padding: 8px 0 10px; background: #fff; }
+.pager[hidden] { display: none; }
+.pager span { flex: 1; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.pager .mbtn { color: var(--g); }
+.pager .mbtn:disabled { opacity: .45; }
 .rt { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: .95rem; }
 .rt th { padding: 0; border-bottom: 1px solid #cfdcd5; color: var(--muted); font-size: .84rem; font-weight: 500; text-align: left; }
 .rt th button { width: 100%; padding: 8px 10px; border: 0; background: transparent; color: inherit; text-align: inherit; white-space: nowrap; }
