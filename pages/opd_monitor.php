@@ -47,23 +47,23 @@ $loggedIn = provider_is_logged_in();
             placeholder="<?= $loggedIn ? 'ค้นหา HN (ไม่ต้องใส่ 0 นำหน้า) หรือเลขคิว' : 'เข้าสู่ระบบเพื่อค้นหา HN / เลขคิว' ?>"
             <?= $loggedIn ? '' : 'disabled' ?> aria-label="ค้นหา HN หรือเลขคิว">
     </form>
-    <button type="button" class="pill card" id="btnHow"><i class="fa-solid fa-circle-info"></i> วิธีคำนวณ</button>
 </header>
 
 <div class="clockcard card">
-    <span class="dot" id="modeDot"></span>
-    <b id="clock">--:--</b><span class="unit">น.</span>
-    <span class="mode" id="mode">LIVE</span>
-    <span class="date" id="dateLabel"></span>
+    <div class="now"><span><b id="clock">--:--</b> น.</span><small id="dateLabel"></small></div>
+    <div class="modes" role="group" aria-label="โหมดเวลา">
+        <button type="button" id="mLive" title="ดูข้อมูลสดตอนนี้" aria-pressed="true"><span class="dot"></span> สด</button>
+        <button type="button" id="mReplay" title="เล่นย้อนหลังตั้งแต่ต้นวัน (R)" aria-pressed="false"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Replay</button>
+    </div>
 </div>
 
 <section class="kpis">
-    <div class="kpi card"><small>ผู้ป่วยใน รพ.</small><button type="button" class="kinfo" data-kinfo="kIn" aria-label="ที่มาของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><b id="kIn">0</b><span>คน</span></div>
-    <div class="kpi card"><small>รอเฉลี่ย</small><button type="button" class="kinfo" data-kinfo="kWait" aria-label="ที่มาของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><b id="kWait">0</b><span>นาที</span></div>
-    <div class="kpi card"><small>ความหนาแน่น</small><button type="button" class="kinfo" data-kinfo="kDens" aria-label="ที่มาของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><b id="kDens">0%</b><em class="chip" id="kDensT">ว่าง</em></div>
-    <div class="kpi card"><small>กลับบ้านแล้ววันนี้</small><button type="button" class="kinfo" data-kinfo="kLeft" aria-label="ที่มาของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><b id="kLeft">0</b><span>คน</span></div>
-    <div class="kpi kpi-sm card"><small>Telemed / PCU วันนี้</small><button type="button" class="kinfo" data-kinfo="kPcu" aria-label="ที่มาของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><b id="kPcu">0</b><span>ราย</span></div>
-    <div class="kpi kpi-sm card"><small>บันทึกเวลาครบคู่</small><button type="button" class="kinfo" data-kinfo="kQual" aria-label="ที่มาของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><b id="kQual">0%</b><span id="kQualSub"></span></div>
+    <div class="kpi card"><small>ผู้ป่วยใน รพ.</small><button type="button" class="kinfo" data-kinfo="kIn" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kIn">0</b><span>คน</span></div>
+    <div class="kpi card"><small>รอเฉลี่ย</small><button type="button" class="kinfo" data-kinfo="kWait" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kWait">0</b><span>นาที</span></div>
+    <div class="kpi card"><small>ความหนาแน่น</small><button type="button" class="kinfo" data-kinfo="kDens" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kDens">0%</b><em class="chip" id="kDensT">ว่าง</em></div>
+    <div class="kpi card"><small>กลับบ้านแล้ว</small><button type="button" class="kinfo" data-kinfo="kLeft" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kLeft">0</b><span>คน</span></div>
+    <div class="kpi kpi-sm card"><small>Telemed / PCU</small><button type="button" class="kinfo" data-kinfo="kPcu" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kPcu">0</b><span>ราย</span></div>
+    <div class="kpi kpi-sm card"><small>เวลาครบคู่</small><button type="button" class="kinfo" data-kinfo="kQual" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kQual">0%</b><span id="kQualSub"></span></div>
 </section>
 
 <nav class="zoom card" aria-label="ซูม">
@@ -74,20 +74,34 @@ $loggedIn = provider_is_logged_in();
     <button id="zUi" title="ซ่อนเมนู (H)" aria-label="ซ่อนเมนู" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
 </nav>
 
-<nav class="menu" id="menu" aria-label="เมนู">
-    <button class="mbtn" data-act="toggle"><span>เมนู</span><i class="fa-solid fa-bars"></i></button>
-    <button class="mbtn" data-act="date"><span>วันที่</span><i class="fa-regular fa-calendar"></i></button>
-    <button class="mbtn" data-act="dep"><span>แผนก</span><i class="fa-solid fa-hospital"></i></button>
-    <button class="mbtn" data-act="staff"><span>แพทย์</span><i class="fa-solid fa-user-doctor"></i></button>
-    <button class="mbtn" data-act="bydep"><span>สรุปตามแผนก</span><i class="fa-solid fa-chart-column"></i></button>
-    <button class="mbtn" data-act="wait"><span>รายงานเวลารอ</span><i class="fa-solid fa-stopwatch"></i></button>
-    <button class="mbtn" data-act="insight"><span>วิเคราะห์ &amp; แนะนำ</span><i class="fa-regular fa-compass"></i></button>
-    <button class="mbtn" data-act="live"><span>ข้อมูลสด</span><i class="fa-solid fa-tower-broadcast"></i></button>
+<nav class="menu card collapsed" id="menu" aria-label="เมนู">
+    <button type="button" data-act="toggle"><i class="fa-solid fa-bars" aria-hidden="true"></i><span>เมนู</span></button>
+    <button type="button" data-act="panel"><i class="fa-solid fa-list-ul" aria-hidden="true"></i><span>จุดบริการ</span></button>
+    <button type="button" data-act="date"><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>วันที่</span></button>
+    <button type="button" data-act="dep"><i class="fa-solid fa-filter" aria-hidden="true"></i><span>แผนก</span></button>
+    <button type="button" data-act="staff"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i><span>แพทย์</span></button>
+    <button type="button" data-act="bydep" title="สรุปตามแผนก"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>สรุป</span></button>
+    <button type="button" data-act="wait" title="รายงานเวลารอ"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i><span>เวลารอ</span></button>
+    <button type="button" data-act="insight" title="วิเคราะห์ &amp; แนะนำ"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i><span>วิเคราะห์</span></button>
+    <button type="button" data-act="how" title="วิธีคำนวณ"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><span>วิธีคิด</span></button>
 </nav>
 <input type="date" id="date" value="<?= htmlspecialchars($d) ?>" max="<?= $today ?>" class="sr-only" tabindex="-1" aria-hidden="true">
 
 <aside class="panel card" id="panel">
-    <h3>จุดบริการ <span class="tag" id="depTag" hidden></span></h3>
+    <header>
+        <h3>จุดบริการ</h3>
+        <button type="button" class="tag" id="depTag" title="เลิกกรองแผนก" hidden></button>
+        <button type="button" class="pclose" id="panelClose" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+        <div class="pfilter">
+            <select id="fBld" aria-label="กรองอาคาร"></select>
+            <select id="fSort" aria-label="เรียงลำดับ">
+                <option value="">เรียงตามอาคาร</option>
+                <option value="dens">หนาแน่นมากสุด</option>
+                <option value="n">คนมากสุด</option>
+                <option value="avg">รอนานสุด</option>
+            </select>
+        </div>
+    </header>
     <div id="rows"></div>
     <div class="remote" id="remote"></div>
 </aside>
@@ -103,8 +117,7 @@ $loggedIn = provider_is_logged_in();
 </aside>
 
 <footer class="legend card">
-    <b>ภาพรวมความหนาแน่นของโรงพยาบาล</b>
-    <p>สีพื้นบอกระดับความแออัด เขียว ว่าง · เหลือง ปานกลาง · แดง แน่น (คนในจุด ÷ ที่นั่ง)</p>
+    <b title="คนในจุด ÷ ที่นั่ง">ความหนาแน่น</b>
     <span><i style="background:#1fa463"></i>ว่าง &lt;45%</span>
     <span><i style="background:#f59e0b"></i>ปานกลาง</span>
     <span><i style="background:#e5484d"></i>แน่น ≥80%</span>
@@ -122,6 +135,10 @@ $loggedIn = provider_is_logged_in();
         </div>
         <canvas id="timeline" aria-label="กราฟจำนวนผู้ป่วยตลอดวัน ลากเพื่อเลื่อนเวลา"></canvas>
         <div class="prow">
+            <span class="speeds" id="jumps">
+                <button type="button" data-j="-30" title="ย้อน 30 นาที"><i class="fa-solid fa-backward" aria-hidden="true"></i> 30 นาที</button>
+                <button type="button" data-j="30" title="ไปข้างหน้า 30 นาที">30 นาที <i class="fa-solid fa-forward" aria-hidden="true"></i></button>
+            </span>
             <span class="speeds" id="speeds">
                 <button data-s="1">×1</button><button data-s="10">×10</button><button data-s="30">×30</button>
                 <button data-s="60">×60</button><button data-s="120">×120</button><button data-s="300">×300</button>
@@ -131,12 +148,14 @@ $loggedIn = provider_is_logged_in();
     </div>
 </section>
 
-<div class="modal" id="modal" hidden>
-    <div class="mbox card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <header><b id="modalTitle"></b><button id="modalClose" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button></header>
-        <div id="modalBody"></div>
-    </div>
-</div>
+<dialog class="modal card" id="modal" aria-labelledby="modalTitle">
+    <header>
+        <span class="micon"><i id="modalIcon" aria-hidden="true"></i></span>
+        <span class="mtitle"><b id="modalTitle"></b><small id="modalSub"></small></span>
+        <button type="button" id="modalClose" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    <div id="modalBody"></div>
+</dialog>
 
 <script>
 window.FLOW = {

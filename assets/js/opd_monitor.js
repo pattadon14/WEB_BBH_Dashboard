@@ -1573,12 +1573,14 @@
     b.title = off ? 'แสดงเมนู (H)' : 'ซ่อนเมนู (H)';
     b.setAttribute('aria-label', off ? 'แสดงเมนู' : 'ซ่อนเมนู');
     b.innerHTML = '<i class="fa-solid ' + (off ? 'fa-eye' : 'fa-eye-slash') + '"></i>';
+    layoutPlayer();   // ความสูงตัวเล่นเปลี่ยนตอนซ่อน/แสดง
     try { localStorage.setItem('opd-monitor-ui-off', off ? '1' : '0'); } catch (e) { /* โหมดส่วนตัว: ไม่จำก็ได้ */ }
   }
   $('zUi').onclick = function () { setUi(!document.body.classList.contains('ui-off')); };
   document.addEventListener('keydown', function (e) {
-    var t = e.target.tagName;
-    if ((e.key === 'h' || e.key === 'H') && t !== 'INPUT' && t !== 'TEXTAREA' && !e.ctrlKey && !e.metaKey && !e.altKey) setUi(!document.body.classList.contains('ui-off'));
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || $('modal').open) return;
+    if (e.key === 'h' || e.key === 'H') setUi(!document.body.classList.contains('ui-off'));
+    if ((e.key === 'r' || e.key === 'R') && data) { if (state.live) replay(); else REPORTS.live(); }
   });
   try { if (localStorage.getItem('opd-monitor-ui-off') === '1') setUi(true); } catch (e) { /* ไม่มีที่เก็บ: เริ่มแบบแสดงเมนู */ }
   $('zFull').onclick = function () {
@@ -1661,8 +1663,8 @@
 
   function setLive(on) {
     state.live = on && state.date === CFG.today;
-    $('mode').textContent = state.live ? 'LIVE' : 'REPLAY';
-    $('modeDot').classList.toggle('replay', !state.live);
+    $('mLive').setAttribute('aria-pressed', state.live);
+    $('mReplay').setAttribute('aria-pressed', !state.live);
     if (state.live) state.playing = true;
     // ข้อมูลสด: ซ่อนแถบเลื่อนเวลา (CSS body.is-live) แล้ววางผังใหม่ตามพื้นที่ที่ได้คืน
     if (document.body.classList.contains('is-live') !== state.live) {
@@ -1673,22 +1675,32 @@
   }
   function syncButtons() {
     var playing = state.playing && !state.live;
-    $('btnPlay').innerHTML = '<i class="fa-solid fa-' + (playing ? 'pause' : 'play') + '"></i>';
+    $('btnPlay').innerHTML = state.live ? '<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> ดูย้อนหลัง'
+      : '<i class="fa-solid fa-' + (playing ? 'pause' : 'play') + '" aria-hidden="true"></i>';
+    $('btnPlay').setAttribute('aria-label', state.live ? 'ดูย้อนหลัง' : playing ? 'หยุด' : 'เล่น');
     $('btnPlay').title = state.live ? 'เล่นย้อนหลังวันนี้ (แสดงแถบเลื่อนเวลา)' : 'เล่น / หยุด';
     document.querySelectorAll('#speeds button').forEach(function (b) {
       b.classList.toggle('on', !state.live && +b.dataset.s === state.speed);
     });
   }
+  // เล่นย้อนหลังตั้งแต่คนเริ่มมา (อยู่ใน รพ. ถึง 10 คน) ไม่ต้องรอช่วงดึกที่ผังว่าง
+  function dayStart() { for (var t = TL0; t < TL1; t++) if (occ[t] >= 10) return t; return TL0; }
+  function replay() { setLive(false); state.playing = true; state.T = dayStart(); syncButtons(); }
+  $('mReplay').onclick = function () { if (data && state.live) replay(); };
+  $('mLive').onclick = function () { if (data && !state.live) REPORTS.live(); };
+  document.querySelectorAll('#jumps button').forEach(function (b) {
+    b.onclick = function () { state.T = Math.max(TL0, Math.min(maxT() - 0.1, state.T + +b.dataset.j)); };
+  });
   $('btnPlay').onclick = function () {
-    if (state.live) { setLive(false); state.playing = true; state.T = TL0; }
-    else state.playing = !state.playing;
-    if (state.playing && state.T >= maxT() - 0.05) state.T = TL0;
+    if (state.live) { replay(); return; }
+    state.playing = !state.playing;
+    if (state.playing && state.T >= maxT() - 0.05) state.T = dayStart();
     syncButtons();
   };
   document.querySelectorAll('#speeds button').forEach(function (b) {
     b.onclick = function () {
       state.speed = +b.dataset.s;
-      if (state.live) { setLive(false); state.T = TL0; }
+      if (state.live) replay();
       state.playing = true;
       syncButtons();
     };
@@ -1704,62 +1716,69 @@
   $('date').onchange = function () { setDate(this.value); };
 
   // ------------------------------------------------------------------ แผงจุดบริการ
-  var rowEls = [];
+  var rowEls = [], heads = {};
   function buildPanel() {
-    var box = $('rows'); box.innerHTML = '';
-    rowEls = [];
-    var lastB = null;
+    rowEls = []; heads = {};
     areas.forEach(function (a) {
       if (a.L.room) return;           // ห้องตรวจรวมอยู่ในแถวหน้าห้องตรวจของห้องนั้น
-      if (a.L.b !== lastB && BLD[a.L.b]) {
-        var h = document.createElement('div');
-        h.className = 'bhead'; h.textContent = BLD[a.L.b].name;
-        box.appendChild(h);
-        lastB = a.L.b;
+      if (!heads[a.L.b]) {
+        heads[a.L.b] = document.createElement('div');
+        heads[a.L.b].className = 'bhead'; heads[a.L.b].textContent = (BLD[a.L.b] || {}).name || 'อื่น ๆ';
       }
-      var el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'arow';
-      el.innerHTML = '<span class="n"></span><span class="c"></span><span class="v"></span><span class="v dr"></span><span class="trk"><i></i></span>';
-      el.querySelector('.n').textContent = a.name;
-      el.querySelector('.n').title = a.name;
-      el.onclick = function () { focusXY(a.cx, a.cy); };
       var wrap = document.createElement('div');
       wrap.className = 'arow-wrap';
-      var ib = document.createElement('button');
-      ib.type = 'button';
-      ib.className = 'ainfo';
-      ib.setAttribute('aria-label', 'ที่มาของข้อมูล ' + a.name);
-      ib.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>';
-      ib.onclick = function () { areaInfo(a); };
-      wrap.appendChild(el); wrap.appendChild(ib);
-      box.appendChild(wrap);
-      rowEls.push({ el: el, a: a });
+      wrap.innerHTML = '<button type="button" class="arow"><span class="n">' + esc(a.name) + '</span><span class="c"></span><span class="dr"></span>' +
+        '<span class="v"></span><span class="d"></span><span class="trk"><i></i></span></button>' +
+        '<button type="button" class="ago" title="ดูบนผัง" aria-label="ดู ' + esc(a.name) + ' บนผัง"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>';
+      wrap.firstChild.onclick = function () { areaPopup(a); };
+      wrap.lastChild.onclick = function () { $('panel').classList.remove('open'); focusXY(a.cx, a.cy); };
+      rowEls.push({ wrap: wrap, el: wrap.firstChild, a: a });
     });
+    var old = $('fBld').value;
+    $('fBld').innerHTML = '<option value="">ทุกอาคาร</option>' + Object.keys(heads).map(function (b) {
+      return '<option value="' + esc(b) + '">' + esc(heads[b].textContent) + '</option>';
+    }).join('');
+    $('fBld').value = heads[old] ? old : '';
+    orderRows(true);
   }
+  // กรองอาคาร + เรียงลำดับ · ระหว่างชี้/โฟกัสในรายการไม่สลับแถว (กันกดผิดแถว)
+  function orderRows(force) {
+    var box = $('rows'), b = $('fBld').value, k = $('fSort').value;
+    if (!force && (!k || box.matches(':hover') || box.contains(document.activeElement))) return;
+    var rs = rowEls.filter(function (r) { return !b || r.a.L.b === b; }), seq = [], last = null;
+    if (k) rs.sort(function (p, q) { return (q.a[k] || 0) - (p.a[k] || 0) || q.a.n - p.a.n; });
+    rs.forEach(function (r) {
+      if (!k && r.a.L.b !== last) { last = r.a.L.b; seq.push(heads[last]); }
+      seq.push(r.wrap);
+    });
+    if (seq.length !== box.children.length || seq.some(function (e, i) { return box.children[i] !== e; })) box.replaceChildren.apply(box, seq);
+    if (force) box.scrollTop = 0;
+  }
+  $('fBld').onchange = $('fSort').onchange = function () { orderRows(true); };
+  $('panelClose').onclick = function () { $('panel').classList.remove('open'); };
+  $('depTag').onclick = function () { setDep(''); };
   function updatePanel() {
     rowEls.forEach(function (r) {
-      var a = r.a, el = r.el;
-      // บรรทัดบน: ชื่อจุด + จำนวนคนตอนนี้ (ความหนาแน่นเทียบที่นั่งดูจากแถบสี) · บรรทัดล่าง: รายละเอียด (ไม่ตกบรรทัด)
-      var c = (a.L.front ? 'รอ ' : '') + a.n + ' คน', v;
-      if (a.nowait) v = 'ตรวจตามความเร่งด่วน · วันนี้ ' + servedAt(a, state.T) + ' ราย';
-      else {
-        v = (a.L.queue ? 'ยืนต่อแถว · ' : '') + 'รอ ~' + Math.round(a.avg) + ' นาที';
-        if (a.closing) v += ' · รอปิดสิทธิ์ ' + a.closing;
-        if (areas.some(function (x) { return x.L.wait === a.id; })) v += ' · พบแพทย์ ' + roomsIn(a) + ' · ตรวจแล้ว ' + roomsServed(a);
-      }
-      el.querySelector('.c').textContent = c;
-      el.querySelector('.v').textContent = v;
+      // แถวบน: ชื่อจุด + จำนวนคนตอนนี้ · แถวล่าง: เวลารอ/ตรวจแล้ว + ความหนาแน่นเทียบที่นั่ง
+      var a = r.a, el = r.el, v = [], served = a.nowait ? servedAt(a, state.T) : roomsServed(a), inRoom = roomsIn(a);
+      if (a.waits.length) v.push('<b class="' + a.lv + '">รอ ' + mins(a.avg) + '</b>');
+      if (a.closing) v.push('รอปิดสิทธิ์ ' + a.closing);
+      if (inRoom) v.push('พบแพทย์ ' + inRoom);
+      if (served) v.push(a.nowait ? 'วันนี้ ' + served + ' ราย' : 'ตรวจแล้ว ' + served);
+      var put = function (c, html) { var e = el.querySelector(c); if (e.innerHTML !== html) e.innerHTML = html; };
+      put('.c', (a.L.front ? 'รอ ' : '') + '<b>' + a.n + '</b> คน');
+      put('.v', v.join(' · '));
+      put('.d', a.n && a.cap && !a.nowait ? DENS[a.dl].t + ' ' + Math.round(a.dens * 100) + '%' : '');
       var room = a.L.front && areas.find(function (x) { return x.L.wait === a.id; });
-      el.querySelector('.dr').textContent = room ? doctorsIn(room.id).join(', ') : '';
-      el.querySelector('.c').style.color = a.n && !a.nowait && a.lv !== 'ok' ? COL_TEXT[a.lv] : '';
+      put('.dr', room ? doctorsIn(room.id).map(esc).join(', ') : '');
+      el.classList.toggle('zero', !a.n);
       var bar = el.querySelector('i');
-      bar.style.width = Math.min(100, a.dens * 100) + '%';
+      bar.parentNode.hidden = !a.cap;   // จุดที่ยืนรอ ไม่มีที่นั่ง = ไม่มีความหนาแน่น
+      bar.style.transform = 'scaleX(' + Math.min(1, a.dens) + ')';
       bar.style.background = a.nowait ? '#94a3b8' : DENS[a.dl].c;
-      el.title = a.nowait ? 'ห้องฉุกเฉิน — ไม่คิดเวลารอ' : !a.cap ? (a.L.queue ? 'ยืนต่อแถว ไม่มีที่นั่ง' : 'ไม่คิดความหนาแน่นรายจุด') + ' — คลิกเพื่อซูม' :
-        'ความหนาแน่น ' + Math.round(a.dens * 100) + '% (' + DENS[a.dl].t + ') · รอค่ากลาง ' + Math.round(a.avg) +
-        ' นาที (เป้าหมาย ≤ ' + a.target + ') — คลิกเพื่อซูม';
+      el.title = a.name + ' — กดเพื่อดูรายชื่อผู้ป่วย';
     });
+    orderRows();
     var s = state.stats || {};
     var remoteN = 0;
     (data.remote || []).forEach(function (t) { if (t <= state.T) remoteN++; });
@@ -1773,7 +1792,7 @@
     $('kLeft').textContent = s.left || 0;
     $('kPcu').textContent = remoteN;
     $('kQual').textContent = s.arrived ? Math.round(s.qual * 100 / s.arrived) + '%' : '–';
-    $('kQualSub').textContent = s.arrived ? s.qual + ' จาก ' + s.arrived + ' ราย' : '';
+    $('kQualSub').textContent = s.arrived ? s.qual + '/' + s.arrived : '';
     $('chipDr').textContent = 'แพทย์ ' + (s.drNow || 0) + ' คน (ทั้งวัน ' + (data.doctors || 0) + ')';
     var nRx = 0;
     areas.forEach(function (a) { if (a.id === 'RX' || a.id === 'CASH') nRx += a.n - a.parked; });
@@ -1820,7 +1839,7 @@
     state.dep = code;
     var d = (data.deps || []).filter(function (x) { return x.code === code; })[0];
     $('depTag').hidden = !code;
-    $('depTag').textContent = d ? d.name : '';
+    $('depTag').textContent = d ? d.name + ' ✕' : '';
     state.lastT = null;
     people.clear();
     buildOcc();
@@ -1828,18 +1847,52 @@
   }
 
   // ------------------------------------------------------------------ เมนูรายงาน (คำนวณจากข้อมูลในหน้า)
-  function openModal(title, html) {
+  function openModal(title, html, icon, sub) {
     $('modalTitle').textContent = title;
+    $('modalSub').textContent = sub || '';
+    $('modalIcon').className = 'fa-solid ' + (icon || 'fa-circle-question');
     $('modalBody').innerHTML = html;
-    $('modal').hidden = false;
+    if (!$('modal').open) $('modal').showModal();
+    $('modalBody').scrollTop = 0;
   }
-  $('modalClose').onclick = function () { $('modal').hidden = true; };
-  $('modal').onclick = function (e) { if (e.target === this) this.hidden = true; };
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (!$('modal').hidden) $('modal').hidden = true; else stopTrack();
-  });
+  function closeModal() { $('modal').close(); }
+  $('modalClose').onclick = closeModal;
+  $('modal').onclick = function (e) { if (e.target === this) closeModal(); };   // กดพื้นหลัง
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').open) stopTrack(); });   // dialog ปิดเองด้วย Esc
 
+  // แถบค้นหา + ปุ่มกรอง ของตารางใน popup · chips: [ป้าย, ข้อความ, จำนวน] ตรงกับคำใน data-t ของแถว
+  function filterBar(ph, chips) {
+    return '<div class="ftools"><input type="search" class="fq" placeholder="' + ph + '" aria-label="' + ph + '"><div class="fchips">' + chips.map(function (c, i) {
+      return '<button type="button" data-f="' + c[0] + '" aria-pressed="' + !i + '">' + c[1] + '<b>' + c[2] + '</b></button>';
+    }).join('') + '</div></div>';
+  }
+  function applyFilter() {
+    var b = $('modalBody'), q = b.querySelector('.fq').value.trim().toLowerCase(), f = b.querySelector('.fchips [aria-pressed="true"]').dataset.f, n = 0;
+    b.querySelectorAll('tr[data-t]').forEach(function (tr) {
+      tr.hidden = !((!f || tr.dataset.t.split(' ').indexOf(f) >= 0) && tr.textContent.toLowerCase().indexOf(q) >= 0);
+      if (!tr.hidden) n++;
+    });
+    b.querySelector('.fnone').hidden = n > 0;
+  }
+  $('modalBody').addEventListener('input', function (e) { if (e.target.matches('.fq')) applyFilter(); });
+  $('modalBody').addEventListener('click', function (e) {
+    var chip = e.target.closest('.fchips button'), th = e.target.closest('.rt th'), tr = e.target.closest('tr[data-go]');
+    if (chip) {
+      chip.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === chip); });
+      applyFilter();
+    } else if (th) sortTable(th);
+    else if (tr) { closeModal(); if (tr.dataset.kind === 'dep') setDep(tr.dataset.go); else startTrack(tr.dataset.go); }
+  });
+  function sortTable(th) {   // ตัวเลข: กดครั้งแรกมาก → น้อย · ข้อความ: ก → ฮ · กดซ้ำสลับทาง
+    var i = th.cellIndex, num = th.classList.contains('num'), was = th.getAttribute('aria-sort');
+    var desc = was ? was === 'ascending' : num, body = th.closest('table').tBodies[0];
+    th.parentNode.querySelectorAll('th').forEach(function (x) { x.removeAttribute('aria-sort'); });
+    th.setAttribute('aria-sort', desc ? 'descending' : 'ascending');
+    Array.from(body.rows).sort(function (p, q) {
+      var a = p.cells[i], b = q.cells[i];
+      return (num ? a.dataset.v - b.dataset.v : a.textContent.localeCompare(b.textContent, 'th')) * (desc ? -1 : 1);
+    }).forEach(function (r) { body.appendChild(r); });
+  }
   function shownVisits() { return data.visits.filter(visible); }
   // ระยะเวลาที่อยู่แต่ละจุด (เฉพาะช่วงที่จบก่อนเวลาจำลอง T)
   function segDurations(vs, T) {
@@ -1853,48 +1906,118 @@
     });
     return out;
   }
-  function table(head, rows) {
-    return '<table class="rt"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
-      '</tr></thead><tbody>' + (rows.length ? rows.map(function (r) {
-        return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
-      }).join('') : '<tr><td colspan="' + head.length + '" class="muted">ยังไม่มีข้อมูล</td></tr>') + '</tbody></table>';
+  // head: '#' นำหน้า = คอลัมน์ตัวเลข (ชิดขวา), '~' = ซ่อนบนมือถือ · เซลล์ = ข้อความ หรือ [html, ค่าที่ใช้เรียง] · attrs(i) = แอตทริบิวต์ของแถว
+  function table(head, rows, attrs) {
+    var cls = head.map(function (h) { return ((/^~?#/.test(h) ? 'num ' : '') + (h[0] === '~' ? 'opt' : '')).trim(); });
+    return '<table class="rt"><thead><tr>' + head.map(function (h, i) {
+      return '<th class="' + cls[i] + '"><button type="button">' + h.replace(/^[~#]+/, '') + '</button></th>';
+    }).join('') + '</tr></thead><tbody>' + rows.map(function (r, j) {
+      return '<tr' + (attrs ? ' ' + attrs(j) : '') + '>' + r.map(function (c, i) {
+        var pair = Array.isArray(c);
+        return '<td class="' + cls[i] + '" data-v="' + (pair ? c[1] : parseFloat(c) || 0) + '">' + (pair ? c[0] : c) + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table>' + '<p class="fnone"' + (rows.length ? ' hidden' : '') + '>ไม่มีรายการตรงกับเงื่อนไข</p>';
   }
-  var asOf = function () { return '<p class="muted">ข้อมูล ' + esc(data.date_label) + ' ถึงเวลา ' + hhmm(state.T) + ' น.' +
-    (state.dep ? ' · เฉพาะแผนกที่เลือก' : '') + '</p>'; };
+  function barCell(txt, v, max, color) {
+    return [txt + '<span class="bar"><i style="width:' + Math.round(max ? v * 100 / max : 0) + '%' + (color ? ';background:' + color : '') + '"></i></span>', v];
+  }
+  function statTiles(xs) {
+    return '<div class="stats">' + xs.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + x[1] + '</b> <span>' + (x[2] || '') + '</span></div>'; }).join('') + '</div>';
+  }
+  function asOf() { return data.date_label + ' · ณ ' + hhmm(state.T) + ' น.' + (state.dep ? ' · เฉพาะแผนกที่เลือก' : ''); }
+
+  // รายชื่อผู้ป่วยที่จุดบริการ (รวมคนที่อยู่ในห้องตรวจของจุดนั้น) — ชื่อ/HN เฉพาะผู้ที่เข้าสู่ระบบ
+  function areaPopup(a) {
+    var ps = [], cnt = { over: 0, appt: 0, walk: 0 };
+    people.forEach(function (p) {
+      var x = areas[p.area];
+      if (!x || (x !== a && x.L.wait !== a.id)) return;
+      var room = x !== a, over = isWait(x) && !parked(p) && p.lv !== 'ok', t = [p.ap ? 'appt' : 'walk'];
+      if (over) t.push('over');
+      t.forEach(function (k) { cnt[k]++; });
+      ps.push({ p: p, w: state.T - p.enter, room: room, t: t.join(' '),
+        st: room ? ['ok', 'กำลังพบแพทย์'] : closing(p) ? ['', 'รอปิดสิทธิ์'] : a.nowait ? ['', 'ในห้องฉุกเฉิน'] : over ? [p.lv, 'รอเกินเป้า'] : ['ok', 'รอตามเวลา'] });
+    });
+    ps.sort(function (m, n) { return n.room - m.room || n.w - m.w; });
+    var rows = ps.map(function (r, i) {
+      var p = r.p, n = names && names[p.id];
+      return ['<button type="button" class="golink">' + (n ? esc(n[1] || '-') : 'ผู้ป่วยคนที่ ' + (i + 1)) + '</button>' + (n ? '<small>HN ' + esc(n[0]) + '</small>' : ''),
+        '<span class="st ' + r.st[0] + '">' + r.st[1] + '</span>',
+        ['<b class="' + (r.st[1] === 'รอเกินเป้า' ? p.lv : '') + '">' + mins(r.w) + '</b><small>ตั้งแต่ ' + hhmm(p.enter) + ' น.</small>', r.w],
+        [mins(state.T - p.total), state.T - p.total],
+        '<i class="urg" style="background:' + (SHIRT[p.u] || SHIRT[5]) + '"></i>' + (URG_NAME[p.u] || 'ทั่วไป') + '<small>' + (p.ap ? 'ผู้ป่วยนัด' : 'Walk-in') + '</small>'];
+    });
+    var drs = areas.filter(function (x) { return x.L.wait === a.id; }).reduce(function (o, x) { return o.concat(doctorsIn(x.id)); }, []);
+    var tiles = [[a.L.front ? 'รอตรวจ' : 'อยู่ที่จุดนี้', a.n, 'คน']];
+    if (a.L.front) tiles.push(['พบแพทย์ / ตรวจแล้ว', roomsIn(a) + ' / ' + roomsServed(a), 'คน']);
+    if (!a.nowait) tiles.push(['รอ (ค่ากลาง)', Math.round(a.avg), 'นาที · เป้า ≤ ' + a.target]);
+    if (a.cap && !a.nowait) tiles.push(['ความหนาแน่น', Math.round(a.dens * 100) + '%', DENS[a.dl].t + ' · ' + a.cap + ' ที่นั่ง']);
+    openModal(a.name, statTiles(tiles) +
+      (ps.length ? filterBar(names ? 'ค้นหาชื่อ หรือ HN' : 'ค้นหาในรายการ', [['', 'ทั้งหมด', ps.length], ['over', 'รอเกินเป้า', cnt.over], ['appt', 'นัด', cnt.appt], ['walk', 'Walk-in', cnt.walk]]) +
+        table(['ผู้ป่วย', 'สถานะ', '#อยู่จุดนี้มา', '~#อยู่ใน รพ.', '~ประเภท'], rows, function (i) { return 'data-go="' + ps[i].p.id + '" data-t="' + ps[i].t + '"'; }) +
+        '<p class="muted">กดที่รายชื่อเพื่อติดตามบนผัง' + (names ? '' : ' · เข้าสู่ระบบเพื่อดูชื่อและ HN') + '</p>'
+        : '<p class="fnone">ไม่มีผู้ป่วยที่จุดนี้ในเวลาที่เลือก</p>') +
+      '<details class="src"><summary>ที่มาของข้อมูล</summary>' + areaInfo(a) + '</details>',
+      'fa-location-dot', (drs.length ? drs.join(', ') + ' · ' : '') + asOf());
+  }
 
   var REPORTS = {
     date: function () {
-      openModal('เลือกวันที่', '<p>ดูย้อนหลัง (Replay) ได้ทุกวัน · วันนี้ดูแบบสดได้</p>' +
-        '<div class="rbtns"><input type="date" id="mDate" max="' + CFG.today + '" value="' + state.date + '">' +
-        '<button data-d="' + CFG.today + '">วันนี้</button></div>');
-      $('mDate').onchange = function () { setDate(this.value); $('modal').hidden = true; };
-      $('modalBody').querySelector('[data-d]').onclick = function () { setDate(this.dataset.d); $('modal').hidden = true; };
+      var days = '';
+      for (var i = 0; i < 8; i++) {
+        var d = new Date(CFG.today + 'T12:00:00');
+        d.setDate(d.getDate() - i);
+        var iso = d.toLocaleDateString('sv-SE');   // YYYY-MM-DD
+        days += '<button type="button" class="mbtn' + (iso === state.date ? ' on' : '') + '" data-d="' + iso + '">' +
+          (i ? i === 1 ? 'เมื่อวาน' : d.toLocaleDateString('th-TH', { weekday: 'long' }) : 'วันนี้ (สด)') +
+          '<small>' + d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + '</small></button>';
+      }
+      openModal('เลือกวันที่', '<div class="days">' + days + '</div><div class="mrow"><label for="mDate">วันอื่น</label>' +
+        '<input type="date" id="mDate" max="' + CFG.today + '" value="' + state.date + '"></div>', 'fa-calendar-days', 'วันก่อนหน้าจะเล่นย้อนหลัง (Replay) ให้อัตโนมัติ');
+      $('mDate').onchange = function () { if (this.value && this.value <= CFG.today) { closeModal(); setDate(this.value); } };
+      $('modalBody').querySelectorAll('[data-d]').forEach(function (b) {
+        b.onclick = function () { closeModal(); setDate(this.dataset.d); };
+      });
     },
     dep: function () {
-      var cnt = {};
-      data.visits.forEach(function (v) { cnt[v.d] = (cnt[v.d] || 0) + 1; });
-      var html = '<div class="deplist"><button data-c="" class="' + (state.dep ? '' : 'on') + '">ทุกแผนกที่มีคนไข้ <b>' + data.visits.length + '</b></button>' +
-        data.deps.map(function (d) {
-          return '<button data-c="' + esc(d.code) + '" class="' + (state.dep === d.code ? 'on' : '') + '">' + esc(d.name) +
-            ' <b>' + (cnt[d.code] || 0) + '</b></button>';
-        }).join('') + '</div><p class="muted">แผนกหลักของ visit (ovst.main_dep)</p>';
-      openModal('กรองตามแผนก', html);
-      $('modalBody').querySelectorAll('[data-c]').forEach(function (b) {
-        b.onclick = function () { setDep(this.dataset.c); $('modal').hidden = true; };
+      var g = {}, tot = 0, ins = 0, mx = 1, cnt = { 'in': 0, clinic: 0, other: 0 };
+      data.visits.forEach(function (v) {
+        if (v.s[0][0] > state.T) return;
+        var r = g[v.d] = g[v.d] || { n: 0, inside: 0 };
+        r.n++; tot++;
+        if (state.T < v.e && !parked({ cl: v.c })) { r.inside++; ins++; }
       });
+      var ds = data.deps.filter(function (d) { return d.code && g[d.code]; }).map(function (d) {
+        var r = g[d.code], t = [/คล[ิี]นิ[กค]/.test(d.name) ? 'clinic' : 'other'];
+        if (r.inside) t.push('in');
+        t.forEach(function (k) { cnt[k]++; });
+        mx = Math.max(mx, r.n);
+        return { d: d, r: r, t: t.join(' ') };
+      }).sort(function (a, b) { return b.r.inside - a.r.inside || b.r.n - a.r.n; });
+      openModal('กรองตามแผนก', '<div class="mrow"><button type="button" class="mbtn' + (state.dep ? '' : ' on') + '" id="depAll">แสดงทุกแผนก</button>' +
+        '<span class="muted">อยู่ใน รพ. ' + ins + ' คน · มาแล้ว ' + tot + ' คน</span></div>' +
+        filterBar('ค้นหาชื่อหรือรหัสแผนก', [['', 'ทั้งหมด', ds.length], ['in', 'มีคนไข้อยู่', cnt['in']], ['clinic', 'คลินิก', cnt.clinic], ['other', 'อื่น ๆ', cnt.other]]) +
+        table(['แผนก', '#อยู่ใน รพ.', '#มาแล้ววันนี้'], ds.map(function (x) {
+          return ['<button type="button" class="golink">' + esc(x.d.name.replace(/^\d+\s*/, '')) + '</button><small>รหัส ' + esc(x.d.code) + '</small>',
+            ['<b>' + x.r.inside + '</b>', x.r.inside], barCell(x.r.n, x.r.n, mx)];
+        }), function (i) {
+          return 'data-kind="dep" data-go="' + esc(ds[i].d.code) + '" data-t="' + ds[i].t + '"' + (ds[i].d.code === state.dep ? ' class="on"' : '');
+        }) + '<p class="muted">แผนกหลักของการมารับบริการ (ovst.main_dep)</p>', 'fa-filter', 'เลือกแผนกเพื่อแสดงเฉพาะผู้ป่วยของแผนกนั้นบนผัง');
+      $('depAll').onclick = function () { closeModal(); setDep(''); };
     },
     staff: function () {
       var s = state.stats || {};
       var rows = areas.filter(function (a) { return a.L.room; }).map(function (a) {
-        return [a.name, doctorsIn(a.id).map(esc).join('<br>') || '–', a.n ? '<b class="ok">มีผู้ป่วย</b>' : '<span class="muted">ว่าง</span>', a.served + ' ราย'];
-      });
+        var dr = doctorsIn(a.id);
+        return { on: dr.length || a.n, c: [a.name, dr.map(esc).join('<br>') || '<span class="muted">–</span>',
+          '<span class="st ' + (a.n ? 'ok' : '') + '">' + (a.n ? 'มีผู้ป่วย' : 'ว่าง') + '</span>', [a.served + ' ราย', a.served]] };
+      }).sort(function (p, q) { return !!q.on - !!p.on; }).map(function (r) { return r.c; });
       var withDr = shownVisits().filter(function (v) { return v.dr !== null && v.s[0][0] <= state.T; }).length;
-      openModal('แพทย์', asOf() +
-        '<div class="stat3"><div><small>แพทย์ที่ตรวจอยู่ขณะนี้</small><b>' + (s.drNow || 0) + '</b></div>' +
-        '<div><small>แพทย์ที่ตรวจทั้งวัน</small><b>' + data.doctors + '</b></div>' +
-        '<div><small>ผู้ป่วยต่อแพทย์ (เฉลี่ย)</small><b>' + (data.doctors ? (withDr / data.doctors).toFixed(1) : '–') + '</b></div></div>' +
-        table(['ห้องตรวจ', 'แพทย์', 'ขณะนี้', 'ตรวจแล้ว'], rows) +
-        '<p class="muted">ชื่อแพทย์ในห้อง = ผู้บันทึกตรวจล่าสุดในห้องนั้น (ovst_service_time) ขึ้นหลังตรวจรายแรกเสร็จ และหายไปเมื่อไม่มีรายใหม่เกิน 30 นาที · แสดงเฉพาะผู้ที่เข้าสู่ระบบ · นับแพทย์จาก ovst.doctor ของ visit ที่มีเวลาแพทย์ตรวจ (OPD-DOCTOR) · ห้องตรวจจากชื่อแผนก "ห้องตรวจ N" ในคิว ไม่มีเลขห้อง = จัดห้องตามรหัสแพทย์ · ข้อมูลพยาบาลยังไม่มีใน HOSxP ส่วนที่ใช้</p>');
+      openModal('แพทย์', statTiles([['ตรวจอยู่ขณะนี้', s.drNow || 0, 'คน'], ['ตรวจทั้งวัน', data.doctors, 'คน'],
+        ['ผู้ป่วยต่อแพทย์ (เฉลี่ย)', data.doctors ? (withDr / data.doctors).toFixed(1) : '–', 'คน']]) +
+        table(['ห้องตรวจ', 'แพทย์', 'ขณะนี้', '#ตรวจแล้ว'], rows) +
+        '<details class="src"><summary>ที่มาของข้อมูล</summary><p class="muted">ชื่อแพทย์ในห้อง = ผู้บันทึกตรวจล่าสุดในห้องนั้น (ovst_service_time) ขึ้นหลังตรวจรายแรกเสร็จ และหายไปเมื่อไม่มีรายใหม่เกิน 30 นาที · แสดงเฉพาะผู้ที่เข้าสู่ระบบ · นับแพทย์จาก ovst.doctor ของ visit ที่มีเวลาแพทย์ตรวจ (OPD-DOCTOR) · ห้องตรวจจากชื่อแผนก "ห้องตรวจ N" ในคิว ไม่มีเลขห้อง = จัดห้องตามรหัสแพทย์ · ข้อมูลพยาบาลยังไม่มีใน HOSxP ส่วนที่ใช้</p></details>',
+        'fa-user-doctor', asOf());
     },
     bydep: function () {
       var g = {};
@@ -1906,24 +2029,23 @@
       });
       var name = {};
       data.deps.forEach(function (d) { name[d.code] = d.name; });
-      var rows = Object.keys(g).sort(function (a, b) { return g[b].n - g[a].n; }).map(function (k) {
-        var r = g[k];
-        return [esc(name[k] || k), r.n, r.inside, r.tot.length ? mins(median(r.tot)) : '–', Math.round(r.q * 100 / r.n) + '%'];
+      var ks = Object.keys(g).sort(function (a, b) { return g[b].n - g[a].n; }), mx = ks.length ? g[ks[0]].n : 1;
+      var rows = ks.map(function (k) {
+        var r = g[k], m = median(r.tot);
+        return [esc(name[k] || 'ไม่ระบุแผนก'), barCell(r.n, r.n, mx), r.inside, [r.tot.length ? mins(m) : '–', m], Math.round(r.q * 100 / r.n) + '%'];
       });
-      openModal('สรุปตามแผนก', asOf() + table(['แผนก', 'มาแล้ว', 'อยู่ใน รพ.', 'เวลาใน รพ. (ค่ากลาง)', 'บันทึกเวลาครบ'], rows) +
-        '<p class="muted">เวลาใน รพ. = ลงทะเบียน → ออก (นับเฉพาะ visit ที่ออกแล้ว)</p>');
+      openModal('สรุปตามแผนก', table(['แผนก', '#มาแล้ว', '#อยู่ใน รพ.', '~#เวลาใน รพ. (ค่ากลาง)', '~#บันทึกเวลาครบ'], rows) +
+        '<p class="muted">เวลาใน รพ. = ลงทะเบียน → ออก (นับเฉพาะผู้ที่ออกแล้ว) · กดหัวคอลัมน์เพื่อเรียงลำดับ</p>', 'fa-chart-column', asOf());
     },
     wait: function () {
       var dur = segDurations(shownVisits(), state.T);
-      var rows = areas.filter(isWait).map(function (a, i) {
-        var xs = dur[areas.indexOf(a)] || [];
-        var over = xs.filter(function (x) { return x > a.target; }).length;
-        var m = median(xs);
-        return [a.name, xs.length, xs.length ? '<b class="' + level(m, a.target) + '">' + Math.round(m) + '</b>' : '–',
-          xs.length ? Math.round(pct(xs, 0.9)) : '–', a.target, xs.length ? Math.round(over * 100 / xs.length) + '%' : '–'];
-      });
-      openModal('รายงานเวลารอ', asOf() + table(['จุดบริการ', 'จำนวนครั้ง', 'ค่ากลาง (นาที)', 'P90 (นาที)', 'เป้าหมาย', 'เกินเป้า'], rows) +
-        '<p class="muted">เวลาที่อยู่แต่ละจุด = เวลาที่บันทึกขั้นถัดไป − เวลาที่เข้าจุด · P90 = 90% ของผู้ป่วยรอไม่เกินค่านี้</p>');
+      var rows = areas.map(function (a, i) {
+        var xs = dur[i] || [], m = median(xs), p = xs.length ? Math.round(xs.filter(function (x) { return x > a.target; }).length * 100 / xs.length) : 0;
+        return isWait(a) && xs.length ? [a.name, xs.length, ['<b class="' + level(m, a.target) + '">' + mins(m) + '</b>', m],
+          [mins(pct(xs, 0.9)), pct(xs, 0.9)], ['≤ ' + a.target, a.target], barCell(p + '%', p, 100, p >= 50 ? COL.high : p >= 30 ? COL.mid : COL.ok)] : null;
+      }).filter(Boolean).sort(function (a, b) { return b[5][1] - a[5][1]; });   // จุดที่เกินเป้ามากสุดขึ้นก่อน
+      openModal('รายงานเวลารอ', table(['จุดบริการ', '~#จำนวนครั้ง', '#รอ (ค่ากลาง)', '~#P90', '~#เป้า (นาที)', '#รอเกินเป้า'], rows) +
+        '<p class="muted">เวลาที่อยู่แต่ละจุด = เวลาที่บันทึกขั้นถัดไป − เวลาที่เข้าจุด · P90 = 90% ของผู้ป่วยรอไม่เกินค่านี้ · แสดงเฉพาะจุดที่มีผู้ป่วยผ่านแล้ว</p>', 'fa-stopwatch', asOf());
     },
     insight: function () {
       var out = [], vs = shownVisits(), T = state.T;
@@ -1955,18 +2077,22 @@
       if (s.arrived && s.qual / s.arrived < 0.7) out.push(['fa-clipboard-check', 'บันทึกเวลาครบคู่เพียง ' + Math.round(s.qual * 100 / s.arrived) + '% ของผู้ป่วย',
         'ตัวเลขเวลารออาจคลาดเคลื่อน — ย้ำการกดเวลาซักประวัติและเวลาแพทย์เริ่มตรวจใน HOSxP']);
       if (!out.length) out.push(['fa-circle-check', 'ยังไม่พบจุดที่น่ากังวล ณ เวลานี้', 'ทุกจุดอยู่ในเป้าหมาย']);
-      openModal('วิเคราะห์ & แนะนำ', asOf() + '<div class="insights">' + out.map(function (o) {
+      openModal('วิเคราะห์ & แนะนำ', '<div class="insights">' + out.map(function (o) {
         return '<div class="ins"><i class="fa-solid ' + o[0] + '"></i><div><b>' + esc(o[1]) + '</b><span>' + esc(o[2]) + '</span></div></div>';
-      }).join('') + '</div><p class="muted">ข้อแนะนำสร้างจากกฎง่าย ๆ บนตัวเลขในหน้านี้ ใช้ประกอบการตัดสินใจ ไม่ใช่ข้อสรุป</p>');
+      }).join('') + '</div><p class="muted">ข้อแนะนำสร้างจากกฎง่าย ๆ บนตัวเลขในหน้านี้ ใช้ประกอบการตัดสินใจ ไม่ใช่ข้อสรุป</p>', 'fa-lightbulb', asOf());
     },
     live: function () {
       if (state.date !== CFG.today) { setDate(CFG.today); return; }
       setLive(true); state.T = nowMin();
     },
+    panel: function () { $('panel').classList.add('open'); },   // มือถือ
     toggle: function () { $('menu').classList.toggle('collapsed'); }
   };
   document.querySelectorAll('#menu [data-act]').forEach(function (b) {
-    b.onclick = function () { if (data || b.dataset.act === 'toggle') REPORTS[b.dataset.act](); };
+    b.onclick = function () { 
+      if (b.dataset.act !== 'toggle') $('menu').classList.add('collapsed');   // มือถือ: เลือกแล้วพับเมนู
+      if (state.stats || b.dataset.act === 'toggle') REPORTS[b.dataset.act]();
+    };
   });
 
   // ------------------------------------------------------------------ ปุ่ม ⓘ: ที่มาของข้อมูล + เงื่อนไขกรอง
@@ -2014,8 +2140,8 @@
     var show = a.nowait ? ['ตัวเลข = จำนวนคนที่อยู่ ณ เวลาที่เลือก · วันนี้ = จำนวนรายที่ถูกส่งออกจาก ER แล้ว'] :
       ['ตัวเลข = จำนวนคนที่อยู่ ณ เวลาที่เลือก', 'รอ ~ = ค่ากลาง (มัธยฐาน) ของเวลาที่คนในจุดนี้รอมาแล้ว · เป้าหมาย ≤ ' + a.target + ' นาที',
         !a.cap ? 'ไม่คิดความหนาแน่นรายจุด' : 'แถบสี = ความหนาแน่น (คนในจุด ÷ ที่นั่ง ' + (a.L.cap || a.chairs.length) + ' ที่)'];
-    openModal(a.name, infoHtml((AREA_INFO[a.id] || (a.L.front && FRONT) || ['ตามคิวส่งแผนกใน ' + Q]).concat(show),
-      ['ตำแหน่งตาม ' + Q + ' · เวลาก่อนลงทะเบียนหรือเกิน 10 ชม. หลังลงทะเบียนไม่นับ'].concat(COMMON), deps));
+    return infoHtml((AREA_INFO[a.id] || (a.L.front && FRONT) || ['ตามคิวส่งแผนกใน ' + Q]).concat(show),
+      ['ตำแหน่งตาม ' + Q + ' · เวลาก่อนลงทะเบียนหรือเกิน 10 ชม. หลังลงทะเบียนไม่นับ'].concat(COMMON), deps);
   }
   var KPI_INFO = {
     kIn: ['ผู้ป่วยใน รพ.', ['จำนวน visit ที่ลงทะเบียนแล้วและยังไม่ออกจาก รพ. ณ เวลาที่เลือก', 'ออกจาก รพ. = ส่งคิว "999 กลับบ้าน" ใน ' + Q + ' หรือคิวสุดท้ายเป็นการเงิน (เกิน 30 นาที) / ห้องยา (เกิน 60 นาที)', 'ไม่นับผู้ที่รอปิดสิทธิ์ที่การเงินเกิน 30 นาที (มักกลับบ้านแล้ว การเงินเคลียร์ช่วงเย็น) แต่ยังแสดงบนผัง', 'รอตรวจนานแค่ไหนก็ยังนับว่าอยู่ เช่น นัดช่วงบ่ายแต่มาเปิดบัตรตั้งแต่เช้า']],
@@ -2032,7 +2158,7 @@
     };
   });
 
-  $('btnHow').onclick = function () {
+  REPORTS.how = function () {
     openModal('วิธีคำนวณ', '<ul class="how">' +
       '<li><b>ผู้ป่วยในผัง</b> = visit (ovst) ของวันที่เลือก ไม่รวม Admit, Telemed, PCU และส่งยาทางไปรษณีย์ ซึ่งนับแยกไว้ และไม่รวม 133 หลังคลอด</li>' +
       '<li><b>ตำแหน่ง</b> ตามคิวส่งแผนกใน HOSxP (opd_dep_queue): ส่งไปแผนก = ไปรอที่จุดนั้น · ห้องตรวจรับคิว = อยู่ในห้อง · ส่ง "กลับบ้าน" = ออกจาก รพ. (ยังไม่ส่ง = ยังอยู่ ไม่จำกัดเวลา) · เวลาก่อนลงทะเบียนหรือเกิน 10 ชม. ไม่นับ</li>' +
@@ -2045,7 +2171,7 @@
       '<li><b>บันทึกเวลาครบคู่</b> = มีทั้งเวลาซักประวัติ (OPD-SCREEN) และแพทย์ตรวจ (OPD-DOCTOR) ใน ovst_service_time</li>' +
       '<li><b>ฝั่งผู้ป่วยนัด</b> (ซักประวัติ / หน้าห้องตรวจ ผู้ป่วยนัด) = ' + esc(APPT) + ' · คนอื่นทั้งหมดอยู่ฝั่ง Walk-in · ถ้า HOSxP ไม่บอกห้อง แพทย์แต่ละคนถูกจัดไว้ห้องเดิมทั้งวันตามรหัสแพทย์ (ประมาณ)</li>' +
       '<li><b>คลินิกพิเศษ</b> = ส่งคิวไปคลินิกเฉพาะโรค (ชื่อแผนกมีคำว่า คลินิก) เช่น เบาหวาน ความดัน CKD · ตำแหน่งอาคารบนผังเป็นค่าชั่วคราว</li>' +
-      '<li>กดปุ่ม <i class="fa-solid fa-circle-info" aria-hidden="true"></i> ข้างแต่ละจุดบริการหรือการ์ดตัวเลข เพื่อดูที่มาและเงื่อนไขของตัวเลขนั้น</li>' +
+      '<li>กด <i class="fa-regular fa-circle-question" aria-hidden="true"></i> ที่การ์ดตัวเลข หรือกดจุดบริการแล้วเปิด "ที่มาของข้อมูล" เพื่อดูที่มาและเงื่อนไขของตัวเลขนั้น</li>' +
       '<li><b>ชื่อ-สกุล / HN</b> แสดงเฉพาะผู้ที่เข้าสู่ระบบ (โหลดแยกจากข้อมูลผัง ไม่เก็บแคช) · คลิกหุ่นเพื่อติดตาม · Esc เลิกติดตาม</li>' +
       '</ul><p class="muted">เอนจินผังพอร์ตจาก opd-dashboard-wnk (MIT) © 2569 นายเผด็จชัย สิงหล รพ.วังน้ำเขียว</p>');
   };
@@ -2071,7 +2197,7 @@
           $('depTag').hidden = true;
           buildOcc();
           if (state.date === CFG.today) { setLive(true); state.T = nowMin(); }
-          else { setLive(false); state.T = TL0 + 30; state.playing = true; }
+          else replay();
           resize();
         } else {
           buildOcc();
@@ -2079,7 +2205,7 @@
         $('dateLabel').textContent = j.date_label;
         if (Date.now() - toastT > 4000 || reset) {
           $('note').textContent = 'ผู้ป่วย ' + j.visits.length + ' ราย · ข้อมูล ณ ' + j.generated + ' น.' +
-            (j.is_today ? ' (รีเฟรชทุก 1 นาที)' : '') + (state.live ? ' · กด ▶ เพื่อเล่นย้อนหลัง' : ' · ลากกราฟเพื่อเลื่อนเวลา');
+            (j.is_today ? ' (รีเฟรชทุก 1 นาที)' : '') + (state.live ? '' : ' · ลากกราฟเพื่อเลื่อนเวลา');
         }
       })
       .catch(function (e) { toast('โหลดข้อมูลไม่สำเร็จ (' + e.message + ') — จะลองใหม่อัตโนมัติ'); lastFetch = Date.now(); })
@@ -2109,15 +2235,12 @@
       draw();
       if (now - panelAt > 250) { updatePanel(); drawTimeline(); updateTip(); renderTrack(); panelAt = now; }
       $('clock').textContent = hhmm(state.T);
-      $('mode').textContent = state.live ? 'LIVE' : 'REPLAY · ×' + state.speed;
     } else if (!W) {
       resize();
     }
     requestAnimationFrame(frame);
   }
 
-  // จอไม่สูงพอ เมนูเต็มจะทับแผงจุดบริการ — เริ่มแบบย่อ (กด "เมนู" เพื่อขยาย)
-  if (window.innerWidth < 900 || window.innerHeight < 1080) $('menu').classList.add('collapsed');
   window.addEventListener('resize', resize);
   resize();
   load(true);
