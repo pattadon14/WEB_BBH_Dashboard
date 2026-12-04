@@ -20,7 +20,7 @@ $d = flow_date();
 $today = date('Y-m-d');
 $isToday = $d === $today;
 
-$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v17_' . $d . '.json';
+$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v18_' . $d . '.json';
 $ttl = $isToday ? 45 : 3600;
 if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -124,6 +124,9 @@ try {
             // บันทึกเวลาครบคู่ = มีทั้งเวลาซักประวัติและแพทย์ตรวจใน ovst_service_time
             'q' => ($r['has_scr'] && $r['has_dr']) ? 1 : 0,
             'a' => $r['ap'] ? 1 : 0,     // ผู้ป่วยนัด
+            // แผนกตามคิวใน HOSxP [นาทีที่ส่ง, depcode] — บอกว่าค้างอยู่แผนกไหน ให้ไล่กับหน่วยงานได้ตรงจุด
+            'h' => array_values(array_map(fn($x) => [$x[0], $x[3]],
+                array_filter($queue[$r['vn']] ?? [], fn($x) => $x[0] !== null && $x[3] !== '999'))),
         ] + ($closing === null ? [] : ['c' => $closing])      // รอปิดสิทธิ์ที่การเงินตั้งแต่นาทีที่
           + ($stuck === null ? [] : ['k' => $stuck]);         // ค้างในระบบตั้งแต่นาทีที่
     }
@@ -165,6 +168,7 @@ try {
         'areas' => array_map(fn($a) => ['id' => $a[0], 'name' => $a[1], 'target' => $a[2], 'nowait' => $a[0] === 'ER',
             'deps' => array_values($areaDeps[$a[0]] ?? [])], FLOW_AREAS),
         'deps' => $depList,
+        'dep_names' => (object) array_map(fn($x) => $x['name'], array_intersect_key($deps, $qDeps + $depUsed)),
         'doctors' => count(array_unique(array_column(flow_exams($conn, $d), 3))),   // ไม่ส่งชื่อออกไป
         'admitted' => $admitted,
         'visits' => $visits,

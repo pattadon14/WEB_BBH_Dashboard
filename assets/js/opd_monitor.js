@@ -1397,7 +1397,7 @@
     if (!p.vis || p.area < 0) { tip.hidden = true; hover = null; return; }
     var a = areas[p.area], w = state.T - p.enter, tot = state.T - p.total, lv = parked(p) ? 'ok' : level(w, a.target);
     var found = state.find && state.find.indexOf(p.id) >= 0 ? '<div class="found">ผู้ป่วยที่ค้นหา</div>' : '';
-    tip.innerHTML = found + whoHtml(p.id) + '<b>' + a.name + '</b>' +
+    tip.innerHTML = found + whoHtml(p.id) + '<b>' + a.name + '</b>' + hosxpHtml(visitById[p.id], state.T) +
       (a.nowait ? '<div>อยู่ห้องฉุกเฉิน · ไม่คิดเวลารอคิว</div>'
         : a.L.room ? '<div>กำลังพบแพทย์ ' + mins(w) + '</div>' + doctorsIn(a.id).map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('')
         : '<div class="w ' + lv + '">' + (MOOD[lv] ? MOOD[lv] + ' ' : '') + 'รอที่จุดนี้ ' + mins(w) + '</div>' +
@@ -1432,6 +1432,14 @@
     var n = names && names[id];
     return n ? '<div class="who"><b>' + esc(n[1] || '-') + '</b> <span>HN ' + esc(n[0]) + '</span></div>' : '';
   }
+  // แผนกปัจจุบันตามคิวใน HOSxP "207 จุดซักประวัติ GP" · ยังไม่มีคิว = แผนกที่ลงทะเบียน
+  function hosxpHtml(v, T) {
+    if (!v) return '';   // เพิ่งเปลี่ยนวันที่ หุ่นชุดเดิมยังไม่หายไป
+    var code = v.d;
+    v.h.forEach(function (q) { if (q[0] <= T) code = q[1]; });
+    var name = (data.dep_names[code] || '').replace(/^\d+\s*/, '');
+    return code ? '<div class="hosxp">HOSxP: <b>' + esc(code) + '</b> ' + esc(name) + '</div>' : '';
+  }
   function startTrack(id) {
     state.track = id; state.follow = true;
     var p = people.get(id);
@@ -1463,7 +1471,7 @@
       return '<li class="' + cls + '"><time>' + hhmm(s[0]) + '</time>' + esc(areas[s[1]].name) +
         (cls === 'done' ? ' <small>' + Math.round(to - s[0]) + ' น.</small>' : '') + '</li>';
     }).join('') + (T >= v.e ? '<li class="done"><time>' + hhmm(v.e) + '</time>ออกจาก รพ.</li>' : '');
-    $('trBody').innerHTML = '<div class="trst">' + st + '</div><div class="muted">' + (v.a ? 'ผู้ป่วยนัด' : 'Walk-in') +
+    $('trBody').innerHTML = '<div class="trst">' + st + '</div>' + (seg ? hosxpHtml(v, T) : '') + '<div class="muted">' + (v.a ? 'ผู้ป่วยนัด' : 'Walk-in') +
       ' · ' + (URG_NAME[v.u] || 'ทั่วไป') + '</div><ol class="route">' + rows + '</ol>';
     $('trFollow').hidden = state.follow;
     $('track').hidden = false;
