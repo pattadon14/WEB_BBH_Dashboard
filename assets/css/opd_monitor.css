@@ -298,20 +298,20 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
     color: var(--ink);
     text-align: left;
 }
-.arow .n { overflow: hidden; font-size: 1rem; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.arow .n { overflow: hidden; font-size: .92rem; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .arow .c, .arow .d { text-align: right; font-variant-numeric: tabular-nums; }   /* ตัวเลขชิดขวา ตรงกันทุกแถว */
-.arow .c { color: var(--muted); font-size: .84rem; white-space: nowrap; }
-.arow .c b { color: var(--ink); font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.arow .v { overflow: hidden; color: var(--muted); font-size: .84rem; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.arow .v b { font-weight: 500; }
+.arow .c { color: var(--muted); font-size: .8rem; font-weight: 300; white-space: nowrap; }
+.arow .c b { color: var(--ink); font-size: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.arow .v { overflow: hidden; color: var(--muted); font-size: .8rem; font-weight: 300; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.arow .v b { font-weight: 400; }
 .arow .v:empty, .arow .d:empty { display: none; }
-.arow .d { grid-column: 2; color: var(--muted); font-size: .84rem; white-space: nowrap; }
-.arow .dr { grid-column: 1 / -1; overflow: hidden; color: var(--g); font-size: .88rem; white-space: nowrap; text-overflow: ellipsis; }
+.arow .d { grid-column: 2; color: var(--muted); font-size: .8rem; font-weight: 300; white-space: nowrap; }
+.arow .dr { grid-column: 1 / -1; overflow: hidden; color: var(--g); font-size: .8rem; font-weight: 300; white-space: nowrap; text-overflow: ellipsis; }
 .arow .dr:empty { display: none; }
-.arow .trk { grid-column: 1 / -1; height: 5px; margin-top: 4px; overflow: hidden; border-radius: 4px; background: #e8efeb; }
+.arow .trk { grid-column: 1 / -1; height: 3px; margin-top: 4px; overflow: hidden; border-radius: 4px; background: #e8efeb; }
 .arow .trk i { display: block; height: 100%; width: 100%; border-radius: 4px; transform: scaleX(0); transform-origin: left; }
-.arow.zero .n { color: var(--muted); font-weight: 400; }
-.arow.zero .c b { color: var(--muted); font-size: 1rem; font-weight: 500; }
+.arow.zero .n { color: var(--muted); font-weight: 300; }
+.arow.zero .c b { color: var(--muted); font-size: .92rem; font-weight: 400; }
 .arow.zero .trk { display: none; }
 .ago, .kinfo {
     flex: none;
