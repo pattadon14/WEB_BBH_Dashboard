@@ -1204,7 +1204,9 @@
       ctx.closePath(); ctx.fill();
     });
     // ทางเดินในอาคาร: พื้นกระเบื้องอ่อน + ขอบ ให้เห็นเส้นทางเดินชัด
-    AISLES.forEach(function (r) { rect(r[0], r[1], r[2], r[3], 0.0015, '#f6f3ec', 'rgba(148,163,184,.7)', Math.max(1, cam.k * 0.05)); });
+    // วาดขอบทุกเส้นก่อนแล้วค่อยถมพื้นทับ — เหลือเฉพาะขอบนอก ไม่มีเส้นคั่นตรงที่ทางเดินต่อกัน
+    AISLES.forEach(function (r) { rect(r[0], r[1], r[2], r[3], 0.0015, null, 'rgba(148,163,184,.7)', 1 + 2 * Math.max(1, cam.k * 0.05)); });
+    AISLES.forEach(function (r) { rect(r[0], r[1], r[2], r[3], 0.0015, '#f6f3ec', '#f6f3ec', 1); });
     DECOR.forEach(function (o) { rect(o.r[0], o.r[1], o.r[2], o.r[3], 0.002, FLOOR[o.kind], 'rgba(15,42,92,.28)'); });
     areas.forEach(function (a) {
       rect(a.x, a.y, a.w, a.d, 0.002, FLOOR[a.L.kind] || '#e8edf2', 'rgba(15,42,92,.28)');
