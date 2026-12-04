@@ -96,6 +96,9 @@
     if (mins <= target) return 'ok';
     return mins >= target * 1.5 ? 'high' : 'mid';
   }
+  // รอปิดสิทธิ์ที่การเงิน (API ส่งนาทีที่เริ่ม) · เกิน 30 นาที = ค้างรอเจ้าหน้าที่ปิดสิทธิ์ ไม่คิดเป็นเวลารอ/ความหนาแน่น
+  function closing(p) { return p.cl !== undefined && state.T >= p.cl; }
+  function parked(p) { return closing(p) && state.T - p.cl > 30; }
   function isWait(a) { return !a.nowait && !a.L.room; }
 
   // ------------------------------------------------------------------ สถานะ
@@ -461,7 +464,7 @@
         p = { id: v.i, area: -1, spot: -1, x: 0, y: 0, vis: false, a: 0, enter: 0, sit: false, v: 0, ph: Math.random() * 6.28 };
         people.set(v.i, p);
       }
-      p.seen = true; p.u = v.u; p.g = v.g; p.dr = v.dr; p.ap = v.a;
+      p.seen = true; p.u = v.u; p.g = v.g; p.dr = v.dr; p.ap = v.a; p.cl = v.c;
       if (T >= v.s[0][0]) { arrived++; qual += v.q; }
       if (T >= v.e) left++;
       var seg = whereAt(v, T);
@@ -544,15 +547,17 @@
     });
 
     // สถิติรายจุด — เวลารอใช้ "ค่ากลาง" (มัธยฐาน) ไม่ให้คนที่ค้างนานผิดปกติดึงตัวเลข
-    areas.forEach(function (a) { a.n = 0; a.waits = []; a.max = 0; });
+    areas.forEach(function (a) { a.n = 0; a.waits = []; a.max = 0; a.closing = 0; a.parked = 0; });
     var worst = null, inSum = 0, capSum = 0, allWaits = [], drNow = {};
     people.forEach(function (p) {
       if (p.area < 0) return;
       var a = areas[p.area], w = T - p.enter;
       p.wait = w;
-      p.lv = a.nowait ? 'ok' : level(w, a.target);
+      p.lv = a.nowait || parked(p) ? 'ok' : level(w, a.target);
       a.n++;
       if (a.L.room && p.dr !== null && p.dr !== undefined) drNow[p.dr] = 1;
+      if (closing(p)) a.closing++;
+      if (parked(p)) { a.parked++; return; }
       if (!isWait(a)) return;
       a.waits.push(w);
       allWaits.push(w);
@@ -564,9 +569,9 @@
       a.avg = median(a.waits);
       a.lv = a.waits.length ? level(a.avg, a.target) : 'ok';
       a.cap = a.L.queue ? 0 : Math.max(1, a.L.cap || a.chairs.length);
-      a.dens = a.cap ? a.n / a.cap : 0;
+      a.dens = a.cap ? (a.n - a.parked) / a.cap : 0;
       a.dl = densLevel(a.dens);
-      if (isWait(a) && a.cap) { inSum += a.n; capSum += a.cap; }
+      if (isWait(a) && a.cap) { inSum += a.n - a.parked; capSum += a.cap; }
     });
     state.stats = {
       arrived: arrived, inside: inside, left: left, worst: worst, qual: qual,
@@ -1340,13 +1345,14 @@
     var p = hover;
     if (!p) return;
     if (!p.vis || p.area < 0) { tip.hidden = true; hover = null; return; }
-    var a = areas[p.area], w = state.T - p.enter, tot = state.T - p.total, lv = level(w, a.target);
+    var a = areas[p.area], w = state.T - p.enter, tot = state.T - p.total, lv = parked(p) ? 'ok' : level(w, a.target);
     var found = state.find && state.find.indexOf(p.id) >= 0 ? '<div class="found">ผู้ป่วยที่ค้นหา</div>' : '';
     tip.innerHTML = found + whoHtml(p.id) + '<b>' + a.name + '</b>' +
       (a.nowait ? '<div>อยู่ห้องฉุกเฉิน · ไม่คิดเวลารอคิว</div>'
         : a.L.room ? '<div>กำลังพบแพทย์ ' + mins(w) + '</div>'
         : '<div class="w ' + lv + '">' + (MOOD[lv] ? MOOD[lv] + ' ' : '') + 'รอที่จุดนี้ ' + mins(w) + '</div>' +
           '<div>เป้าหมาย ≤ ' + a.target + ' นาที</div>') +
+      (closing(p) ? '<div class="closing"><i class="fa-solid fa-id-card" aria-hidden="true"></i> รอปิดสิทธิ์</div>' : '') +
       '<div>อยู่ใน รพ. ' + mins(tot) + '</div>' +
       '<div class="u"><i style="background:' + (SHIRT[p.u] || SHIRT[5]) + '"></i>' + (URG_NAME[p.u] || 'ทั่วไป') +
       ' · ' + (p.g === 1 ? 'ชาย' : p.g === 2 ? 'หญิง' : 'ไม่ระบุเพศ') + ' · ' + (p.ap ? 'ผู้ป่วยนัด' : 'Walk-in') + '</div>' +
@@ -1397,7 +1403,7 @@
     $('trHn').textContent = n ? 'HN ' + n[0] : (CFG.loggedIn ? '' : 'เข้าสู่ระบบเพื่อดูชื่อ / HN');
     var st = T < v.s[0][0] ? 'ยังไม่มาถึง (มา ' + hhmm(v.s[0][0]) + ' น.)'
       : T >= v.e ? 'ออกจาก รพ. แล้ว ' + hhmm(v.e) + ' น.'
-      : 'อยู่ที่ <b>' + esc(areas[seg[1]].name) + '</b> ' + mins(T - seg[0]);
+      : 'อยู่ที่ <b>' + esc(areas[seg[1]].name) + '</b> ' + mins(T - seg[0]) + (T >= v.c ? ' · รอปิดสิทธิ์' : '');
     var rows = v.s.map(function (s, i) {
       var cls = s[0] > T ? 'next' : s === seg ? 'now' : 'done';
       var to = i + 1 < v.s.length ? v.s[i + 1][0] : v.e;
@@ -1719,6 +1725,7 @@
       if (a.nowait) v = 'ตรวจตามความเร่งด่วน · วันนี้ ' + servedAt(a, state.T) + ' ราย';
       else {
         v = (a.L.queue ? 'ยืนต่อแถว · ' : '') + 'รอ ~' + Math.round(a.avg) + ' นาที';
+        if (a.closing) v += ' · รอปิดสิทธิ์ ' + a.closing;
         if (areas.some(function (x) { return x.L.wait === a.id; })) v += ' · พบแพทย์ ' + roomsIn(a) + ' · ตรวจแล้ว ' + roomsServed(a);
       }
       el.querySelector('.c').textContent = c;
@@ -1747,7 +1754,7 @@
     $('kQualSub').textContent = s.arrived ? s.qual + ' จาก ' + s.arrived + ' ราย' : '';
     $('chipDr').textContent = 'แพทย์ ' + (s.drNow || 0) + ' คน (ทั้งวัน ' + (data.doctors || 0) + ')';
     var nRx = 0;
-    areas.forEach(function (a) { if (a.id === 'RX' || a.id === 'CASH') nRx += a.n; });
+    areas.forEach(function (a) { if (a.id === 'RX' || a.id === 'CASH') nRx += a.n - a.parked; });
     $('chipRx').textContent = 'ห้องยา/การเงิน: รอ ' + nRx + ' คน';
     $('tlTime').textContent = hhmm(state.T) + ' น. / ' + hhmm(maxT()) + ' น.';
   }
@@ -1958,7 +1965,7 @@
     PED:  ['ส่งคิวไปแผนกที่ชื่อมีคำว่า เด็ก / กุมาร (เช่น 134 จุดซักประวัติคลินิกเด็ก) · ตรวจที่ห้อง 6 แล้วกลับมารอที่นี่'],
     DRWW: ['ผู้ป่วยฝั่ง Walk-in = ทุกคนที่ไม่เข้าเงื่อนไขฝั่งนัด'].concat(ROOM),
     DRWA: ['ผู้ป่วยฝั่งนัด: ' + APPT].concat(ROOM),
-    CASH: ['ส่งคิวไปแผนกที่ชื่อมีคำว่า การเงิน / เก็บเงิน / ชำระเงิน (รวม 225 การเงินคลินิกพิเศษ)', 'ห้องเก็บเงินแทบไม่กดรับคิว จึงอยู่ได้นานสุด 30 นาทีถ้าไม่มีขั้นถัดไป'],
+    CASH: ['ส่งคิวไปแผนกที่ชื่อมีคำว่า การเงิน / เก็บเงิน / ชำระเงิน (รวม 225 การเงินคลินิกพิเศษ)', 'รอปิดสิทธิ์ = ขอ Authen แล้ว (รหัสขึ้นต้น PP) แต่ยังไม่มีการปิดสิทธิ์ใน HOSxP · ยังแสดงจนกว่าจะปิดสิทธิ์หรือส่งกลับบ้าน (เฉพาะวันนี้)', 'รอปิดสิทธิ์เกิน 30 นาที ไม่คิดรวมในเวลารอและความหนาแน่น', 'คนที่ไม่ต้องปิดสิทธิ์หรือปิดแล้ว อยู่ได้นานสุด 30 นาทีถ้าไม่มีขั้นถัดไป'],
     RX:   ['ส่งคิวไปห้องจ่ายยา / เภสัชกรรม (รวม 204 ห้องจ่ายยาคลินิกพิเศษ)', 'ค้างได้นานสุด 60 นาทีถ้าไม่มีขั้นถัดไป'],
     ER:   ['ส่งคิวไปแผนกที่ชื่อมี ER / ฉุกเฉิน / อุบัติเหตุ', 'ไม่คิดเวลารอ เพราะตรวจตามความเร่งด่วน'],
     LAB:  ['เวลาสั่งแล็บ (lab_head.order_time) ถึงเวลารับสิ่งส่งตรวจ (lab_head.receive_time) แล้วกลับจุดเดิม', 'หรือถูกส่งคิวไปแผนกชันสูตร / เทคนิคการแพทย์'],
@@ -1986,7 +1993,7 @@
       ['ตำแหน่งตาม ' + Q + ' · เวลาก่อนลงทะเบียนหรือเกิน 10 ชม. หลังลงทะเบียนไม่นับ'].concat(COMMON), deps));
   }
   var KPI_INFO = {
-    kIn: ['ผู้ป่วยใน รพ.', ['จำนวน visit ที่ลงทะเบียนแล้วและยังไม่ออกจาก รพ. ณ เวลาที่เลือก', 'ออกจาก รพ. = ส่งคิว "999 กลับบ้าน" ใน ' + Q + ' หรือคิวสุดท้ายเป็นการเงิน (เกิน 30 นาที) / ห้องยา (เกิน 60 นาที)', 'รอตรวจนานแค่ไหนก็ยังนับว่าอยู่ เช่น นัดช่วงบ่ายแต่มาเปิดบัตรตั้งแต่เช้า']],
+    kIn: ['ผู้ป่วยใน รพ.', ['จำนวน visit ที่ลงทะเบียนแล้วและยังไม่ออกจาก รพ. ณ เวลาที่เลือก', 'ออกจาก รพ. = ส่งคิว "999 กลับบ้าน" ใน ' + Q + ' หรือคิวสุดท้ายเป็นการเงิน (เกิน 30 นาที) / ห้องยา (เกิน 60 นาที)', 'ผู้ที่รอปิดสิทธิ์ยังนับว่าอยู่ จนกว่าจะปิดสิทธิ์หรือส่งกลับบ้าน', 'รอตรวจนานแค่ไหนก็ยังนับว่าอยู่ เช่น นัดช่วงบ่ายแต่มาเปิดบัตรตั้งแต่เช้า']],
     kWait: ['รอเฉลี่ย', ['ค่ากลาง (มัธยฐาน) ของเวลาที่ผู้ป่วยทุกคนในจุดรอนั่งรอมาแล้ว ณ เวลาที่เลือก', 'ไม่รวมคนที่อยู่ในห้องตรวจและห้องฉุกเฉิน']],
     kDens: ['ความหนาแน่น', ['คนในจุดรอทั้งหมด ÷ ที่นั่งรวม (จำนวนที่นั่งจริงที่หน่วยงานแจ้ง)', 'ต่ำกว่า 45% = ว่าง · 45–79% = ปานกลาง · ตั้งแต่ 80% = แน่น', 'ไม่รวมจุดที่ยืนต่อแถว (เวชระเบียน)']],
     kLeft: ['กลับบ้านแล้ววันนี้', ['จำนวน visit ที่ออกจาก รพ. แล้วถึงเวลาที่เลือก (ส่งคิว 999 กลับบ้าน หรือคิวสุดท้ายเป็นการเงิน (เกิน 30 นาที) / ห้องยา (เกิน 60 นาที))']],
@@ -2005,7 +2012,7 @@
       '<li><b>ผู้ป่วยในผัง</b> = visit (ovst) ของวันที่เลือก ไม่รวม Admit, Telemed, PCU และส่งยาทางไปรษณีย์ ซึ่งนับแยกไว้ และไม่รวม 133 หลังคลอด</li>' +
       '<li><b>ตำแหน่ง</b> ตามคิวส่งแผนกใน HOSxP (opd_dep_queue): ส่งไปแผนก = ไปรอที่จุดนั้น · ห้องตรวจรับคิว = อยู่ในห้อง · ส่ง "กลับบ้าน" = ออกจาก รพ. (ยังไม่ส่ง = ยังอยู่ ไม่จำกัดเวลา) · เวลาก่อนลงทะเบียนหรือเกิน 10 ชม. ไม่นับ</li>' +
       '<li><b>จุด Exit / หลังพบแพทย์</b> = พบแพทย์แล้ว รอทำนัดหรือส่งทำหัตถการต่อ แสดงที่หน้าห้องตรวจ · <b>OPD นอกเวลา</b> แสดงที่ซักประวัติ Walk-in · <b>คัดกรองห้องทำแผล / ห้องทำแผล</b> อยู่อาคารอุบัติเหตุ</li>' +
-      '<li><b>ค่าประมาณ</b>: แล็บใช้เวลาสั่ง–รับสิ่งส่งตรวจ (lab_head) · X-Ray/Ultrasound มีแค่เวลาส่ง ถือว่าอยู่ 10/20 นาทีแล้วกลับจุดเดิม · การเงิน/ห้องยามักส่งกลับบ้านช้า จึงอยู่ได้นานสุด 30/60 นาทีถ้าไม่มีขั้นถัดไป · แผนกที่ไม่อยู่บนผัง 15 นาที</li>' +
+      '<li><b>ค่าประมาณ</b>: แล็บใช้เวลาสั่ง–รับสิ่งส่งตรวจ (lab_head) · X-Ray/Ultrasound มีแค่เวลาส่ง ถือว่าอยู่ 10/20 นาทีแล้วกลับจุดเดิม · การเงิน/ห้องยามักส่งกลับบ้านช้า จึงอยู่ได้นานสุด 30/60 นาทีถ้าไม่มีขั้นถัดไป (ยกเว้นผู้ที่รอปิดสิทธิ์) · แผนกที่ไม่อยู่บนผัง 15 นาที</li>' +
       '<li><b>รอเฉลี่ย</b> = ค่ากลาง (มัธยฐาน) ของเวลาที่ผู้ป่วยที่อยู่ในจุดรอทุกจุดนั่งรอมาแล้ว ณ เวลานั้น (ไม่รวมห้องตรวจและห้องฉุกเฉิน)</li>' +
       '<li><b>ความหนาแน่น</b> = คนในจุดรอทั้งหมด ÷ ที่นั่งรวม · &lt;45% ว่าง · 45–79% ปานกลาง · ≥80% แน่น</li>' +
       '<li><b>สีป้าย/หน้าหุ่น</b> = รอเกินเป้าหมายของจุด (ส้ม) หรือเกิน 1.5 เท่า (แดง) · ❤️ = ออกจากจุดรอภายในเป้า</li>' +

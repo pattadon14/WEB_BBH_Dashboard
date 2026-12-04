@@ -63,7 +63,7 @@ const FLOW_AREAS = [
 // บ้านบึง: ห้อง 1–5 walk-in · 6 ห้องตรวจเด็ก · 7–10 ผู้ป่วยนัด · 11 แพทย์มาช่วยตรวจตอนคนไข้เยอะ (ไม่ใช่ของฝั่งไหน)
 const FLOW_ROOMS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
 // วันนี้: ผู้ป่วยอยู่บนผังจนกว่า HOSxP ส่งกลับบ้าน (999) ไม่จำกัดเวลา — มีคนนัดช่วงบ่ายแต่มาเปิดบัตรตั้งแต่เช้า (หัวหน้า OPD แจ้ง 4 ธ.ค. 2569)
-// ยกเว้นคิวสุดท้ายเป็นการเงิน/ห้องยา หรือแผนกที่ไม่แสดงบนผัง: อยู่ต่อได้กี่นาที (1 ใน 4 ของผู้ที่จ่ายเงินแล้วถูกส่งกลับบ้านช้าเกิน 2 ชม.)
+// ยกเว้นคิวสุดท้ายเป็นการเงินที่ไม่ได้รอปิดสิทธิ์/ห้องยา หรือแผนกที่ไม่แสดงบนผัง: อยู่ต่อได้กี่นาที (1 ใน 4 ของผู้ที่จ่ายเงินแล้วถูกส่งกลับบ้านช้าเกิน 2 ชม.)
 const FLOW_LINGER_CASH = 30;
 const FLOW_LINGER_RX = 60;
 const FLOW_LINGER_HIDDEN = 15;
@@ -294,8 +294,28 @@ function flow_linger(array $deps, ?string $dep): ?int
 }
 
 /**
- * 1 visit → [[นาทีที่เข้า, จุด], ...], นาทีที่ออก (นาทีนับจากเที่ยงคืนของวันที่มา)
- * $v: reg, md (แผนกหลัก), ap (ผู้ป่วยนัด), dr (แพทย์), lo/lr (แล็บสั่ง/รับสิ่งส่งตรวจ), xr, us
+ * visit ของวันนี้ที่ยังไม่ปิดสิทธิ์ → [vn => true]
+ * visit_pttype.auth_code: PP… = ขอ Authen (เปิดสิทธิ์) แล้ว · EP… = ปิดสิทธิ์แล้ว · ข้าราชการ (OFC) ปิดแล้วยังเป็น PP → ดู nhso_confirm_privilege
+ * นับเฉพาะสิทธิที่ต้องปิดกับ สปสช. (pttype.hipdata_code) — สิทธิอื่นมี PP ได้แต่ไม่เคยถูกปิด
+ */
+function flow_unclosed(PDO $conn, string $d): array
+{
+    // nhso_confirm_privilege ไม่มี index ที่ vn — อ่านเฉพาะ 5,000 แถวล่าสุด (ราว 2 สัปดาห์) ผ่าน primary key
+    $st = $conn->prepare("
+        SELECT DISTINCT o.vn FROM ovst o
+        JOIN visit_pttype v ON v.vn = o.vn AND v.auth_code LIKE 'PP%'
+        JOIN pttype p ON p.pttype = v.pttype AND p.hipdata_code IN ('UCS', 'SSS', 'SSI', 'OFC', 'LGO', 'BKK')
+        WHERE o.vstdate = :d AND (o.an IS NULL OR o.an = '')
+          AND o.vn NOT IN (SELECT n.vn FROM nhso_confirm_privilege n
+            WHERE n.nhso_confirm_privilege_id > (SELECT MAX(nhso_confirm_privilege_id) - 5000 FROM nhso_confirm_privilege)
+              AND n.nhso_status = 'Y' AND n.nhso_cancel_datetime IS NULL AND n.vn IS NOT NULL)");
+    $st->execute([':d' => $d]);
+    return array_fill_keys($st->fetchAll(PDO::FETCH_COLUMN), true);
+}
+
+/**
+ * 1 visit → [[นาทีที่เข้า, จุด], ...], นาทีที่ออก, นาทีที่เริ่มรอปิดสิทธิ์หรือ null (นาทีนับจากเที่ยงคืนของวันที่มา)
+ * $v: reg, md (แผนกหลัก), ap (ผู้ป่วยนัด), dr (แพทย์), lo/lr (แล็บสั่ง/รับสิ่งส่งตรวจ), xr, us, uc (ยังไม่ปิดสิทธิ์)
  * $q: แถว opd_dep_queue [ส่ง, รับ, เสร็จ, depcode] · $now = นาทีปัจจุบัน (เฉพาะวันนี้)
  */
 function flow_segments(array $v, array $q, array $deps, ?float $now): array
@@ -360,6 +380,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $home = null;    // จุดล่าสุดที่ไม่ใช่แล็บ/X-Ray/Ultrasound
     $out = null;
     $cap = null;     // นาทีที่ถือว่าออกแล้วถ้าไม่มีขั้นถัดไป
+    $cash = null;    // นาทีที่ถึงการเงิน ถ้าการเงินเป็นคิวสุดท้าย
     foreach ($ev as $e) {
         [$t, , $a] = $e;
         if ($a === 'OUT') {
@@ -367,13 +388,14 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
             break;                            // หลังส่งกลับบ้านไม่นับ (กดย้อนหลัง)
         }
         $cap = isset($e[3]) ? $t + $e[3] : null;
+        $cash = ($e[3] ?? null) === FLOW_LINGER_CASH ? ($cash ?? $t) : null;
         if ($a === 'STAY') {
             continue;
         }
         if ($a === 'BACK') {
             $a = $home;
-            if ($a === null) {
-                continue;
+            if ($a === null || ($a === 'REG' && in_array($main, ['LAB', 'XRAY', 'US'], true))) {
+                continue;                     // มาแล็บ/X-Ray/Ultrasound โดยตรง ไม่มีจุดให้กลับ
             }
         } elseif (!in_array($a, ['LAB', 'XRAY', 'US'], true)) {
             $home = $a;
@@ -385,7 +407,15 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
             $segs[] = [$t, $a];
         }
     }
-    $lastT = end($segs)[0];
+    [$lastT, $lastA] = end($segs);
+    if ($lastA === 'REG') {
+        $cap = $lastT + FLOW_LINGER_HIDDEN;   // ยังอยู่เวชระเบียน = แผนกที่ไปไม่แสดงบนผัง
+    }
+    // การเงินปิดสิทธิ์หลัง 18:00 — ระหว่างนั้นยังค้างอยู่หน้าการเงินใน HOSxP ไม่ตัดที่ 30 นาที
+    $closing = ($out === null && $now !== null && !empty($v['uc'])) ? $cash : null;
+    if ($closing !== null) {
+        $cap = null;
+    }
     if ($out !== null) {
         $end = max($out, $lastT) + FLOW_WALK_OUT;
     } elseif ($now !== null) {
@@ -393,7 +423,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     } else {
         $end = $lastT + FLOW_LINGER_PAST;
     }
-    return [$segs, $cap === null ? $end : min($end, max($cap, $lastT + FLOW_WALK_OUT))];
+    return [$segs, $cap === null ? $end : min($end, max($cap, $lastT + FLOW_WALK_OUT)), $closing];
 }
 
 /** สีเสื้อ: ER ใช้ระดับคัดแยก · OPD ใช้ pt_priority (4 ฉุกเฉิน, 2/3 พระ-ผู้พิการ/ผู้สูงอายุ) */

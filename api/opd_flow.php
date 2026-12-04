@@ -20,7 +20,7 @@ $d = flow_date();
 $today = date('Y-m-d');
 $isToday = $d === $today;
 
-$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v10_' . $d . '.json';
+$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v12_' . $d . '.json';
 $ttl = $isToday ? 45 : 3600;
 if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -84,6 +84,7 @@ try {
     // Telemed (ผู้ป่วยอยู่นอก รพ.) · FLOW_REMOTE_DEPS=none = วาดทุกคน
     $remoteDeps = flow_remote_deps($deps);
 
+    $unclosed = $isToday ? flow_unclosed($conn, $d) : [];
     $now = $isToday ? (int) date('G') * 60 + (int) date('i') : null;
     $visits = [];
     $remote = [];
@@ -108,7 +109,8 @@ try {
         if ($r['lo'] !== null && $r['lr'] !== null && $r['lr'] < $r['lo']) {
             $r['lr'] = null;
         }
-        [$segs, $end] = flow_segments($r, $queue[$r['vn']] ?? [], $deps, $now);
+        $r['uc'] = isset($unclosed[$r['vn']]);
+        [$segs, $end, $closing] = flow_segments($r, $queue[$r['vn']] ?? [], $deps, $now);
         $dr = (string) $r['dr'];
         $drIdx = null;
         if ($dr !== '' && $r['has_dr']) {
@@ -128,7 +130,7 @@ try {
             // บันทึกเวลาครบคู่ = มีทั้งเวลาซักประวัติและแพทย์ตรวจใน ovst_service_time
             'q' => ($r['has_scr'] && $r['has_dr']) ? 1 : 0,
             'a' => $r['ap'] ? 1 : 0,     // ผู้ป่วยนัด
-        ];
+        ] + ($closing === null ? [] : ['c' => $closing]);     // รอปิดสิทธิ์ที่การเงินตั้งแต่นาทีที่
     }
     usort($visits, fn($a, $b) => strcmp($a['i'], $b['i']));     // เรียงตามรหัสสุ่ม โยงกลับลำดับ vn ไม่ได้
     sort($remote);

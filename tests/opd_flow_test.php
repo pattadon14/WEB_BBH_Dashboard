@@ -113,8 +113,18 @@ check('waiting over 2 h stays', $e, 805.0);
 check('go-home after 10 h', $e, 1052.0);
 [$s, $e] = flow_segments(visit(['reg' => 420.0]), [...$q, [500.0, null, null, '014']], $deps, 800.0);
 check('cashier leaves after 30 min', $e, 530.0);
+// รอปิดสิทธิ์: ค้างที่การเงินจนกว่าจะปิดหรือส่งกลับบ้าน · ห้องยาใช้เกณฑ์เดิม 60 นาที
+$cash = [...$q, [500.0, null, null, '014']];
+check('unclosed stays at cashier', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
+check('unclosed sent home', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$cash, [510.0, null, null, '999']], $deps, 800.0), 1), [512.0, null]);
+check('unclosed at pharmacy', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$q, [500.0, null, null, '203']], $deps, 800.0), 1), [560.0, null]);
 [$s, $e] = flow_segments(visit(['reg' => 420.0, 'md' => '005']), [[420.0, null, null, '005']], $deps, 800.0);
 check('hidden department leaves', $e, 435.0);
+[$s, $e] = flow_segments(visit(['reg' => 420.0, 'md' => '005', 'lo' => 430.0, 'lr' => 440.0]), [[420.0, null, null, '005']], $deps, 800.0);
+check('hidden department after lab leaves', $e, 455.0);
+$deps['080'] = ['name' => '080 Ultrasound', 'group' => 'US'];
+[$s, $e] = flow_segments(visit(['reg' => 420.0, 'md' => '080', 'us' => 430.0]), [[420.0, null, null, '080']], $deps, 800.0);
+check('direct ultrasound stays', [end($s)[1], $e], ['US', 805.0]);
 
 // ---- คิวหลังส่งกลับบ้าน (กดย้อนหลัง) และคิวก่อนลงทะเบียน ไม่นับ
 [$s, $e] = flow_segments(visit([]), [[300.0, null, null, '014'], [480.0, null, null, '207'], [500.0, null, null, '999'],
