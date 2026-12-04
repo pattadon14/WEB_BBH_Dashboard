@@ -38,6 +38,13 @@ $loggedIn = provider_is_logged_in();
 <div id="tip" class="tip" hidden></div>
 
 <header class="top">
+    <a class="back card" id="back" href="<?= BASE_URL ?>index.php" title="ย้อนกลับ" aria-label="ย้อนกลับ"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>ย้อนกลับ</span></a>
+    <script>
+        // กลับหน้าที่กดเข้ามา (เช่น OPD) · เปิดตรงหรือเพิ่งเปลี่ยนวันที่ในหน้านี้ = หน้าหลัก
+        if (document.referrer.startsWith(location.origin + '<?= BASE_URL ?>pages/') && !document.referrer.includes('opd_monitor')) {
+            document.getElementById('back').href = document.referrer;
+        }
+    </script>
     <a class="brand card" href="<?= BASE_URL ?>index.php" title="กลับหน้าหลัก">
         <img class="brand-icon brand-logo-img" src="<?= BASE_URL ?>assets/img/logo-bbh-mark.png" alt="" width="36" height="36">
         <span><b>โรงพยาบาลบ้านบึง</b><small>ผู้ป่วยนอก (OPD) · 3D Monitor</small></span>

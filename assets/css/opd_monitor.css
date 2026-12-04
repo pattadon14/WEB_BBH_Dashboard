@@ -75,6 +75,20 @@ button, select { cursor: pointer; }
 }
 .top > * { pointer-events: auto; }
 
+.back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    min-width: 46px;
+    padding: 0 14px;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.back:hover { background: var(--g-soft); color: var(--g); }
+
 .brand {
     display: flex;
     align-items: center;
@@ -582,6 +596,7 @@ tr:hover > td > .golink { color: var(--g); }
 @media (max-width: 1420px) { #kQualSub { display: none; } }
 @media (max-width: 1250px) { .kpi .chip { display: none; } }
 @media (max-width: 1150px) {
+    .back span { display: none; }
     .legend { display: none; }
     /* แท็บเล็ตแนวนอน/โน้ตบุ๊กจอเล็ก: 4 คอลัมน์แคบลง (2 คอลัมน์สูงจนทับปุ่มซูมกลางจอซ้าย) */
     .kpis { grid-template-columns: repeat(4, 112px); gap: 6px; }
@@ -635,6 +650,7 @@ tr:hover > td > .golink { color: var(--g); }
     .speeds button { padding: 2px 6px; }
 }
 @media (max-width: 480px) { .brand span { display: none; } }   /* เหลือโลโก้ ไม่ให้ชื่อ รพ. ชนนาฬิกา */
+@media (max-width: 350px) { .brand { display: none; } }   /* จอเล็กมาก: เหลือปุ่มย้อนกลับ */
 
 /* โลโก้ รพ. แทนไอคอนกากบาท: พื้นขาวให้สีโลโก้ชัด */
 .brand-icon.brand-logo-img {
