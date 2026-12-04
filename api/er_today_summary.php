@@ -11,6 +11,7 @@ date_default_timezone_set('Asia/Bangkok');   // เซิร์ฟเวอร�
 api_cache_by_date('er_today', 60);
 require_once '../config/database.php';
 require_once '../config/er.php';
+require_once '../config/services.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -80,6 +81,9 @@ try {
         . ($isToday ? " AND enter_er_time::time <= CAST(:t AS time)" : ''));
     $st->execute($isToday ? [':p' => $prev, ':t' => date('H:i:s')] : [':p' => $prev]);
     $out['prev_week'] = (int)$st->fetchColumn();
+
+    // ห้องทำแผลทั้งหมด — ยอดเดียวกับการ์ดหน้าแรก ส่วนใหญ่ไม่ได้ลงทะเบียน ER จึงไม่อยู่ใน total
+    $out['wound'] = service_count($conn, service_defs()['wound']['sql'], $date);
 
     $out['date'] = $date;
     echo json_encode($out, JSON_UNESCAPED_UNICODE);

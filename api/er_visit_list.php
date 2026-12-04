@@ -82,7 +82,7 @@ if (!isset($FILTERS[$type]) || (isset($V_RULES[$type]) && !preg_match($V_RULES[$
     exit;
 }
 
-const ER_PT_NAMES = [1 => 'ฉุกเฉิน', 2 => 'อุบัติเหตุ', 3 => 'ตรวจโรคทั่วไป', 4 => 'รับบริการอื่น', 5 => 'ห้องทำแผลเวรเช้า'];
+const ER_PT_NAMES = [1 => 'ฉุกเฉิน', 2 => 'อุบัติเหตุ', 3 => 'ตรวจโรคทั่วไป', 4 => 'รับบริการอื่น', 5 => 'ทำแผล (ลงทะเบียน ER)'];
 
 $level = ER_LEVEL_SQL;
 $refIn = ER_REFER_IN_SQL;

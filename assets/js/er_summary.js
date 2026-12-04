@@ -47,7 +47,7 @@
             'er-total': data.total, 'er-people': data.people, 'er-ems': data.ems, 'er-refer-in': data.refer_in,
             'er-l12': data.l1 + data.l2,
             'er-pt-emergency': data.pt_emergency, 'er-pt-accident': data.pt_accident,
-            'er-pt-general': data.pt_general, 'er-pt-service': data.pt_service,
+            'er-pt-general': data.pt_general, 'er-pt-service': data.pt_service, 'er-wound': data.wound,
             'er-shift-night': data.shift_night, 'er-shift-morning': data.shift_morning, 'er-shift-evening': data.shift_evening,
             'er-home': data.home, 'er-gone': data.gone, 'er-no-dch': data.no_dch, 'er-other-dch': data.other_dch,
             'er-admit': data.admit, 'er-refer': data.refer_all, 'er-refer-out': data.refer
@@ -259,11 +259,31 @@
     }
     window.erOpenList = openList;   // ใช้จากกราฟสถิติ (assets/js/ER_detail.js)
 
+    // ห้องทำแผล: รายชื่อชุดเดียวกับ popup หน้าแรก (ไม่ใช่ทะเบียน ER จึงใช้คนละ API)
+    function openWound(date) {
+        bbhDrill.open({
+            title: 'ห้องทำแผลทั้งหมด (078, 047)',
+            sub: 'วันที่ ' + thai(date),
+            url: '../api/service_detail.php?' + new URLSearchParams({ svc: 'wound', date }),
+            cols: [['time', 'เวลา', NW], ['hn', 'HN', NW], ['name', 'ชื่อ-สกุล', { max: '14em' }],
+                ['dep', 'แผนกที่ลงทะเบียน', { max: '14em' }], ['pttype', 'สิทธิ์', { max: '14em' }]],
+            mapRows: data => {
+                if (!data.rows) throw new Error('กรุณาเข้าสู่ระบบ Provider ID เพื่อดูรายชื่อผู้ป่วย');
+                return data.rows;
+            },
+            placeholder: 'ค้นหา HN / ชื่อ',
+            filters: [['dep', 'แผนก'], ['pttype', 'สิทธิ์']],
+            file: `ER_wound_${date}.csv`,
+            summary: rows => `${fmt(rows.length)} ครั้ง (${fmt(new Set(rows.map(r => r.hn)).size)} คน)`
+        });
+    }
+
     // การ์ดรายวัน: data-drill="<type>" หรือ "lvl:<ระดับ>" (แถว Door-to-Doctor)
     function openDrill(key) {
         const date = input.value || today();
         const lv = /^lvl:(\d)$/.exec(key);
         if (lv) return openList({ title: `ผู้ป่วยระดับ ${lv[1]}`, sub: 'วันที่ ' + thai(date), type: 'lvl', v: lv[1], date });
+        if (key === 'wound') return openWound(date);
         if (!DRILL_TITLES[key]) return;
         if (key.startsWith('now_')) {   // ไม่ขึ้นกับวันที่ (ช่องนี้แสดงเฉพาะตอนดูวันนี้)
             const t = new Date();

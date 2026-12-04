@@ -114,6 +114,9 @@ Highcharts.chart('er-chart', {
 const typeTotal = pieData.reduce((s, d) => s + d.y, 0);
 const typePct   = n => typeTotal ? (n * 100 / typeTotal).toFixed(1) : '0.0';
 
+document.getElementById('er-wound-note').textContent =
+    `ห้องทำแผลทั้งหมด (078, 047) ${json.wound.toLocaleString()} ครั้ง ไม่รวมในกราฟ เพราะส่วนใหญ่ไม่ได้ลงทะเบียน ER`;
+
 Highcharts.chart('er-pie-chart', {
 
     chart: {

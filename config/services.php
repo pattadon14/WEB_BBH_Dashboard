@@ -14,10 +14,13 @@ date_default_timezone_set('Asia/Bangkok'); // เซิร์ฟเวอร์�
 // จุดการเงินทุกจุด (kskdepartment ที่ชื่อมี "เงิน") — ชุดเดียวกับ EXIT_DEPS ใน api/opd_visit_list.php ส่วนที่เป็นการเงิน
 const SVC_CASHIER_DEPS = "'014', '053', '077', '083', '200', '225', '234'";
 
+// ห้องทำแผล: 078 คัดกรองห้องทำแผล, 047 ห้องทำแผลตึกใหม่ — ใช้ทั้งการ์ดหน้าแรกและหน้า ER
+const SVC_WOUND_DEPS = "'078', '047'";
+
 // visit ของวันนั้นที่ผ่านแผนก — ดู opd_dep_queue ด้วย เพราะ ovst.cur_dep เปลี่ยนทันทีเมื่อผู้ป่วยย้ายออกจากห้อง
-function svc_visit_through(string $deps, bool $mainDep = true): string
+function svc_visit_through(string $deps, bool $mainDep = true, string $when = 'o.vstdate = :d'): string
 {
-    return "o.vstdate = :d AND (" . ($mainDep ? "o.main_dep IN ($deps) OR " : '') . "o.cur_dep IN ($deps)
+    return "$when AND (" . ($mainDep ? "o.main_dep IN ($deps) OR " : '') . "o.cur_dep IN ($deps)
         OR EXISTS (SELECT 1 FROM opd_dep_queue q WHERE q.vn = o.vn AND q.depcode IN ($deps)))";
 }
 
@@ -103,7 +106,7 @@ function service_defs(): array
         // รวมคนที่ถูกส่งต่อมาจากจุดอื่น ซึ่ง main_dep ไม่ใช่ 078/047
         'wound' => ['label' => 'ห้องทำแผล-ฉีดยา', 'by' => 'dep', 'sql' => "
             SELECT o.hn, o.vn, NULL::varchar an, o.vsttime t, NULL::text item
-            FROM ovst o WHERE " . svc_visit_through("'078', '047'")],
+            FROM ovst o WHERE " . svc_visit_through(SVC_WOUND_DEPS)],
 
         // ศูนย์พิทักษ์สิทธิ์ 096 — ไม่นับในยอด OPD (config/opd.php) · รวมที่ถูกส่งต่อมาจากจุดอื่น
         'rights' => ['label' => 'ศูนย์พิทักษ์สิทธิ์', 'by' => 'dep', 'sql' => "

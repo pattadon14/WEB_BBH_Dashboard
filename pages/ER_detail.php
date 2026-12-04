@@ -195,9 +195,16 @@ include '../templates/sidebar.php';
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stethoscope"></i></span>ตรวจโรคทั่วไป</span>
                             <span class="er-stat-value"><b id="er-pt-general">—</b> ครั้ง</span>
                         </div>
-                        <div class="er-stat" data-drill="pt_service" title="ทำแผล ฉีดยา ใบรับรองแพทย์ และห้องทำแผลเวรเช้า">
+                        <div class="er-stat" data-drill="pt_service" title="ทำแผล ฉีดยา ใบรับรองแพทย์ ที่ลงทะเบียน ER">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-syringe"></i></span>รับบริการอื่น</span>
                             <span class="er-stat-value"><b id="er-pt-service">—</b> ครั้ง</span>
+                        </div>
+
+                        <!-- ยอดเดียวกับการ์ดหน้าแรก (config/services.php) ไม่รวมในยอด ER -->
+                        <h3 class="er-h3 er-h3-gap">ห้องทำแผล (078, 047)</h3>
+                        <div class="er-stat" data-drill="wound" title="ผู้ที่ผ่านห้องทำแผล (078, 047) รวมคนที่ไม่ได้ลงทะเบียน ER">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bandage"></i></span>ทั้งหมด <small>ไม่รวมในยอด ER</small></span>
+                            <span class="er-stat-value"><b id="er-wound">—</b> ครั้ง</span>
                         </div>
                     </section>
 
@@ -295,6 +302,7 @@ include '../templates/sidebar.php';
                     <figure class="er-chart er-chart-third">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-bar"></i></span>ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="type" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
                         <div id="er-pie-chart" style="height: 360px;"></div>
+                        <p class="er-note" id="er-wound-note"></p>
                     </figure>
                     <figure class="er-chart er-chart-third">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>แยกตามเวร (เวลาเข้า ER) <button type="button" class="er-info-btn" data-info="shift" aria-label="ที่มาและนิยามของข้อมูล: แยกตามเวร" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>

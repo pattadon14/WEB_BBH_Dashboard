@@ -5,6 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../config/database.php';
 require_once '../config/period.php';
 require_once '../config/er.php';
+require_once '../config/services.php';
 
 try {
 
@@ -20,7 +21,7 @@ try {
     */
 
     $cacheDir  = __DIR__ . '/../storage/cache/';
-    $cacheFile = $cacheDir . 'er_chart_v7_' . $p['key'] . '.json';
+    $cacheFile = $cacheDir . 'er_chart_v8_' . $p['key'] . '.json';
     $cacheTTL  = 5 * 60; // 5 นาที
 
     if (
@@ -111,7 +112,7 @@ try {
         2 => 'อุบัติเหตุ',
         3 => 'ตรวจโรคทั่วไป',
         4 => 'บริการอื่น (ทำแผล/ฉีดยา/ใบรับรองแพทย์)',
-        5 => 'ห้องทำแผล เวรเช้า',
+        5 => 'ทำแผล (ลงทะเบียน ER)',
     ];
 
     // สีตามประเภท (โทนอุ่นของหน้า ER แต่ hue ต่างกันพอแยกได้) — บริการที่ไม่ใช่การรักษา = เทา
@@ -129,6 +130,11 @@ try {
         ];
     }
 
+    // ห้องทำแผลทั้งหมดของช่วงนี้ (นิยามเดียวกับการ์ดหน้าแรก) — แสดงใต้กราฟ ไม่รวมในกราฟเพราะส่วนใหญ่ไม่ได้ลงทะเบียน ER
+    $stmtWound = $conn->prepare('SELECT COUNT(*) FROM ovst o WHERE '
+        . svc_visit_through(SVC_WOUND_DEPS, true, 'o.vstdate BETWEEN :startDate AND :endDate'));
+    $stmtWound->execute([':startDate' => $startDate, ':endDate' => $endDate]);
+
     /*
     ==========================
     Output
@@ -139,6 +145,7 @@ try {
         'unit'  => $p['unit'],
         'trend' => $trend,
         'pie'   => $pie,
+        'wound' => (int)$stmtWound->fetchColumn(),
     ];
 
     $json = json_encode($result, JSON_UNESCAPED_UNICODE);
