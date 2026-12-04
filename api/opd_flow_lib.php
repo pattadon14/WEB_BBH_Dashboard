@@ -32,14 +32,14 @@ const FLOW_AREAS = [
     ['SCRW', 'ซักประวัติ Walk-in', 30],
     ['SCRA', 'ซักประวัติ ผู้ป่วยนัด', 30],
     ['PED', 'คลินิกเด็ก (ซักประวัติ/หลังตรวจ)', 40],
-    ['DRWW', 'โถงรอตรวจ Walk-in', 40],
+    ['DRWW', 'รอส่งตรวจ/รอรับใบนัด (ทั่วไป)', 40],
     ['W1', 'หน้าห้องตรวจ 1', 40],
     ['W2', 'หน้าห้องตรวจ 2', 40],
     ['W3', 'หน้าห้องตรวจ 3', 40],
     ['W4', 'หน้าห้องตรวจ 4', 40],
     ['W5', 'หน้าห้องตรวจ 5', 40],
     ['W6', 'หน้าห้องตรวจ 6 (เด็ก)', 40],
-    ['DRWA', 'โถงรอตรวจ ผู้ป่วยนัด', 40],
+    ['DRWA', 'รอส่งตรวจ/รอรับใบนัด (นัด)', 40],
     ['W7', 'หน้าห้องตรวจ 7', 40],
     ['W8', 'หน้าห้องตรวจ 8', 40],
     ['W9', 'หน้าห้องตรวจ 9', 40],
@@ -80,9 +80,12 @@ const FLOW_LINGER_RX = 60;
 const FLOW_LINGER_HIDDEN = 15;
 const FLOW_LINGER_PAST = 120;   // วันก่อนที่ไม่เคยส่งกลับบ้าน (ลืมกด) — ประมาณเวลาออก
 const FLOW_OPEN_AHEAD = 5;
+const FLOW_DOCTOR_HOLD = 30;    // แพทย์ยังอยู่ห้องเดิมหลังตรวจรายล่าสุดเสร็จกี่นาที
 
 // จุด Exit / หลังพบแพทย์: พบแพทย์แล้ว รอทำนัดครั้งต่อไป/ส่งทำหัตถการต่อ — HOSxP บันทึกเป็น OPD-SCREEN แต่ไม่ใช่การซักประวัติ
 const FLOW_EXIT_RX = '/\bexit\b|หลังพบแพทย์/iu';
+// รอรับใบนัดที่ station ไหน อยู่ฝั่งนั้นเสมอ (OPD แจ้ง 4 ธ.ค. 2569): 076 Exit ทั่วไป · 131 Exit นัด
+const FLOW_EXIT_AREA = ['076' => 'DRWW', '131' => 'DRWA'];
 const FLOW_CASH_RX = '/เก็บเงิน|การเงิน|ชำระเงิน/u';
 const FLOW_PHARM_RX = '/จ่ายยา|ห้องยา/u';
 // แผนกที่ไม่ใช่ OPD — ไม่นับ visit ที่ลงทะเบียนแผนกนี้ในผัง: 133 PP (หลังคลอด)
@@ -268,7 +271,8 @@ function flow_place(array $deps, ?string $dep, bool $appt, ?string $dr): array
             return ['REG', 'REG'];
         case 'DRW':
         case 'EXIT':
-            return ["DRW$side", "DRW$side"];
+            $a = FLOW_EXIT_AREA[(string) $dep] ?? "DRW$side";
+            return [$a, $a];
         case 'SCRW':
         case 'PED':
         case 'ER':
@@ -435,6 +439,35 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
         $end = $lastT + FLOW_LINGER_PAST;
     }
     return [$segs, $cap === null ? $end : min($end, max($cap, $lastT + FLOW_WALK_OUT)), $closing];
+}
+
+/**
+ * แพทย์ประจำห้องตรวจตามเวลา → [ห้อง => [[นาทีเริ่ม, นาทีสิ้นสุด, ชื่อแพทย์], ...]]
+ * $rows: [depcode, เครื่องคอมพิวเตอร์, ชื่อแพทย์, นาทีเริ่มตรวจ, นาทีตรวจเสร็จ] เรียงตามเวลาเริ่ม
+ * HOSxP บันทึกแพทย์เมื่อตรวจเสร็จแต่ละราย — ถือว่ายังอยู่ห้องเดิมต่ออีก FLOW_DOCTOR_HOLD นาที หรือจนมีแพทย์คนอื่นใช้เครื่องเดียวกัน
+ */
+function flow_room_doctors(array $rows, array $deps): array
+{
+    $out = [];
+    $last = [];    // เครื่องในห้อง → ช่วงล่าสุด
+    foreach ($rows as [$dep, $pc, $name, $from, $to]) {
+        $room = flow_group($deps, $dep);
+        if ($room !== 'R11' && !in_array($room, FLOW_ROOMS, true)) {
+            continue;
+        }
+        $i = $last["$room|$pc"] ?? null;
+        $until = $to + FLOW_DOCTOR_HOLD;
+        if ($i !== null && $out[$room][$i][1] >= $from) {
+            if ($out[$room][$i][2] === $name) {
+                $out[$room][$i][1] = max($out[$room][$i][1], $until);
+                continue;
+            }
+            $out[$room][$i][1] = $from;
+        }
+        $out[$room][] = [$from, $until, $name];
+        $last["$room|$pc"] = count($out[$room]) - 1;
+    }
+    return $out;
 }
 
 /** สีเสื้อ: ER ใช้ระดับคัดแยก · OPD ใช้ pt_priority (4 ฉุกเฉิน, 2/3 พระ-ผู้พิการ/ผู้สูงอายุ) */

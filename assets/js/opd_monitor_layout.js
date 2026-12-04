@@ -33,7 +33,7 @@ window.OPD_LAYOUT = (function () {
     // shortcut: ไม่มีแปลนภายในฝั่งทั่วไป — วางตามที่หน่วยงานบอกด้วยข้อความ/ภาพ แก้เมื่อได้แปลน
     RX:   { b: 'OPD', r: [87, 128, 12.5, 11], kind: 'rx', counter: true, cap: 21 },
     CASH: { b: 'OPD', r: [99.5, 128, 12.5, 11], kind: 'rx', counter: true, cap: 21 },    // ห้องยา + การเงิน OPD รวม 42
-    DRWW: { b: 'OPD', r: [87, 141, 12.4, 8], kind: 'walk', stand: true, open: true },
+    DRWW: { b: 'OPD', r: [87, 141, 12.4, 8], kind: 'walk', stand: true, open: true, short: 'รอส่งตรวจ/รอรับใบนัด' },
     // หน้าห้อง 1–5 ห้องละ 3 ที่นั่ง ตรงกับประตูห้อง (ห้อง 1–2 เตี้ยกว่าเพราะติดโต๊ะซักประวัติ)
     W5:   { b: 'OPD', r: [99.4, 144, 4, 5.8],   kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 5' },
     W4:   { b: 'OPD', r: [99.4, 149.8, 4, 5.8], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 4' },
@@ -57,7 +57,7 @@ window.OPD_LAYOUT = (function () {
     R7:   { b: 'OPD', r: [66, 158.2, 4.5, 5.8], kind: 'roomA', room: true, wait: 'W7', short: 'ห้อง 7', gate: [[68.25, 158.2]] },
     R6:   { b: 'OPD', r: [70.5, 158.2, 4.5, 5.8], kind: 'room', room: true, wait: 'W6', short: 'ห้อง 6 เด็ก', gate: [[71.3, 164, 0.8]] },
     SCRA: { b: 'OPD', r: [60.5, 137, 10.2, 14], kind: 'appt', cap: 36, open: true, face: 'x-' },   // นั่งหันหน้าเข้าโต๊ะซักประวัติ 1–3
-    DRWA: { b: 'OPD', r: [70.7, 146, 4.3, 10], kind: 'appt', stand: true, open: true },
+    DRWA: { b: 'OPD', r: [70.7, 146, 4.3, 10], kind: 'appt', stand: true, open: true, short: 'รอส่งตรวจ/รอรับใบนัด' },
     // หน้าห้อง 7–9 ห้องละ 3 ที่นั่ง · หน้าห้อง 10 มี 5 ตัว
     W9:   { b: 'OPD', r: [57, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'หน้าห้อง 9' },
     W8:   { b: 'OPD', r: [61.5, 151.2, 4.5, 4.8], kind: 'appt', cap: 3, open: true, front: 'y+', short: 'หน้าห้อง 8' },

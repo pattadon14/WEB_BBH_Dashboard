@@ -474,7 +474,7 @@
         p = { id: v.i, area: -1, spot: -1, x: 0, y: 0, vis: false, a: 0, enter: 0, sit: false, v: 0, ph: Math.random() * 6.28 };
         people.set(v.i, p);
       }
-      p.seen = true; p.u = v.u; p.g = v.g; p.dr = v.dr; p.ap = v.a; p.cl = v.c;
+      p.seen = true; p.u = v.u; p.g = v.g; p.ap = v.a; p.cl = v.c;
       if (T >= v.s[0][0]) { arrived++; qual += v.q; }
       if (T >= v.e) left++;
       var seg = whereAt(v, T);
@@ -558,14 +558,14 @@
 
     // สถิติรายจุด — เวลารอใช้ "ค่ากลาง" (มัธยฐาน) ไม่ให้คนที่ค้างนานผิดปกติดึงตัวเลข
     areas.forEach(function (a) { a.n = 0; a.waits = []; a.max = 0; a.closing = 0; a.parked = 0; });
-    var worst = null, inSum = 0, capSum = 0, allWaits = [], drNow = {};
+    var worst = null, inSum = 0, capSum = 0, allWaits = [], drNow = {};   // HOSxP ลงชื่อแพทย์หลังตรวจเสร็จ → นับจากแพทย์ประจำห้อง · ไม่ได้เข้าสู่ระบบ = นับห้องที่มีผู้ป่วย
     people.forEach(function (p) {
       if (p.area < 0) return;
       var a = areas[p.area], w = T - p.enter;
       p.wait = w;
       p.lv = a.nowait || parked(p) ? 'ok' : level(w, a.target);
       a.n++;
-      if (a.L.room && p.dr !== null && p.dr !== undefined) drNow[p.dr] = 1;
+      if (a.L.room && !names) drNow[a.id] = 1;
       if (closing(p)) a.closing++;
       if (parked(p)) { a.parked++; return; }
       if (!isWait(a)) return;
@@ -583,6 +583,7 @@
       a.dl = densLevel(a.dens);
       if (isWait(a) && !a.L.queue) { inSum += a.n - a.parked; capSum += a.cap; }
     });
+    areas.forEach(function (a) { doctorsIn(a.id).forEach(function (n) { drNow[n] = 1; }); });
     state.stats = {
       arrived: arrived, inside: inside, left: left, worst: worst, qual: qual,
       dens: capSum ? inSum / capSum : 0, wait: median(allWaits), drNow: Object.keys(drNow).length
@@ -1294,7 +1295,8 @@
   function labelName(a) { return a.L.short && cam.k < 24 ? a.L.short : a.name; }
   function measureLabel(a, fs) {
     var served = roomsServed(a);
-    var name = labelName(a) + (served && W >= 900 ? ' · ตรวจแล้ว ' + served : '');   // จอแคบ: ตัดส่วนท้ายให้ป้ายสั้น
+    var dr = doctorsIn(a.id).map(function (n) { return n.replace(/\s+\S+$/, ''); }).join(', ');   // ป้ายบนผัง: ไม่ใส่นามสกุล
+    var name = labelName(a) + (dr && ' · ' + dr) + (served && W >= 900 ? ' · ตรวจแล้ว ' + served : '');   // จอแคบ: ตัดส่วนท้ายให้ป้ายสั้น
     var n = a.n;      // คนที่กำลังพบแพทย์นับที่ห้องตรวจ
     var cnt = (a.L.front ? 'รอ ' : '') + n + ' คน';
     ctx.font = '500 ' + fs + 'px Kanit, sans-serif';   // น้ำหนักเดียวกับตอนวาด (renderLabel) ให้ความกว้างพอดี
@@ -1322,6 +1324,12 @@
   // ห้องตรวจที่ใช้จุดรอ w (หน้าห้องตรวจ walk-in / ผู้ป่วยนัด / คลินิกเด็ก)
   function roomsServed(w) { var s = 0; areas.forEach(function (a) { if (a.L.wait === w.id) s += a.served; }); return s; }
   function roomsIn(w) { var s = 0; areas.forEach(function (a) { if (a.L.wait === w.id) s += a.n; }); return s; }
+
+  // แพทย์ที่อยู่ในห้องตรวจ ณ เวลาที่เลือก (ชื่อเต็ม) — มีเฉพาะผู้ที่เข้าสู่ระบบ
+  function doctorsIn(room) {
+    return (roomDrs[room] || []).filter(function (r) { return state.T >= r[0] && state.T < r[1]; })
+      .map(function (r) { return r[2]; }).filter(function (n, i, all) { return all.indexOf(n) === i; });
+  }
 
   // ------------------------------------------------------------------ ชี้ดูเวลารอรายคน (ไม่มีข้อมูลระบุตัวตน)
   function figureCenter(p) {
@@ -1360,7 +1368,7 @@
     var found = state.find && state.find.indexOf(p.id) >= 0 ? '<div class="found">ผู้ป่วยที่ค้นหา</div>' : '';
     tip.innerHTML = found + whoHtml(p.id) + '<b>' + a.name + '</b>' +
       (a.nowait ? '<div>อยู่ห้องฉุกเฉิน · ไม่คิดเวลารอคิว</div>'
-        : a.L.room ? '<div>กำลังพบแพทย์ ' + mins(w) + '</div>'
+        : a.L.room ? '<div>กำลังพบแพทย์ ' + mins(w) + '</div>' + doctorsIn(a.id).map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('')
         : '<div class="w ' + lv + '">' + (MOOD[lv] ? MOOD[lv] + ' ' : '') + 'รอที่จุดนี้ ' + mins(w) + '</div>' +
           '<div>เป้าหมาย ≤ ' + a.target + ' นาที</div>') +
       (closing(p) ? '<div class="closing"><i class="fa-solid fa-id-card" aria-hidden="true"></i> รอปิดสิทธิ์</div>' : '') +
@@ -1376,14 +1384,14 @@
   }
 
   // ------------------------------------------------------------------ ชื่อผู้ป่วย (ต้อง login) และติดตามรายคน
-  var names = null, namesAt = 0, visitById = {};
+  var names = null, roomDrs = {}, namesAt = 0, visitById = {};
   function loadNames() {
     namesAt = Date.now();
     if (!CFG.loggedIn || !CFG.people) return;
     var d = state.date;
     fetch(CFG.people + '?d=' + encodeURIComponent(d), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.people && d === state.date) names = j.people; })
+      .then(function (j) { if (j && j.people && d === state.date) { names = j.people; roomDrs = j.doctors || {}; } })
       .catch(function () {});
   }
   function whoHtml(id) {
@@ -1711,7 +1719,7 @@
       var el = document.createElement('button');
       el.type = 'button';
       el.className = 'arow';
-      el.innerHTML = '<span class="n"></span><span class="c"></span><span class="v"></span><span class="trk"><i></i></span>';
+      el.innerHTML = '<span class="n"></span><span class="c"></span><span class="v"></span><span class="v dr"></span><span class="trk"><i></i></span>';
       el.querySelector('.n').textContent = a.name;
       el.querySelector('.n').title = a.name;
       el.onclick = function () { focusXY(a.cx, a.cy); };
@@ -1741,6 +1749,8 @@
       }
       el.querySelector('.c').textContent = c;
       el.querySelector('.v').textContent = v;
+      var room = a.L.front && areas.find(function (x) { return x.L.wait === a.id; });
+      el.querySelector('.dr').textContent = room ? doctorsIn(room.id).join(', ') : '';
       el.querySelector('.c').style.color = a.n && !a.nowait && a.lv !== 'ok' ? COL_TEXT[a.lv] : '';
       var bar = el.querySelector('i');
       bar.style.width = Math.min(100, a.dens * 100) + '%';
@@ -1875,15 +1885,15 @@
     staff: function () {
       var s = state.stats || {};
       var rows = areas.filter(function (a) { return a.L.room; }).map(function (a) {
-        return [a.name, a.n ? '<b class="ok">มีผู้ป่วย</b>' : '<span class="muted">ว่าง</span>', a.served + ' ราย'];
+        return [a.name, doctorsIn(a.id).map(esc).join('<br>') || '–', a.n ? '<b class="ok">มีผู้ป่วย</b>' : '<span class="muted">ว่าง</span>', a.served + ' ราย'];
       });
       var withDr = shownVisits().filter(function (v) { return v.dr !== null && v.s[0][0] <= state.T; }).length;
       openModal('แพทย์', asOf() +
         '<div class="stat3"><div><small>แพทย์ที่ตรวจอยู่ขณะนี้</small><b>' + (s.drNow || 0) + '</b></div>' +
         '<div><small>แพทย์ที่ตรวจทั้งวัน</small><b>' + data.doctors + '</b></div>' +
         '<div><small>ผู้ป่วยต่อแพทย์ (เฉลี่ย)</small><b>' + (data.doctors ? (withDr / data.doctors).toFixed(1) : '–') + '</b></div></div>' +
-        table(['ห้องตรวจ', 'ขณะนี้', 'ตรวจแล้ว'], rows) +
-        '<p class="muted">นับแพทย์จาก ovst.doctor ของ visit ที่มีเวลาแพทย์ตรวจ (OPD-DOCTOR) · ห้องตรวจจากชื่อแผนก "ห้องตรวจ N" ในคิว ไม่มีเลขห้อง = จัดห้องตามรหัสแพทย์ · ข้อมูลพยาบาลยังไม่มีใน HOSxP ส่วนที่ใช้</p>');
+        table(['ห้องตรวจ', 'แพทย์', 'ขณะนี้', 'ตรวจแล้ว'], rows) +
+        '<p class="muted">ชื่อแพทย์ในห้อง = ผู้บันทึกตรวจล่าสุดในห้องนั้น (ovst_service_time) ขึ้นหลังตรวจรายแรกเสร็จ และหายไปเมื่อไม่มีรายใหม่เกิน 30 นาที · แสดงเฉพาะผู้ที่เข้าสู่ระบบ · นับแพทย์จาก ovst.doctor ของ visit ที่มีเวลาแพทย์ตรวจ (OPD-DOCTOR) · ห้องตรวจจากชื่อแผนก "ห้องตรวจ N" ในคิว ไม่มีเลขห้อง = จัดห้องตามรหัสแพทย์ · ข้อมูลพยาบาลยังไม่มีใน HOSxP ส่วนที่ใช้</p>');
     },
     bydep: function () {
       var g = {};
@@ -1966,9 +1976,9 @@
     'ไม่รวมผู้ป่วยที่ Admit (มีเลข AN), visit ที่ไม่ได้รับบริการใน รพ. (ovst.pt_subtype ≠ 0) และแผนก Telemed / PCU / ส่งยาทางไปรษณีย์',
     'ไม่แสดงการส่งคิวไป 107 แพทย์แผนจีน, 124 กิจกรรมบำบัด, 005 ห้องผ่าตัด, 004 ห้องคลอด, 216 เวชปฏิบัติทั่วไป, Ward / ผู้ป่วยพิเศษ, ลงทะเบียน Admit และ 069 ไตเทียม (ผู้ป่วยอยู่ที่จุดเดิม)'];
   var FRONT = ['รอตรวจห้องนี้ = ส่งคิวไปห้องตรวจนี้แล้ว แต่ห้องตรวจยังไม่รับคิว', 'ห้องตรวจรับคิว (เวลารับคิวใน ' + Q + ') = เข้าห้องพบแพทย์ ไม่นับเป็นรอแล้ว',
-    'ผู้ที่ถูกส่งไป "หน้าห้องตรวจ" โดยยังไม่ระบุห้อง นับที่โถงรอตรวจ', 'ห้อง 12 และ 14 ยังไม่มีตำแหน่งบนผัง จึงรวมกับห้อง 10'];
-  var ROOM = ['อยู่ที่โถงเมื่อถูกส่งคิวไป "หน้าห้องตรวจ" (ยังไม่ระบุห้อง) หรือจุด Exit / หลังพบแพทย์ · ระบุห้องแล้วย้ายไปรอหน้าห้องนั้น',
-    'ห้องตรวจรับคิว (เวลารับคิวใน ' + Q + ') = เข้าห้องพบแพทย์ · ห้องตรวจกดเสร็จ = กลับมาที่โถง',
+    'ผู้ที่ถูกส่งไป "หน้าห้องตรวจ" โดยยังไม่ระบุห้อง นับที่ รอส่งตรวจ/รอรับใบนัด', 'ชื่อแพทย์ = ผู้บันทึกตรวจล่าสุดในห้องนั้น ขึ้นหลังตรวจรายแรกเสร็จ และหายไปเมื่อไม่มีรายใหม่เกิน 30 นาที (ต้องเข้าสู่ระบบ)', 'ห้อง 12 และ 14 ยังไม่มีตำแหน่งบนผัง จึงรวมกับห้อง 10'];
+  var ROOM = ['รอส่งตรวจ = ถูกส่งคิวไป "หน้าห้องตรวจ" แต่ยังไม่ระบุห้อง · ระบุห้องแล้วย้ายไปรอหน้าห้องนั้น', 'รอรับใบนัด = อยู่ที่ station 076 Exit ทั่วไป (ฝั่งทั่วไป) หรือ 131 Exit นัด (ฝั่งนัด)',
+    'ห้องตรวจรับคิว (เวลารับคิวใน ' + Q + ') = เข้าห้องพบแพทย์ · ห้องตรวจกดเสร็จ = กลับมาที่จุดนี้',
     'ชื่อห้องไม่มีเลข (เช่น ห้องตรวจตา) = จัดห้องตามรหัสแพทย์ ให้แพทย์คนเดียวกันอยู่ห้องเดิมทั้งวัน (ประมาณ)',
     'ห้องตรวจพิเศษ 1–4 นับที่คลินิกพิเศษ'];
   var AREA_INFO = {
@@ -2024,7 +2034,7 @@
     openModal('วิธีคำนวณ', '<ul class="how">' +
       '<li><b>ผู้ป่วยในผัง</b> = visit (ovst) ของวันที่เลือก ไม่รวม Admit, Telemed, PCU และส่งยาทางไปรษณีย์ ซึ่งนับแยกไว้ และไม่รวม 133 หลังคลอด</li>' +
       '<li><b>ตำแหน่ง</b> ตามคิวส่งแผนกใน HOSxP (opd_dep_queue): ส่งไปแผนก = ไปรอที่จุดนั้น · ห้องตรวจรับคิว = อยู่ในห้อง · ส่ง "กลับบ้าน" = ออกจาก รพ. (ยังไม่ส่ง = ยังอยู่ ไม่จำกัดเวลา) · เวลาก่อนลงทะเบียนหรือเกิน 10 ชม. ไม่นับ</li>' +
-      '<li><b>จุด Exit / หลังพบแพทย์</b> = พบแพทย์แล้ว รอทำนัดหรือส่งทำหัตถการต่อ แสดงที่โถงรอตรวจ · <b>หน้าห้องตรวจ 1–11</b> = ส่งคิวไปห้องนั้นแล้ว รอเรียกเข้าตรวจ · <b>OPD นอกเวลา</b> แสดงที่ซักประวัติ Walk-in · <b>คัดกรองห้องทำแผล / ห้องทำแผล</b> อยู่อาคารอุบัติเหตุ</li>' +
+      '<li><b>จุด Exit / หลังพบแพทย์</b> = พบแพทย์แล้ว รอทำนัดหรือส่งทำหัตถการต่อ แสดงที่ รอส่งตรวจ/รอรับใบนัด · <b>หน้าห้องตรวจ 1–11</b> = ส่งคิวไปห้องนั้นแล้ว รอเรียกเข้าตรวจ · <b>OPD นอกเวลา</b> แสดงที่ซักประวัติ Walk-in · <b>คัดกรองห้องทำแผล / ห้องทำแผล</b> อยู่อาคารอุบัติเหตุ</li>' +
       '<li><b>ค่าประมาณ</b>: แล็บใช้เวลาสั่ง–รับสิ่งส่งตรวจ (lab_head) · X-Ray/Ultrasound มีแค่เวลาส่ง ถือว่าอยู่ 10/20 นาทีแล้วกลับจุดเดิม · การเงิน/ห้องยามักส่งกลับบ้านช้า จึงอยู่ได้นานสุด 30/60 นาทีถ้าไม่มีขั้นถัดไป (ยกเว้นผู้ที่รอปิดสิทธิ์) · แผนกที่ไม่อยู่บนผัง 15 นาที</li>' +
       '<li><b>รอเฉลี่ย</b> = ค่ากลาง (มัธยฐาน) ของเวลาที่ผู้ป่วยที่อยู่ในจุดรอทุกจุดนั่งรอมาแล้ว ณ เวลานั้น (ไม่รวมห้องตรวจและห้องฉุกเฉิน)</li>' +
       '<li><b>ความหนาแน่น</b> = คนในจุดรอทั้งหมด ÷ ที่นั่งรวม · &lt;45% ว่าง · 45–79% ปานกลาง · ≥80% แน่น</li>' +
