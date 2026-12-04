@@ -121,6 +121,15 @@ $cash = [...$q, [500.0, null, null, '014']];
 check('unclosed stays at cashier', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
 check('unclosed sent home', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$cash, [510.0, null, null, '999']], $deps, 800.0), 1), [512.0, null]);
 check('unclosed at pharmacy', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$q, [500.0, null, null, '203']], $deps, 800.0), 1), [560.0, null]);
+check('x-ray then cashier still closing', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true, 'xr' => 499.0]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
+check('x-ray then cashier leaves', flow_segments(visit(['reg' => 420.0, 'xr' => 499.0]), $cash, $deps, 800.0)[1], 539.0);
+// ลงทะเบียนย้อนหลัง: ส่งกลับบ้านก่อนเวลาลงทะเบียน
+check('sent home before registration', flow_segments(visit(['reg' => 600.0]), [[55.0, null, null, '999']], $deps, 800.0)[1], 605.0);
+// ค้างในระบบ: หลัง 16:30 และไม่มีความเคลื่อนไหว 3 ชม.
+check('stuck from 16:30', flow_stuck([[420.0, 'W4']], [[625.0, null, null, '058']], 1000.0), 990.0);
+check('not stuck before 16:30', flow_stuck([[420.0, 'W4']], [], 980.0), null);
+check('recent accept is not stuck', flow_stuck([[700.0, 'DENT']], [[700.0, 900.0, null, '001']], 1000.0), null);
+check('er never stuck', flow_stuck([[420.0, 'ER']], [], 1000.0), null);
 [$s, $e] = flow_segments(visit(['reg' => 420.0, 'md' => '005']), [[420.0, null, null, '005']], $deps, 800.0);
 check('hidden department leaves', $e, 435.0);
 [$s, $e] = flow_segments(visit(['reg' => 420.0, 'md' => '005', 'lo' => 430.0, 'lr' => 440.0]), [[420.0, null, null, '005']], $deps, 800.0);

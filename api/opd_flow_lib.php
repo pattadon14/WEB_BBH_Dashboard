@@ -81,6 +81,9 @@ const FLOW_LINGER_RX = 60;
 const FLOW_LINGER_HIDDEN = 15;
 const FLOW_LINGER_PAST = 120;   // วันก่อนที่ไม่เคยส่งกลับบ้าน (ลืมกด) — ประมาณเวลาออก
 const FLOW_OPEN_AHEAD = 5;
+// ค้างในระบบ: หลัง 16:30 HOSxP ไม่มีความเคลื่อนไหวเกิน 3 ชม. — มักกลับไปแล้วแต่ไม่มีใครกดรับคิว/ส่งกลับบ้าน
+const FLOW_STUCK_FROM = 990;
+const FLOW_STUCK_IDLE = 180;
 const FLOW_DOCTOR_HOLD = 30;    // แพทย์ยังอยู่ห้องเดิมหลังตรวจรายล่าสุดเสร็จกี่นาที
 
 // จุด Exit / หลังพบแพทย์: พบแพทย์แล้ว รอทำนัดครั้งต่อไป/ส่งทำหัตถการต่อ — HOSxP บันทึกเป็น OPD-SCREEN แต่ไม่ใช่การซักประวัติ
@@ -305,6 +308,19 @@ function flow_linger(array $deps, ?string $dep): ?int
     return preg_match(FLOW_PHARM_RX, $name) ? FLOW_LINGER_RX : null;
 }
 
+/** นาทีที่เริ่มถือว่า "ค้างในระบบ" หรือ null · $segs, $q แบบเดียวกับ flow_segments() · ห้องฉุกเฉินไม่นับ (สังเกตอาการได้หลายชั่วโมง) */
+function flow_stuck(array $segs, array $q, float $now): ?float
+{
+    [$last, $area] = end($segs);
+    foreach ($q as $r) {
+        foreach ([$r[0], $r[1], $r[2]] as $t) {
+            $last = ($t !== null && $t <= $now) ? max($last, $t) : $last;
+        }
+    }
+    $from = max(FLOW_STUCK_FROM, $last + FLOW_STUCK_IDLE);
+    return $area !== 'ER' && $from <= $now ? $from : null;
+}
+
 /**
  * visit ของวันนี้ที่ยังไม่ปิดสิทธิ์ → [vn => true]
  * visit_pttype.auth_code: PP… = ขอ Authen (เปิดสิทธิ์) แล้ว · EP… = ปิดสิทธิ์แล้ว · ข้าราชการ (OFC) ปิดแล้วยังเป็น PP → ดู nhso_confirm_privilege
@@ -366,7 +382,8 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
             $tq = null;
         }
         // ส่งกลับบ้านหลังลงทะเบียนเกิน 10 ชม. ก็นับ ถ้ายังเป็นวันเดียวกัน (มาเช้า ตรวจบ่าย/เย็น)
-        if ($ok($tq) || ($wait === 'OUT' && $tq !== null && $tq > $reg && $tq < 1440)) {
+        // คิวสุดท้ายเป็นส่งกลับบ้านก่อนเวลาลงทะเบียน = ลงทะเบียนย้อนหลัง (ห้องคลอด) ผู้ป่วยกลับไปแล้ว
+        if ($ok($tq) || ($wait === 'OUT' && $tq !== null && $tq < 1440 && ($tq > $reg || $i === array_key_last($q)))) {
             $t = max($tq, $reg + FLOW_EST_SEND);    // แสดงที่เวชระเบียนสักครู่ก่อนไปจุดแรก
             if ($wait !== 'OUT') {
                 foreach ($busy as $j => [$a, $b]) {
@@ -396,6 +413,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
 
     $segs = [];
     $home = null;    // จุดล่าสุดที่ไม่ใช่แล็บ/X-Ray/Ultrasound
+    $homeLinger = null;
     $out = null;
     $cap = null;     // นาทีที่ถือว่าออกแล้วถ้าไม่มีขั้นถัดไป
     $cash = null;    // นาทีที่ถึงการเงิน ถ้าการเงินเป็นคิวสุดท้าย
@@ -404,6 +422,9 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
         if ($a === 'OUT') {
             $out = $t;
             break;                            // หลังส่งกลับบ้านไม่นับ (กดย้อนหลัง)
+        }
+        if ($a === 'BACK') {
+            $e[3] = $homeLinger;              // กลับมาการเงิน/ห้องยา ใช้เกณฑ์ของจุดนั้นต่อ
         }
         $cap = isset($e[3]) ? $t + $e[3] : null;
         $cash = ($e[3] ?? null) === FLOW_LINGER_CASH ? ($cash ?? $t) : null;
@@ -417,6 +438,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
             }
         } elseif (!in_array($a, ['LAB', 'XRAY', 'US'], true)) {
             $home = $a;
+            $homeLinger = $e[3] ?? null;
         }
         if ($segs && end($segs)[0] == $t) {
             array_pop($segs);                 // เหตุการณ์เวลาเดียวกัน — ตัวหลังชนะ

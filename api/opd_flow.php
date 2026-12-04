@@ -20,7 +20,7 @@ $d = flow_date();
 $today = date('Y-m-d');
 $isToday = $d === $today;
 
-$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v16_' . $d . '.json';
+$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v17_' . $d . '.json';
 $ttl = $isToday ? 45 : 3600;
 if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -110,6 +110,7 @@ try {
         }
         $r['uc'] = isset($unclosed[$r['vn']]);
         [$segs, $end, $closing] = flow_segments($r, $queue[$r['vn']] ?? [], $deps, $now);
+        $stuck = $now !== null && $closing === null && $end > $now ? flow_stuck($segs, $queue[$r['vn']] ?? [], $now) : null;
         $md = (string) $r['md'];
         $depUsed[$md] = true;
         $sex = (string) $r['sex'];
@@ -123,7 +124,8 @@ try {
             // บันทึกเวลาครบคู่ = มีทั้งเวลาซักประวัติและแพทย์ตรวจใน ovst_service_time
             'q' => ($r['has_scr'] && $r['has_dr']) ? 1 : 0,
             'a' => $r['ap'] ? 1 : 0,     // ผู้ป่วยนัด
-        ] + ($closing === null ? [] : ['c' => $closing]);     // รอปิดสิทธิ์ที่การเงินตั้งแต่นาทีที่
+        ] + ($closing === null ? [] : ['c' => $closing])      // รอปิดสิทธิ์ที่การเงินตั้งแต่นาทีที่
+          + ($stuck === null ? [] : ['k' => $stuck]);         // ค้างในระบบตั้งแต่นาทีที่
     }
     usort($visits, fn($a, $b) => strcmp($a['i'], $b['i']));     // เรียงตามรหัสสุ่ม โยงกลับลำดับ vn ไม่ได้
     sort($remote);
