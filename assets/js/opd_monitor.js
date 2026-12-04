@@ -1259,6 +1259,11 @@
     }
   }
 
+  var labels = [], hoverArea = null, tapArea = null;   // ป้ายที่วาดอยู่ (กดเปิดรายชื่อได้)
+  function labelAt(cx, cy) {
+    var b = labels.find(function (b) { return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h; });
+    return b ? b.a : null;
+  }
   function drawLabels(fs) {
     var boxes = [];
     areas.forEach(function (a) {
@@ -1286,6 +1291,7 @@
       }
       if (b.y >= labelTop) placed.push(b);   // จอแคบ: ป้ายที่ดันขึ้นจนทับการ์ดตัวเลข → ซ่อนไว้ ซูมเข้าเพื่อดู
     });
+    labels = placed;
     placed.forEach(function (b) {
       ctx.strokeStyle = 'rgba(15,42,92,.16)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(b.ax, b.y + b.h); ctx.lineTo(b.ax, b.ay); ctx.stroke();
@@ -1311,6 +1317,7 @@
     var x0 = b.x, y0 = b.y, h = b.h, w = b.w;
     ctx.fillStyle = 'rgba(15,42,92,.12)'; roundRect(x0 + 1, y0 + 2, w, h, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.94)'; roundRect(x0, y0, w, h, 7); ctx.fill();
+    if (b.a === hoverArea) { ctx.strokeStyle = '#198754'; ctx.lineWidth = 1.5; ctx.stroke(); }
     ctx.textBaseline = 'middle';
     ctx.font = '500 ' + fs + 'px Kanit, sans-serif';
     ctx.fillStyle = '#1f2937'; ctx.fillText(b.name, x0 + b.pad, y0 + h / 2 + 1);
@@ -1516,13 +1523,19 @@
   var ptrs = new Map(), pinch = null, downAt = null;
   canvas.addEventListener('pointerdown', function (e) {
     downAt = [e.clientX, e.clientY];
+    tapArea = null;
+    canvas.style.cursor = '';
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     canvas.classList.add('drag');
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!ptrs.has(e.pointerId)) {
-      if (e.pointerType === 'mouse') showTip(pick(e.clientX, e.clientY), e.clientX, e.clientY);
+      if (e.pointerType === 'mouse') {
+        hoverArea = labelAt(e.clientX, e.clientY);   // ป้ายวาดทับหุ่น จึงได้ก่อน
+        canvas.style.cursor = hoverArea ? 'pointer' : '';
+        showTip(hoverArea ? null : pick(e.clientX, e.clientY), e.clientX, e.clientY);
+      }
       return;
     }
     var prev = ptrs.get(e.pointerId);
@@ -1541,7 +1554,8 @@
   function up(e) {
     if (downAt && e.type === 'pointerup' && ptrs.size === 1 &&
         Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6) {
-      var hit = pick(e.clientX, e.clientY);
+      tapArea = labelAt(e.clientX, e.clientY);
+      var hit = tapArea ? null : pick(e.clientX, e.clientY);
       showTip(hit, e.clientX, e.clientY);
       if (hit) startTrack(hit.id);
     }
@@ -1550,8 +1564,10 @@
     if (!ptrs.size) canvas.classList.remove('drag');
   }
   canvas.addEventListener('pointerup', up);
+  // เปิดตอน click (หลัง pointerup) กันการแตะครั้งเดียวกันไปโดน popup ที่เพิ่งเปิด
+  canvas.addEventListener('click', function () { if (tapArea) areaPopup(tapArea); });
   canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !ptrs.size) showTip(null); });
+  canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !ptrs.size) { hoverArea = null; showTip(null); } });
   canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
     zoomSmooth(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY);
@@ -2171,7 +2187,7 @@
       '<li><b>บันทึกเวลาครบคู่</b> = มีทั้งเวลาซักประวัติ (OPD-SCREEN) และแพทย์ตรวจ (OPD-DOCTOR) ใน ovst_service_time</li>' +
       '<li><b>ฝั่งผู้ป่วยนัด</b> (ซักประวัติ / หน้าห้องตรวจ ผู้ป่วยนัด) = ' + esc(APPT) + ' · คนอื่นทั้งหมดอยู่ฝั่ง Walk-in · ถ้า HOSxP ไม่บอกห้อง แพทย์แต่ละคนถูกจัดไว้ห้องเดิมทั้งวันตามรหัสแพทย์ (ประมาณ)</li>' +
       '<li><b>คลินิกพิเศษ</b> = ส่งคิวไปคลินิกเฉพาะโรค (ชื่อแผนกมีคำว่า คลินิก) เช่น เบาหวาน ความดัน CKD · ตำแหน่งอาคารบนผังเป็นค่าชั่วคราว</li>' +
-      '<li>กด <i class="fa-regular fa-circle-question" aria-hidden="true"></i> ที่การ์ดตัวเลข หรือกดจุดบริการแล้วเปิด "ที่มาของข้อมูล" เพื่อดูที่มาและเงื่อนไขของตัวเลขนั้น</li>' +
+      '<li>กด <i class="fa-regular fa-circle-question" aria-hidden="true"></i> ที่การ์ดตัวเลข หรือกดจุดบริการ (ในรายการหรือป้ายบนผัง) แล้วเปิด "ที่มาของข้อมูล" เพื่อดูที่มาและเงื่อนไขของตัวเลขนั้น</li>' +
       '<li><b>ชื่อ-สกุล / HN</b> แสดงเฉพาะผู้ที่เข้าสู่ระบบ (โหลดแยกจากข้อมูลผัง ไม่เก็บแคช) · คลิกหุ่นเพื่อติดตาม · Esc เลิกติดตาม</li>' +
       '</ul><p class="muted">เอนจินผังพอร์ตจาก opd-dashboard-wnk (MIT) © 2569 นายเผด็จชัย สิงหล รพ.วังน้ำเขียว</p>');
   };
