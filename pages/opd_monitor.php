@@ -13,6 +13,8 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || $d > $today) {
     $d = $today;
 }
 $loggedIn = provider_is_logged_in();
+// ยอมรับเงื่อนไข PDPA ครั้งเดียวต่อการเข้าสู่ระบบ — เปลี่ยนคน/ล็อกอินใหม่ต้องยอมรับอีกครั้ง
+$pdpaKey = $loggedIn ? substr(hash('sha256', 'pdpa' . session_id()), 0, 16) : '';
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -115,6 +117,7 @@ $loggedIn = provider_is_logged_in();
                 <option value="-dens">หนาแน่นมาก → น้อย</option>
                 <option value="dens">หนาแน่นน้อย → มาก</option>
             </select>
+            <button type="button" id="panelReset" title="ล้างตัวกรอง" aria-label="ล้างตัวกรอง" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
         </div>
     </header>
     <div id="rows"></div>
@@ -172,6 +175,39 @@ $loggedIn = provider_is_logged_in();
     <div id="modalBody"></div>
 </dialog>
 
+<?php if ($loggedIn): ?>
+<dialog class="modal card pdpa" id="pdpa" aria-labelledby="pdpaTitle">
+    <header>
+        <span class="micon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
+        <span class="mtitle"><b id="pdpaTitle">ข้อตกลงการใช้ข้อมูลผู้ป่วย</b><small>พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)</small></span>
+    </header>
+    <div class="pdbody">
+        <p>หน้านี้แสดง<b>ชื่อ-สกุล HN และข้อมูลการรับบริการ</b>ของผู้ป่วย ซึ่งเป็นข้อมูลสุขภาพที่กฎหมายคุ้มครองเป็นพิเศษ ก่อนใช้งาน โปรดรับทราบว่า</p>
+        <p class="ihead">ทำได้</p>
+        <ul class="how">
+            <li>ใช้ดูแลผู้ป่วยและบริหารงานบริการของโรงพยาบาล ตามหน้าที่ของท่านเท่านั้น</li>
+        </ul>
+        <p class="ihead high">ห้ามทำ</p>
+        <ul class="how">
+            <li>เปิดดูข้อมูลของคนที่ไม่เกี่ยวข้องกับงาน เช่น ญาติ เพื่อน หรือคนรู้จัก</li>
+            <li>ถ่ายภาพหน้าจอ ส่งต่อทาง LINE หรือโพสต์ข้อมูลที่ระบุตัวผู้ป่วยได้</li>
+            <li>ให้ผู้อื่นใช้บัญชีของท่าน หรือเปิดหน้าจอทิ้งไว้ให้คนอื่นเห็น</li>
+        </ul>
+        <p class="ihead">ต้องทำ</p>
+        <ul class="how">
+            <li>เก็บไฟล์ CSV ที่บันทึกออกไปในที่ปลอดภัย และลบทิ้งเมื่อใช้เสร็จ</li>
+            <li>ออกจากระบบเมื่อเลิกใช้งาน โดยเฉพาะเครื่องที่ใช้ร่วมกัน</li>
+            <li>หากข้อมูลรั่วไหลหรือสงสัยว่ารั่วไหล แจ้งหัวหน้างานหรือผู้ดูแลระบบทันที</li>
+        </ul>
+        <p class="muted">การเปิดเผยข้อมูลผู้ป่วยโดยไม่มีสิทธิ อาจมีความผิดทางวินัยและทางกฎหมาย</p>
+    </div>
+    <footer>
+        <a class="mbtn" href="<?= BASE_URL ?>index.php">ไม่ยอมรับ กลับหน้าหลัก</a>
+        <button type="button" class="mbtn on" id="pdpaOk">รับทราบและยอมรับ</button>
+    </footer>
+</dialog>
+<?php endif; ?>
+
 <script>
 window.FLOW = {
     api: '<?= BASE_URL ?>api/opd_flow.php',
@@ -179,6 +215,7 @@ window.FLOW = {
     people: '<?= BASE_URL ?>api/opd_flow_people.php',
     date: '<?= htmlspecialchars($d) ?>',
     today: '<?= $today ?>',
+    pdpa: '<?= $pdpaKey ?>',
     loggedIn: <?= $loggedIn ? 'true' : 'false' ?>
 };
 </script>

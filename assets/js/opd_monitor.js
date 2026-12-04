@@ -4,7 +4,7 @@
  * Copyright (c) 2569 นายเผด็จชัย สิงหล โรงพยาบาลวังน้ำเขียว — MIT License
  * (Permission is hereby granted, free of charge, ... ดูข้อความเต็มใน opd-dashboard/opd-dashboard-wnk-main/LICENSE)
  *
- * ข้อมูล: api/opd_flow.php?d=YYYY-MM-DD → visits[{i, s:[[นาทีที่เข้า, ลำดับจุด],...], e:นาทีที่ออก, u, g, d, dr, q}]
+ * ข้อมูล: api/opd_flow.php?d=YYYY-MM-DD → visits[{i, s:[[นาทีที่เข้า, ลำดับจุด],...], e:นาทีที่ออก, u, g, d, q, a}]
  * ทุกเฟรมคำนวณว่าเวลาจำลอง T แต่ละ visit อยู่จุดไหน แล้วให้หุ่นเดินไปเก้าอี้ว่างของจุดนั้น
  * รายงานในเมนูขวาคำนวณจากข้อมูลชุดเดียวกันในเบราว์เซอร์ (ไม่มีข้อมูลระบุตัวตน)
  */
@@ -1412,9 +1412,23 @@
 
   // ------------------------------------------------------------------ ชื่อผู้ป่วย (ต้อง login) และติดตามรายคน
   var names = null, roomDrs = {}, exams = [], namesAt = 0, visitById = {};
+  // ข้อตกลง PDPA: ยังไม่ยอมรับ = ไม่โหลดชื่อ/HN
+  var pdpaOk = false;
+  try { pdpaOk = localStorage.getItem('bbh-pdpa') === CFG.pdpa; } catch (e) {}
+  if (CFG.loggedIn && !pdpaOk) {
+    $('pdpa').addEventListener('close', function () { if (!pdpaOk) this.showModal(); });   // กด Esc ไม่ถือว่ายอมรับ
+    $('pdpaOk').onclick = function () {
+      pdpaOk = true;
+      try { localStorage.setItem('bbh-pdpa', CFG.pdpa); } catch (e) {}
+      $('pdpa').close();
+      loadNames();
+    };
+    $('pdpa').showModal();
+    $('pdpaOk').focus({ preventScroll: true });
+  }
   function loadNames() {
     namesAt = Date.now();
-    if (!CFG.loggedIn || !CFG.people) return;
+    if (!CFG.loggedIn || !pdpaOk || !CFG.people) return;
     var d = state.date;
     fetch(CFG.people + '?d=' + encodeURIComponent(d), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1742,7 +1756,7 @@
   });
   function setDate(v) {
     if (!v || v > CFG.today) return;
-    state.date = v; state.dep = ''; state.find = null; exams = [];
+    state.date = v; state.dep = ''; state.find = null; exams = []; panelResetState();
     stopTrack();
     try { history.replaceState(null, '', '?d=' + v); } catch (e) {}
     load(true);
@@ -1826,7 +1840,13 @@
     if (seq.length !== box.children.length || seq.some(function (e, i) { return box.children[i] !== e; })) box.replaceChildren.apply(box, seq);
     if (force) box.scrollTop = 0;
   }
-  $('fBld').onchange = $('fSort').onchange = function () { orderRows(true); };
+  function panelResetState() { $('panelReset').disabled = !($('fBld').value || $('fSort').value || state.dep); }
+  $('fBld').onchange = $('fSort').onchange = function () { orderRows(true); panelResetState(); };
+  $('panelReset').onclick = function () {
+    $('fBld').value = $('fSort').value = '';
+    if (state.dep) setDep('');
+    orderRows(true); panelResetState();
+  };
   $('panelCsv').onclick = function () {
     if (!state.stats) return;
     saveCsv('จุดบริการ', ['จุดบริการ', 'อาคาร', 'คนที่อยู่', 'รอ ค่ากลาง (นาที)', 'เป้า (นาที)', 'ที่นั่ง', 'ความหนาแน่น (%)', 'กำลังพบแพทย์', 'ตรวจแล้ว'],
@@ -1917,6 +1937,7 @@
   // ------------------------------------------------------------------ กรองแผนก
   function setDep(code) {
     state.dep = code;
+    panelResetState();
     var d = (data.deps || []).filter(function (x) { return x.code === code; })[0];
     $('depTag').hidden = !code;
     $('depTag').textContent = d ? d.name + ' ✕' : '';
@@ -1965,9 +1986,10 @@
       Array.from(t.tHead.rows[0].cells).map(function (th, i) {
         var n = esc(th.textContent), w = th.classList.contains('num') ? ['น้อย → มาก', 'มาก → น้อย'] : ['ก → ฮ', 'ฮ → ก'];
         return '<option value="' + i + ':1">' + n + ': ' + w[1] + '</option><option value="' + i + ':0">' + n + ': ' + w[0] + '</option>';
-      }).join('') + '</select><button type="button" class="mbtn" data-csv title="บันทึกรายการที่เห็นอยู่เป็นไฟล์ (เปิดด้วย Excel)"><i class="fa-solid fa-download" aria-hidden="true"></i> CSV</button>');
+      }).join('') + '</select><button type="button" class="mbtn" data-reset disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ล้างตัวกรอง</button><button type="button" class="mbtn" data-csv title="บันทึกรายการที่เห็นอยู่เป็นไฟล์ (เปิดด้วย Excel)"><i class="fa-solid fa-download" aria-hidden="true"></i> CSV</button>');
   }
   function applyFilter() {
+    if (!$('modalBody').querySelector('[data-reset]')) return;   // ตารางว่าง
     var b = $('modalBody'), q = b.querySelector('.fq').value.trim().toLowerCase(), chip = b.querySelector('.fchips [aria-pressed="true"]'), f = chip && chip.dataset.f, n = 0;
     var by = Array.from(b.querySelectorAll('[data-by]')).filter(function (s) { return s.value; });
     Array.from(b.querySelector('.rt').tBodies[0].rows).forEach(function (tr) {
@@ -1976,6 +1998,16 @@
       if (!tr.hidden) n++;
     });
     b.querySelector('.fnone').hidden = n > 0;
+    b.querySelector('[data-reset]').disabled = !(q || f || by.length || b.querySelector('.rt th[aria-sort]'));
+  }
+  function resetFilter() {
+    var b = $('modalBody'), body = b.querySelector('.rt').tBodies[0];
+    b.querySelectorAll('.fq, .fsel select').forEach(function (x) { x.value = ''; });
+    b.querySelectorAll('.fchips button').forEach(function (x, i) { x.setAttribute('aria-pressed', !i); });
+    b.querySelectorAll('.rt th').forEach(function (x) { x.removeAttribute('aria-sort'); });
+    Array.from(body.rows).sort(function (p, q) { return p.dataset.i - q.dataset.i; }).forEach(function (r) { body.appendChild(r); });
+    applyFilter();
+    b.querySelector('.fq').focus();
   }
   $('modalBody').addEventListener('input', function (e) {
     if (e.target.matches('.fq, [data-by]')) applyFilter();
@@ -2019,6 +2051,7 @@
     var chip = e.target.closest('.fchips button'), th = e.target.closest('.rt th'), tr = e.target.closest('tr[data-go]'), tab = e.target.closest('[data-tab]');
     if (tab) { REPORTS.bydep(tab.dataset.tab); $('modalBody').querySelector('[aria-selected="true"]').focus(); }
     else if (e.target.closest('[data-csv]')) tableCsv();
+    else if (e.target.closest('[data-reset]')) resetFilter();
     else if (chip) {
       chip.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === chip); });
       applyFilter();
@@ -2034,6 +2067,9 @@
       var a = p.cells[i], b = q.cells[i];
       return (num ? a.dataset.v - b.dataset.v : a.textContent.localeCompare(b.textContent, 'th')) * (desc ? -1 : 1);
     }).forEach(function (r) { body.appendChild(r); });
+    var sel = $('modalBody').querySelector('.fsort');
+    if (sel) sel.value = i + ':' + (desc ? 1 : 0);
+    applyFilter();
   }
   function shownVisits() { return data.visits.filter(visible); }
   // ระยะเวลาที่อยู่แต่ละจุด (เฉพาะช่วงที่จบก่อนเวลาจำลอง T)
@@ -2363,7 +2399,7 @@
         ['ดูย้อนหลัง', 'วันก่อนที่ไม่มีการกดส่งกลับบ้าน ประมาณว่าออกหลังขั้นสุดท้าย 2 ชม.'],
         ['ที่นั่งชั่วคราว', 'คลินิกพิเศษ (40) และศูนย์พิทักษ์สิทธิ์ (8) รอหน่วยงานแจ้งจำนวนจริง']
       ]) +
-      '<p class="muted">รายละเอียดรหัสแผนก: กดจุดบริการแล้วเปิด "ที่มาของข้อมูล" · ชื่อและ HN แสดงเฉพาะผู้ที่เข้าสู่ระบบ<br>เอนจินผังพอร์ตจาก opd-dashboard-wnk (MIT) © 2569 นายเผด็จชัย สิงหล รพ.วังน้ำเขียว</p>', 'fa-circle-question', asOf(true));
+      '<p class="muted">รายละเอียดรหัสแผนก: กดจุดบริการแล้วเปิด "ที่มาของข้อมูล" · ชื่อและ HN แสดงเฉพาะผู้ที่เข้าสู่ระบบ</p>', 'fa-circle-question', asOf(true));
   };
 
   // ------------------------------------------------------------------ โหลดข้อมูล
