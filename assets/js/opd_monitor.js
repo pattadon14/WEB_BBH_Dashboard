@@ -175,7 +175,8 @@
         });
       }
       return {
-        id: a.id, name: a.name, target: a.target, nowait: !!a.nowait, deps: a.deps || [], L: L,
+        id: a.id, name: a.name, title: a.name.replace(/^หน้า(?=ห้องตรวจ)/, ''),   // title = ชื่อในการ์ด/รายงาน (รวมคนรอและคนในห้อง) · name = ตำแหน่งของผู้ป่วยแต่ละคน
+        target: a.target, nowait: !!a.nowait, deps: a.deps || [], L: L,
         x: x, y: y, w: w, d: d, cx: x + w / 2, cy: y + d / 2,
         chairs: L.queue ? [] : L.room ? seats.slice(0, 1) : seats, spots: seats.concat(stand), used: [],   // ห้องตรวจ: เก้าอี้ผู้ป่วยตัวเดียว
         door: door, node: L.node || bld.node, n: 0, avg: 0, max: 0
@@ -1801,9 +1802,9 @@
       }
       var wrap = document.createElement('div');
       wrap.className = 'arow-wrap';
-      wrap.innerHTML = '<button type="button" class="arow"><span class="n">' + esc(a.name) + '</span><span class="c"></span><span class="dr"></span>' +
+      wrap.innerHTML = '<button type="button" class="arow"><span class="n">' + esc(a.title) + '</span><span class="c"></span><span class="dr"></span>' +
         '<span class="v"></span><span class="d"></span><span class="trk"><i></i></span></button>' +
-        '<button type="button" class="ago" title="ดูบนผัง" aria-label="ดู ' + esc(a.name) + ' บนผัง"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>';
+        '<button type="button" class="ago" title="ดูบนผัง" aria-label="ดู ' + esc(a.title) + ' บนผัง"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>';
       wrap.firstChild.onclick = function () { areaPopup(a); };
       wrap.lastChild.onclick = function () { $('panel').classList.remove('open'); focusXY(a.cx, a.cy); };
       rowEls.push({ wrap: wrap, el: wrap.firstChild, a: a });
@@ -1823,7 +1824,7 @@
     if (k) {
       var key = k.replace('-', ''), dir = k[0] === '-' ? -1 : 1;
       rs.sort(function (p, q) {
-        return (key === 'name' ? p.a.name.localeCompare(q.a.name, 'th') : (p.a[key] || 0) - (q.a[key] || 0)) * dir || q.a.n - p.a.n;
+        return (key === 'name' ? p.a.title.localeCompare(q.a.title, 'th') : (p.a[key] || 0) - (q.a[key] || 0)) * dir || q.a.n - p.a.n;
       });
     }
     rs.forEach(function (r) {
@@ -1845,7 +1846,7 @@
     saveCsv('จุดบริการ', ['จุดบริการ', 'อาคาร', 'คนที่อยู่', 'รอ ค่ากลาง (นาที)', 'เป้า (นาที)', 'ที่นั่ง', 'ความหนาแน่น (%)', 'กำลังพบแพทย์', 'ตรวจแล้ว'],
       rowEls.filter(function (r) { return r.wrap.isConnected; }).map(function (r) {
         var a = r.a;
-        return [a.name, (BLD[a.L.b] || {}).name || '', a.n, a.nowait ? '' : Math.round(a.avg), a.nowait ? '' : a.target, a.cap || '', a.cap ? Math.round(a.dens * 100) : '', a.L.front ? roomsIn(a) : '', a.L.front ? roomsServed(a) : ''];
+        return [a.title, (BLD[a.L.b] || {}).name || '', a.n, a.nowait ? '' : Math.round(a.avg), a.nowait ? '' : a.target, a.cap || '', a.cap ? Math.round(a.dens * 100) : '', a.L.front ? roomsIn(a) : '', a.L.front ? roomsServed(a) : ''];
       }));
   };
   $('panelClose').onclick = function () { $('panel').classList.remove('open'); };
@@ -1870,7 +1871,7 @@
       bar.parentNode.hidden = !a.cap;   // จุดที่ยืนรอ ไม่มีที่นั่ง = ไม่มีความหนาแน่น
       bar.style.transform = 'scaleX(' + Math.min(1, a.dens) + ')';
       bar.style.background = a.nowait ? '#94a3b8' : DENS[a.dl].c;
-      el.title = a.name + ' — กดเพื่อดูรายชื่อผู้ป่วย';
+      el.title = a.title + ' — กดเพื่อดูรายชื่อผู้ป่วย';
     });
     orderRows();
     var s = state.stats || {};
@@ -2144,7 +2145,7 @@
     if (a && a.stuck) tiles.push(['ค้างในระบบ', a.stuck, 'คน']);
     if (a && !a.nowait) tiles.push(['รอ (ค่ากลาง)', Math.round(a.avg), 'นาที · เป้า ≤ ' + a.target]);
     if (a && a.cap && !a.nowait) tiles.push(['ความหนาแน่น', Math.round(a.dens * 100) + '%', DENS[a.dl].t + ' · ' + a.cap + ' ที่นั่ง']);
-    openModal(a ? a.name : 'ผู้ป่วยใน รพ.', statTiles(tiles) +
+    openModal(a ? a.title : 'ผู้ป่วยใน รพ.', statTiles(tiles) +
       (ps.length ? filterBar(!a ? (names ? 'ค้นหาชื่อ HN หรือจุดบริการ' : 'ค้นหาจุดบริการ') : names ? 'ค้นหาชื่อ หรือ HN' : 'ค้นหาในรายการ', [['', 'ทั้งหมด', ps.length], ['over', 'รอเกินเป้า', cnt.over], ['appt', 'นัด', cnt.appt], ['walk', 'Walk-in', cnt.walk]],
         [['dep', 'ทุกแผนก', ps.map(function (r) { return r.dep; })], ['at', 'ทุกจุดบริการ', ps.map(function (r) { return r.x.name; })], ['urg', 'ทุกความเร่งด่วน', ps.map(function (r) { return r.urg; })]]) +
         table(['ผู้ป่วย', 'สถานะ', '#อยู่จุดนี้มา', '~#อยู่ใน รพ.', '~ประเภท'], rows, function (i) { return 'data-go="' + ps[i].p.id + '" data-t="' + ps[i].t + '" data-dep="' + esc(ps[i].dep) + '" data-at="' + esc(ps[i].x.name) + '" data-urg="' + esc(ps[i].urg) + '"'; }) +
@@ -2252,7 +2253,7 @@
       var dur = segDurations(shownVisits(), state.T);
       var rows = areas.map(function (a, i) {
         var xs = dur[i] || [], m = median(xs), p = xs.length ? Math.round(xs.filter(function (x) { return x > a.target; }).length * 100 / xs.length) : 0;
-        return isWait(a) && xs.length ? [a.name, xs.length, ['<b class="' + level(m, a.target) + '">' + mins(m) + '</b>', m],
+        return isWait(a) && xs.length ? [a.title, xs.length, ['<b class="' + level(m, a.target) + '">' + mins(m) + '</b>', m],
           [mins(pct(xs, 0.9)), pct(xs, 0.9)], ['≤ ' + a.target, a.target], barCell(p + '%', p, 100, p >= 50 ? COL.high : p >= 30 ? COL.mid : COL.ok)] : null;
       }).filter(Boolean).sort(function (a, b) { return b[5][1] - a[5][1]; });   // จุดที่เกินเป้ามากสุดขึ้นก่อน
       openModal('รายงานเวลารอ', table(['จุดบริการ', '~#จำนวนครั้ง', '#รอ (ค่ากลาง)', '~#P90', '~#เป้า (นาที)', '#รอเกินเป้า'], rows) +
@@ -2276,13 +2277,13 @@
         if (xs.length < 5) return;
         var m = median(xs), over = xs.filter(function (x) { return x > a.target; }).length / xs.length;
         if (!worst || m / a.target > worst.r) worst = { a: a, m: m, r: m / a.target, over: over };
-        if (over >= 0.3) out.push(['fa-triangle-exclamation', a.name + ': ผู้ป่วย ' + Math.round(over * 100) + '% รอเกินเป้า ' + a.target + ' นาที',
-          'ตรวจลำดับคิวและจำนวนเจ้าหน้าที่ที่ ' + a.name]);
+        if (over >= 0.3) out.push(['fa-triangle-exclamation', a.title + ': ผู้ป่วย ' + Math.round(over * 100) + '% รอเกินเป้า ' + a.target + ' นาที',
+          'ตรวจลำดับคิวและจำนวนเจ้าหน้าที่ที่ ' + a.title]);
       });
-      if (worst && worst.r > 1) out.unshift(['fa-hourglass-half', 'คอขวดหลัก: ' + worst.a.name + ' ค่ากลาง ' + Math.round(worst.m) + ' นาที (เป้า ' + worst.a.target + ')',
+      if (worst && worst.r > 1) out.unshift(['fa-hourglass-half', 'คอขวดหลัก: ' + worst.a.title + ' ค่ากลาง ' + Math.round(worst.m) + ' นาที (เป้า ' + worst.a.target + ')',
         'เริ่มแก้ที่จุดนี้ก่อน จะลดเวลาใน รพ. รวมได้มากที่สุด']);
       areas.forEach(function (a) {
-        if (isWait(a) && a.dl === 'full') out.push(['fa-users', a.name + ' แน่นขณะนี้ (' + Math.round(a.dens * 100) + '% ของที่นั่ง)', 'แจ้งจุดถัดไปให้เร่งรับผู้ป่วย หรือเปิดที่นั่งสำรอง']);
+        if (isWait(a) && a.dl === 'full') out.push(['fa-users', a.title + ' แน่นขณะนี้ (' + Math.round(a.dens * 100) + '% ของที่นั่ง)', 'แจ้งจุดถัดไปให้เร่งรับผู้ป่วย หรือเปิดที่นั่งสำรอง']);
       });
       var s = state.stats || {};
       if (s.arrived && s.qual / s.arrived < 0.7) out.push(['fa-clipboard-check', 'บันทึกเวลาครบคู่เพียง ' + Math.round(s.qual * 100 / s.arrived) + '% ของผู้ป่วย',
