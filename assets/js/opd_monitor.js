@@ -724,7 +724,7 @@
           var bx = X ? x + a : x, by = X ? y : y + a, bw = X ? b - a : w, bd = X ? d : b - a;
           var on = (extra || []).filter(function (e) { var m = (e.a + e.b) / 2; return m >= o + a && m < o + b; });
           var ov = b < L - 0.001 ? 0.03 : 0;   // ท่อนถัดไปวาดทับส่วนเกินนี้ → ไม่เห็นรอยต่อเป็นเส้น
-          statics.push({ k: bx + bw / 2 + by + bd / 2, x: bx + bw / 2, y: by + bd / 2, r: Math.max(bw, bd) / 2 + 0.5, draw: function () {
+          statics.push({ k: bx + bw / 2 + by + bd / 2, c: 'prop', x: bx + bw / 2, y: by + bd / 2, r: Math.max(bw, bd) / 2 + 0.5, draw: function () {
             box(bx, by, z, bw + (X ? ov : 0), bd + (X ? 0 : ov), h, c[0], c[1], c[2]);
             on.forEach(function (e) { e.draw(); });
           } });
@@ -819,7 +819,7 @@
         longBox(px, py, 0, pw, 1.1, 0.85, ['#f1f5f9', '#c3cedb', '#aebccc'], [{ a: px + pw / 2 - 0.35, b: px + pw / 2 + 0.35, draw: function () {
           box(px + pw / 2 - 0.35, py + 0.1, 0.85, 0.7, 0.1, 0.45, '#334155', '#1e293b', '#0f172a');
         } }]);
-        (function (sx, sy, id) { statics.push({ k: sx + sy, x: sx, y: sy, r: 1, draw: function () { if (staffOn(id)) drawStaff(sx, sy); } }); })(a.cx, a.y + 0.35, a.id);
+        (function (sx, sy, id) { statics.push({ k: sx + sy, c: 'people', x: sx, y: sy, r: 1, draw: function () { if (staffOn(id)) drawStaff(sx, sy); } }); })(a.cx, a.y + 0.35, a.id);
       }      if (a.L.room) {
         var dw = Math.min(2.8, a.w - 1.6), dx = a.x + (a.w - dw) / 2, dy = a.y + a.d - 2.4;
         longBox(dx, dy, 0, dw, 1.1, 0.85, ['#f1f5f9', '#c3cedb', '#aebccc'], [{ a: dx + dw / 2 - 0.35, b: dx + dw / 2 + 0.35, draw: function () {
@@ -827,7 +827,7 @@
         } }]);
       }
       a.chairs.forEach(function (c) {
-        statics.push({ k: c[0] + c[1] - 0.2, x: c[0], y: c[1], r: 1, draw: function () { drawChair(c[0], c[1], a.L.front || a.L.face); } });
+        statics.push({ k: c[0] + c[1] - 0.2, c: 'chair', x: c[0], y: c[1], r: 1, draw: function () { drawChair(c[0], c[1], a.L.front || a.L.face); } });
       });
     });
     TREES.forEach(function (t) {
@@ -1019,14 +1019,14 @@
   // dir 'y-' = โต๊ะยาวตามแกน x ชิดผนังหลัง · เจ้าหน้าที่ฝั่ง −y · ผู้ป่วยฝั่ง +y หันหน้าเข้าโต๊ะ
   function propParts(o) {
     var x = o.x, y = o.y, kb = ['#64748b', '#475569', '#334155'];
-    var staff = function (sx, sy) { return { k: sx + sy, x: sx, y: sy, r: 1, draw: function () { if (staffOn(o.on)) drawStaff(sx, sy); } }; };
-    var chair = function (cx, cy, f) { return { k: cx + cy - 0.2, x: cx, y: cy, r: 1, draw: function () { drawChair(cx, cy, f); } }; };
+    var staff = function (sx, sy) { return { k: sx + sy, c: 'people', x: sx, y: sy, r: 1, draw: function () { if (staffOn(o.on)) drawStaff(sx, sy); } }; };
+    var chair = function (cx, cy, f) { return { k: cx + cy - 0.2, c: 'chair', x: cx, y: cy, r: 1, draw: function () { drawChair(cx, cy, f); } }; };
     if (o.t === 'chair') return [chair(x, y, o.face)];
     if (o.dir === 'y' || o.dir === 'y-') {
       var back = o.dir === 'y-', my = back ? y + 0.15 : y + 0.35, ky = back ? y + 0.1 : y + 0.6;
       return [
         chair(x, back ? y + 1.6 : y - 0.6, back ? 'y-' : null),
-        { k: x + y + 0.5, x: x, y: y, r: 2, draw: function () {
+        { k: x + y + 0.5, c: 'prop', x: x, y: y, r: 2, draw: function () {
           box(x - 1.1, y, 0, 2.2, 1.0, 0.75, DESK[0], DESK[1], DESK[2]);
           box(x - 0.55, my, 0.75, 1.1, 0.08, 0.6, DARK[0], DARK[1], DARK[2]);
           box(x + 0.6, y + 0.4, 0.75, 0.25, 0.25, 0.35, DARK[0], DARK[1], DARK[2]);
@@ -1037,7 +1037,7 @@
     }
     return [
       staff(x - 0.7, y),
-      { k: x + 0.5 + y, x: x, y: y, r: 2, draw: function () {
+      { k: x + 0.5 + y, c: 'prop', x: x, y: y, r: 2, draw: function () {
         box(x, y - 1.1, 0, 1.0, 2.2, 0.75, DESK[0], DESK[1], DESK[2]);
         box(x + 0.55, y - 0.55, 0.75, 0.08, 1.1, 0.6, DARK[0], DARK[1], DARK[2]);      // จอหันหาเจ้าหน้าที่
         box(x + 0.6, y + 0.15, 0.75, 0.25, 0.25, 0.35, DARK[0], DARK[1], DARK[2]);     // CPU
@@ -1161,8 +1161,8 @@
   function drawPerson(p) {
     var k = cam.k * 1.25, base = P(p.x, p.y, 0);
     var shirt = shirtOf(p), pants = PANTS[p.g] || PANTS[0];
-    var x = base[0];
-    ctx.globalAlpha = p.a;
+    var x = base[0], fa = p.a * (focused(p) ? 1 : lodA.people);
+    ctx.globalAlpha = fa;
     ctx.fillStyle = 'rgba(15,23,42,.2)';
     ctx.beginPath(); ctx.ellipse(x, base[1], 0.3 * k, 0.15 * k, 0, 0, 7); ctx.fill();
     if (k < 5) {   // ซูมออกไกล: จุดกลมสีเสื้อ ขอบสีกางเกง
@@ -1170,6 +1170,7 @@
       ctx.beginPath(); ctx.arc(x, base[1] - 0.7 * k * ZK, Math.max(2, 0.36 * k), 0, 7); ctx.fill(); ctx.stroke();
       ctx.globalAlpha = 1; return;
     }
+    ctx.globalAlpha = fa;
     var h = chibi(x, base[1], k, {
       shirt: shirt, pants: pants, sit: p.sit && !p.walking,
       walk: p.walking ? performance.now() / 95 + p.ph : null
@@ -1188,7 +1189,7 @@
     var mood = areas[p.area] && isWait(areas[p.area]) ? MOOD[p.lv] : null;
     if (mood && cam.k >= 6 && !p.leaving) {
       var bob = Math.sin(performance.now() / 260 + p.x * 3) * 0.04 * k;
-      ctx.globalAlpha = 0.55 * p.a;   // จางลง ไม่ให้บังหุ่นและป้าย
+      ctx.globalAlpha = 0.55 * fa;   // จางลง ไม่ให้บังหุ่นและป้าย
       emoji(mood, Math.round((p.lv === 'high' ? 0.44 : 0.36) * k), x, hy - hr - 0.03 * k + bob);
       ctx.globalAlpha = 1;
     }
@@ -1225,12 +1226,18 @@
     return c + (a.dl === 'low' ? '30' : a.dl === 'mid' ? '4a' : '5c');
   }
 
+  // รายละเอียดตามระดับซูม (cam.k = พิกเซลต่อเมตร เท่ากันทุกขนาดจอ): ไกล = พื้นสีความหนาแน่น + ผนัง + ป้ายอาคาร
+  // ซูมเข้าแล้วค่อย ๆ จางเข้า: โต๊ะ/เคาน์เตอร์ → เก้าอี้ → หุ่น · [เริ่มเห็น, ชัดเต็มที่] · ผู้ป่วยที่ติดตาม/ค้นหาเห็นเสมอ
+  var LOD_FADE = { prop: [4.5, 5.5], chair: [5.5, 7], people: [6.5, 8] }, lodA = { prop: 1, chair: 1, people: 1 };
+  function lodAlpha(c) { var r = LOD_FADE[c]; return Math.max(0, Math.min(1, (cam.k - r[0]) / (r[1] - r[0]))); }
+  function focused(p) { return p.id === state.track || (state.find && state.find.indexOf(p.id) >= 0); }
   // กล้องขยับ (ลาก ซูม เลื่อนไปหาจุด) ภายใน 200 ms ล่าสุด → ลดรายละเอียดชั่วคราว
   var camMoving = false, camLast = '', camMovedAt = 0;
   function draw() {
     var ck = cam.k + ',' + cam.ox + ',' + cam.oy, tNow = performance.now();
     if (ck !== camLast) { camLast = ck; camMovedAt = tNow; }
     camMoving = tNow - camMovedAt < 200;
+    lodA.prop = lodAlpha('prop'); lodA.chair = lodAlpha('chair'); lodA.people = lodAlpha('people');
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#e9efeb'; ctx.fillRect(0, 0, W, H);
@@ -1276,16 +1283,17 @@
     drawWallAO();
 
     var dyn = [];
-    people.forEach(function (p) { if (p.vis && onScreen(p.x, p.y, 1)) dyn.push({ k: p.x + p.y, p: p }); });   // นอกจอไม่วาด
-    areas.forEach(function (a) { if (a.L.room && a.n && onScreen(a.cx, a.cy, a.w)) dyn.push({ k: a.x + a.w / 2 + a.y + a.d - 0.8, doc: a }); });
+    people.forEach(function (p) { if (p.vis && (lodA.people || focused(p)) && onScreen(p.x, p.y, 1)) dyn.push({ k: p.x + p.y, p: p }); });   // นอกจอ/ซูมไกลไม่วาด
+    if (lodA.people) areas.forEach(function (a) { if (a.L.room && a.n && onScreen(a.cx, a.cy, a.w)) dyn.push({ k: a.x + a.w / 2 + a.y + a.d - 0.8, doc: a }); });
     dyn.sort(function (a, b) { return a.k - b.k; });
     for (var si = 0, di = 0; si < statics.length || di < dyn.length;) {
       if (di < dyn.length && (si >= statics.length || dyn[di].k < statics[si].k)) {
         var it = dyn[di++];
-        if (it.p) drawPerson(it.p); else drawDoctor(it.doc);
+        if (it.p) drawPerson(it.p); else { ctx.globalAlpha = lodA.people; drawDoctor(it.doc); ctx.globalAlpha = 1; }
       } else {
-        var st = statics[si++];
-        if (st.x === undefined || onScreen(st.x, st.y, st.r)) st.draw();
+        var st = statics[si++], sa = st.c ? lodA[st.c] : 1;
+        if (!sa || (st.x !== undefined && !onScreen(st.x, st.y, st.r))) continue;
+        ctx.globalAlpha = sa; st.draw(); ctx.globalAlpha = 1;
       }
     }
     drawLighting(state.T);
@@ -1464,7 +1472,7 @@
   function pick(cx, cy) {
     var best = null, bd = Math.max(10, 0.5 * cam.k * 1.25);
     people.forEach(function (p) {
-      if (!p.vis || p.area < 0 || p.leaving) return;
+      if (!p.vis || p.area < 0 || p.leaving || (lodA.people < 0.5 && !focused(p))) return;
       var c = figureCenter(p), d = Math.hypot(c[0] - cx, c[1] - cy);
       if (d < bd) { bd = d; best = p; }
     });
