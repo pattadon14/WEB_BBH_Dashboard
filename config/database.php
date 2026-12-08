@@ -29,6 +29,8 @@ try {
 
 } catch (PDOException $e) {
 
-    die("Database Connection Failed : " . $e->getMessage());
+    error_log('database: ' . $e->getMessage());   // รายละเอียดไว้ใน log ของเซิร์ฟเวอร์ ไม่แสดงหน้าเว็บ
+    http_response_code(500);
+    die('ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง');
 
 }

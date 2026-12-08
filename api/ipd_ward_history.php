@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__ . '/../auth/provider.php';
+provider_require_login_api();   // ข้อมูลของหน้าที่ต้อง login
 
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);   // ไม่แสดง error PHP ในผลลัพธ์ (อาจเผยรายละเอียดเซิร์ฟเวอร์)
 error_reporting(E_ALL);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -126,9 +128,9 @@ try {
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
 } catch (Throwable $e) {
+    error_log(basename(__FILE__) . ': ' . $e->getMessage());   // ไม่ส่งรายละเอียดฐานข้อมูลออกไปหน้าเว็บ
     http_response_code(500);
     echo json_encode([
-        'error' => 'เกิดข้อผิดพลาดในการโหลดสถิติย้อนหลัง',
-        'detail' => $e->getMessage()
+        'error' => 'เกิดข้อผิดพลาดในการโหลดสถิติย้อนหลัง'
     ], JSON_UNESCAPED_UNICODE);
 }

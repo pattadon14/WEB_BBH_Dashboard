@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../auth/provider.php';
+provider_require_login_api();   // ข้อมูลของหน้าที่ต้อง login
 
 /*
  * การส่งต่อผู้ป่วย ER ตามช่วงเวลา (?d1&d2 หรือ ?year) — แยกตามสถานพยาบาล

@@ -131,6 +131,19 @@ function provider_require_login_page(): void
     }
 }
 
+/* API ที่ใช้เฉพาะหน้าที่ต้อง login: ยังไม่ login → 401 JSON · ปิด session ทันทีเพื่อไม่ให้ API หลายตัวของหน้าเดียวรอคิว session lock กัน
+ * เรียกก่อนส่งข้อมูลใด ๆ ออกไป (ก่อน api_cache ด้วย ไม่งั้นได้สำเนาจาก cache โดยไม่ผ่านการตรวจ) */
+function provider_require_login_api(): void
+{
+    if (!provider_is_logged_in()) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'กรุณาเข้าสู่ระบบ Provider ID'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    session_write_close();
+}
+
 function provider_logout(): void
 {
     $_SESSION = [];

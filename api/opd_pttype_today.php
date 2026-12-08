@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../auth/provider.php';
+provider_require_login_api();   // ข้อมูลของหน้าที่ต้อง login
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -52,8 +54,10 @@ try {
     );
 
 } catch(Exception $e){
+    error_log(basename(__FILE__) . ': ' . $e->getMessage());   // ไม่ส่งรายละเอียดฐานข้อมูลออกไปหน้าเว็บ
+    http_response_code(500);
 
     echo json_encode([
-        'error' => $e->getMessage()
+        'error' => 'โหลดข้อมูลไม่สำเร็จ'
     ]);
 }

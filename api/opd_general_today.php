@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../auth/provider.php';
+provider_require_login_api();   // ข้อมูลของหน้าที่ต้อง login
 /*
  * ข้อมูลเสริมแท็บตรวจโรคทั่วไป/คลินิกพิเศษ (opd_detail.php) — GET api/opd_general_today.php?date=YYYY-MM-DD&scope=general|special
  * visit ชุดเดียวกับ opd_visit_today.php (ovst.main_dep ในชุดของแท็บ config/opd.php) · ไม่มีข้อมูลรายบุคคล
