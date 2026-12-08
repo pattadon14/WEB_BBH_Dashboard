@@ -1731,6 +1731,10 @@
     try { localStorage.setItem('opd-monitor-ui-off', off ? '1' : '0'); } catch (e) { /* โหมดส่วนตัว: ไม่จำก็ได้ */ }
   }
   $('zUi').onclick = function () { setUi(!document.body.classList.contains('ui-off')); };
+  // จอแคบ: ปุ่มซ่อนเมนูวางชิดซ้ายการ์ดเวลา (CSS อ่าน --cw)
+  if (window.ResizeObserver) new ResizeObserver(function (en) {
+    document.documentElement.style.setProperty('--cw', en[0].target.offsetWidth + 'px');
+  }).observe(document.querySelector('.clockcard'));
   document.addEventListener('keydown', function (e) {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || $('modal').open) return;
     if (e.key === 'h' || e.key === 'H') setUi(!document.body.classList.contains('ui-off'));

@@ -666,8 +666,8 @@ tr:hover > td > .golink { color: var(--g); }
     .kpi small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* การ์ดสูงเท่ากันทุกใบ */
     .kpi b { font-size: 1.2rem; }
     .kpi span { display: none; }
-    /* จอแคบซูมด้วยนิ้ว: เหลือแค่ปุ่มซ่อนเมนู มุมซ้ายแถวเดียวกับปุ่ม "เมนู" */
-    .zoom { top: 186px; bottom: auto; padding: 4px; }
+    /* จอแคบซูมด้วยนิ้ว: เหลือแค่ปุ่มซ่อนเมนู แถวบนชิดซ้ายการ์ดเวลา (--cw = ความกว้างการ์ดเวลา ตั้งจาก JS) */
+    .zoom { top: 12px; bottom: auto; left: auto; right: calc(18px + var(--cw, 195px)); padding: 3px; }
     .zoom button { display: none; }
     .zoom #zUi { display: block; width: 44px; height: 44px; }
     .menu { top: 186px; width: auto; flex-direction: column; }
@@ -677,7 +677,7 @@ tr:hover > td > .golink { color: var(--g); }
     .menu.collapsed button:not([data-act="toggle"]) { display: none; }
     /* จุดบริการ: แผ่นเลื่อนจากล่าง เปิดจากเมนู */
     .panel { display: none; top: auto; left: 8px; right: 8px; bottom: 8px; z-index: 8; width: auto; }
-    .walert { top: 250px; left: 12px; right: auto; width: min(310px, calc(100% - 24px)); max-height: min(50dvh, calc(100dvh - 262px - var(--pb, 150px))); }   /* ใต้ปุ่มเมนู/ซ่อนเมนู */
+    .walert { top: 186px; left: 12px; right: auto; width: min(310px, calc(100% - 128px)); max-height: min(50dvh, calc(100dvh - 198px - var(--pb, 150px))); }   /* แถวเดียวกับปุ่ม "เมนู" เว้นที่ทางขวาให้เมนู */
     .panel, body.is-live .panel { max-height: 72dvh; }
     .panel.open { display: flex; }
     .pclose { display: block; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; }
@@ -694,8 +694,13 @@ tr:hover > td > .golink { color: var(--g); }
     body.is-live .pmain { display: none; }
     .speeds button { padding: 2px 6px; }
 }
-@media (max-width: 480px) { .brand span { display: none; } }   /* เหลือโลโก้ ไม่ให้ชื่อ รพ. ชนนาฬิกา */
-@media (max-width: 350px) { .brand { display: none; } }   /* จอเล็กมาก: เหลือปุ่มย้อนกลับ */
+@media (max-width: 480px) { .brand span { display: none; } .brand { padding: 8px; } }   /* เหลือโลโก้ ไม่ให้ชื่อ รพ. ชนนาฬิกา/ปุ่มซ่อนเมนู */
+@media (max-width: 420px) {   /* ปุ่ม Replay เหลือไอคอน เว้นที่ให้ปุ่มซ่อนเมนูข้างการ์ดเวลา */
+    .modes #mReplay { font-size: 0; }
+    .modes #mReplay i { display: inline-block; font-size: .95rem; }
+}
+@media (max-width: 370px) { .brand { display: none; } }   /* จอเล็ก: เหลือปุ่มย้อนกลับ ไม่ให้โลโก้ชนปุ่มซ่อนเมนู */
+@media (max-width: 350px) { .wa-icon { display: none; } }   /* หัวการ์ดรอนานไม่ให้ชื่อถูกตัด */
 
 /* โลโก้ รพ. แทนไอคอนกากบาท: พื้นขาวให้สีโลโก้ชัด */
 .brand-icon.brand-logo-img {
