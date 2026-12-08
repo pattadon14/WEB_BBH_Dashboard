@@ -86,7 +86,10 @@ window.OPD_LAYOUT = (function () {
     TTM:  { b: 'TTM', r: [174, 165, 7, 7], kind: 'ttm', counter: true, cap: 4 },
     PT:   { b: 'PT',  r: [174, 138, 7.5, 7], kind: 'room2', counter: true, cap: 6 },
     // shortcut: ที่นั่งคลินิกพิเศษยังไม่ได้รับแจ้ง ใช้ 40 ไปก่อน — แก้เมื่อหน่วยงานแจ้งจำนวนจริง
-    SPC:  { b: 'SPC', r: [58, 96, 22, 16], kind: 'spc', counter: true, cap: 40 },
+    SPC:  { b: 'SPC', r: [64, 96, 16, 16], kind: 'spc', counter: true, cap: 40, gate: [[64, 101]] },   // ประตูไปหน้าห้อง 14
+    // ห้องตรวจ 14 (177) มุมซ้ายล่างของอาคารคลินิกพิเศษ ประตูเปิดเข้าจุดรอหน้าห้อง (ผู้ใช้กำหนด 8 ธ.ค. 2569) · shortcut: ขนาดห้อง/ที่นั่งกะเอง
+    W14:  { b: 'SPC', r: [58, 96, 6, 10], kind: 'appt', cap: 4, open: true, front: 'y+', short: 'หน้าห้อง 14' },
+    R14:  { b: 'SPC', r: [58, 106, 6, 6], kind: 'roomA', room: true, wait: 'W14', short: 'ห้อง 14', gate: [[61, 106]] },
     // shortcut: ขนาดห้องและที่นั่งยังไม่ได้รับแจ้ง ใช้ 8 ไปก่อน — แก้เมื่อหน่วยงานแจ้งจำนวนจริง
     RIGHT: { b: 'RIGHT', r: [72, 116, 9, 7], kind: 'room2', cap: 8, face: 'x-', top: 4.6 }
   };

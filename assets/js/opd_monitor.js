@@ -2244,7 +2244,7 @@
           '<span class="st ' + (a.n ? 'ok' : '') + '">' + (a.n ? 'มีผู้ป่วย' : 'ว่าง') + '</span>', [a.served + ' ราย', a.served]] };
       }).sort(function (p, q) { return !!q.on - !!p.on; }).map(function (r) { return r.c; });
       var day = doctorDay(), seen = day.reduce(function (s, r) { return s + r.n; }, 0);
-      openModal('แพทย์', statTiles([['อยู่ห้องตรวจ 1–11 ขณะนี้', s.drNow || 0, 'คน'], ['ออกตรวจทั้งวัน', data.doctors, 'คน'],
+      openModal('แพทย์', statTiles([['อยู่ห้องตรวจ 1–11, 14 ขณะนี้', s.drNow || 0, 'คน'], ['ออกตรวจทั้งวัน', data.doctors, 'คน'],
         ['ผู้ป่วยต่อแพทย์ (เฉลี่ย)', day.length ? (seen / day.length).toFixed(1) : '–', 'คน']]) +
         table(['ห้องตรวจ', 'แพทย์', 'ขณะนี้', '#ตรวจแล้ว'], rows) +
         '<details class="src"><summary>ที่มาของข้อมูล</summary><p class="muted">ชื่อแพทย์ในห้อง = ผู้บันทึกตรวจล่าสุดในห้องนั้น (ovst_service_time) ขึ้นหลังตรวจรายแรกเสร็จ และหายไปเมื่อไม่มีรายใหม่เกิน 30 นาที · แสดงเฉพาะผู้ที่เข้าสู่ระบบ · ออกตรวจทั้งวัน = ทุกห้องรวม ER / ARI / คลินิกพิเศษ ดูรายคนที่เมนู สรุป → แพทย์ที่ออกตรวจ · ห้องตรวจจากชื่อแผนก "ห้องตรวจ N" ในคิว ไม่มีเลขห้อง = จัดห้องตามรหัสแพทย์ · ข้อมูลพยาบาลยังไม่มีใน HOSxP ส่วนที่ใช้</p></details>',
