@@ -142,7 +142,7 @@
         // หน้าห้องตรวจ: เก้าอี้ชิดด้านประตูห้อง ที่เหลือยืนเรียงเป็นแถว (ใกล้ประตูก่อน) · โถงรอ: ยืนอย่างเดียว
         var fx1 = L.front === 'x+', gap = L.front ? 0.75 : 0.95;
         for (var ci = 0; ci < (L.cap || 0); ci++) seats.push(fx1 ? [x + w - 0.8, y + 0.7 + ci * 1.1] : [x + 0.9 + ci * 1.3, y + d - 0.8]);
-        for (var gy = y + (L.counter ? 2.2 : 0.6); gy <= y + d - 0.5; gy += gap) {   // มีเคาน์เตอร์: ยืนหน้าเคาน์เตอร์
+        for (var gy = y + (L.counter || L.desk ? 2.2 : 0.6); gy <= y + d - 0.5; gy += gap) {   // มีเคาน์เตอร์: ยืนหน้าเคาน์เตอร์
           for (var gx = x + 0.6; gx <= x + w - 0.5; gx += gap) {
             if (seats.every(function (s) { return Math.hypot(s[0] - gx, s[1] - gy) > 0.7; })) grid.push([gx, gy]);
           }
@@ -809,7 +809,13 @@
     areas.forEach(function (a) {
       if (!a.L.open) roomWalls(a.x, a.y, a.w, a.d, a.L.b, a.L.room || a.L.walls4);
       if (a.L.counter) counter(a.x, a.y, a.w);
-      if (a.L.room) {
+      if (a.L.desk) {   // โต๊ะแบบห้องตรวจ กลับด้าน: เจ้าหน้าที่ฝั่ง −y หันหน้าไปทาง +y (ทางเข้าอาคาร) จอหันเข้าหาเจ้าหน้าที่
+        var pw = Math.min(2.8, a.w - 1.6), px = a.x + (a.w - pw) / 2, py = a.y + 0.9;
+        longBox(px, py, 0, pw, 1.1, 0.85, ['#f1f5f9', '#c3cedb', '#aebccc'], [{ a: px + pw / 2 - 0.35, b: px + pw / 2 + 0.35, draw: function () {
+          box(px + pw / 2 - 0.35, py + 0.1, 0.85, 0.7, 0.1, 0.45, '#334155', '#1e293b', '#0f172a');
+        } }]);
+        (function (sx, sy, id) { statics.push({ k: sx + sy, draw: function () { if (staffOn(id)) drawStaff(sx, sy); } }); })(a.cx, a.y + 0.35, a.id);
+      }      if (a.L.room) {
         var dw = Math.min(2.8, a.w - 1.6), dx = a.x + (a.w - dw) / 2, dy = a.y + a.d - 2.4;
         longBox(dx, dy, 0, dw, 1.1, 0.85, ['#f1f5f9', '#c3cedb', '#aebccc'], [{ a: dx + dw / 2 - 0.35, b: dx + dw / 2 + 0.35, draw: function () {
           box(dx + dw / 2 - 0.35, dy + 0.9, 0.85, 0.7, 0.1, 0.45, '#334155', '#1e293b', '#0f172a');
