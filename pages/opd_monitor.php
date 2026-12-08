@@ -140,15 +140,14 @@ $loggedIn = provider_is_logged_in();
     <button type="button" class="trfollow" id="trFollow" hidden><i class="fa-solid fa-video"></i> กล้องติดตามผู้ป่วย</button>
 </aside>
 
-<aside class="walert card" id="waitAlert" role="alert" hidden>
-    <header>
+<section class="walert card" id="waitAlert" aria-label="จุดที่มีผู้ป่วยรอเกิน 2 ชั่วโมง">
+    <header title="นับผู้ป่วยที่รออยู่ที่จุดนั้นเกิน 120 นาที ณ เวลาที่ดู · ไม่นับค้างในระบบ / รอปิดสิทธิ์">
         <span class="wa-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
-        <b>มีผู้ป่วยรอเกิน 2 ชั่วโมง</b>
-        <button type="button" id="waClose" aria-label="ปิดการแจ้งเตือน"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <b>รอเกิน 2 ชั่วโมง</b>
+        <small id="waCount"></small>
     </header>
     <ul id="waList"></ul>
-    <small>กดชื่อจุดเพื่อดูรายชื่อ · ไม่นับผู้ป่วยค้างในระบบ / รอปิดสิทธิ์</small>
-</aside>
+</section>
 
 <footer class="legend card">
     <b>ผู้ป่วย</b>

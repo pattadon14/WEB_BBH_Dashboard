@@ -142,7 +142,7 @@
         // หน้าห้องตรวจ: เก้าอี้ชิดด้านประตูห้อง ที่เหลือยืนเรียงเป็นแถว (ใกล้ประตูก่อน) · โถงรอ: ยืนอย่างเดียว
         var fx1 = L.front === 'x+', gap = L.front ? 0.75 : 0.95;
         for (var ci = 0; ci < (L.cap || 0); ci++) seats.push(fx1 ? [x + w - 0.8, y + 0.7 + ci * 1.1] : [x + 0.9 + ci * 1.3, y + d - 0.8]);
-        for (var gy = y + 0.6; gy <= y + d - 0.5; gy += gap) {
+        for (var gy = y + (L.counter ? 2.2 : 0.6); gy <= y + d - 0.5; gy += gap) {   // มีเคาน์เตอร์: ยืนหน้าเคาน์เตอร์
           for (var gx = x + 0.6; gx <= x + w - 0.5; gx += gap) {
             if (seats.every(function (s) { return Math.hypot(s[0] - gx, s[1] - gy) > 0.7; })) grid.push([gx, gy]);
           }
@@ -2128,29 +2128,27 @@
   function asOf(all) { return data.date_label + ' · ณ ' + hhmm(state.T) + ' น.' + (state.dep && !all ? ' · เฉพาะแผนกที่เลือก' : ''); }
 
   // รายชื่อผู้ป่วยที่จุดบริการ (รวมคนที่อยู่ในห้องตรวจของจุดนั้น) — ชื่อ/HN เฉพาะผู้ที่เข้าสู่ระบบ
-  // ไม่ส่ง a = ทุกคนใน รพ. (นับเหมือนการ์ด "ผู้ป่วยใน รพ.")
-  // ป๊อปอัปแจ้งเตือนจุดที่มีผู้ป่วยรอเกิน 2 ชม. ณ เวลาที่ดู · ปิดแล้วจะเด้งอีกเมื่อมีจุดใหม่เข้ามา
-  var alertKey = '', alertHidden = '';
+  // การ์ดจุดที่มีผู้ป่วยรอเกิน 2 ชม. ณ เวลาที่ดู (แสดงตลอด ใต้แถว KPI ซ้าย)
+  var alertHtml = null;
   function updateAlert() {
     var hot = areas.filter(function (a) { return a.over2; }).sort(function (p, q) { return q.max - p.max; });
-    var key = hot.map(function (a) { return a.id; }).sort().join(','), el = $('waitAlert');
-    if (!hot.length || alertHidden && hot.every(function (a) { return alertHidden.split(',').indexOf(a.id) >= 0; })) {
-      el.hidden = true;
-      if (!hot.length) alertHidden = '';
-      return;
-    }
-    var html = hot.map(function (a) {
-      return '<li><button type="button" data-al="' + a.id + '"><b>' + esc(a.title) + '</b><span>' + a.over2 + ' คน · นานสุด ' + mins(a.max) + '</span></button></li>';
-    }).join('');
-    if (el.hidden || html !== alertKey) { $('waList').innerHTML = html; alertKey = html; }
-    el.dataset.key = key;
-    el.hidden = false;
+    var html = hot.length ? hot.map(function (a) {
+      var m = Math.round(a.max);
+      return '<li><button type="button" data-al="' + a.id + '" title="ดูรายชื่อผู้ป่วย"><b>' + esc(a.title) + '</b><span>' + a.over2 + ' คน · นานสุด ' +
+        Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' น.</span></button></li>';
+    }).join('') : '<li class="none">ไม่มีจุดที่รอเกิน 2 ชม.</li>';
+    if (html === alertHtml) return;
+    alertHtml = html;
+    $('waList').innerHTML = html;
+    $('waCount').textContent = hot.length ? hot.length + ' จุด' : '';
+    $('waitAlert').classList.toggle('ok', !hot.length);
   }
   $('waitAlert').onclick = function (e) {
     var b = e.target.closest('[data-al]');
-    if (b) { areaPopup(areas.find(function (a) { return a.id === b.dataset.al; })); return; }
-    if (e.target.closest('#waClose')) { alertHidden = this.dataset.key || ''; this.hidden = true; }
+    if (b) areaPopup(areas.find(function (a) { return a.id === b.dataset.al; }));
   };
+
+  // ไม่ส่ง a = ทุกคนใน รพ. (นับเหมือนการ์ด "ผู้ป่วยใน รพ.")
 
   function areaPopup(a) {
     var ps = [], cnt = { over: 0, appt: 0, walk: 0 }, dname = {};

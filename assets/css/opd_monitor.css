@@ -205,8 +205,7 @@ button, select { cursor: pointer; }
 .zoom {
     position: fixed;
     left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
+    bottom: calc(var(--pb, 128px) + 50px);   /* ชิดเหนือแถบคำอธิบายสี เว้นที่ให้การ์ดรอเกิน 2 ชม. */
     z-index: 4;
     display: flex;
     flex-direction: column;
@@ -400,35 +399,34 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
 .legend b { font-weight: 600; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
-/* ---------- ป๊อปอัปแจ้งเตือนรอเกิน 2 ชม. (ขวาบนของผัง ไม่ทับการ์ดติดตามด้านซ้าย) ---------- */
+/* ---------- การ์ดจุดที่รอเกิน 2 ชม. (ซ้าย ใต้แถว KPI เหนือปุ่มซูม) ---------- */
 .walert {
     position: fixed;
-    top: 170px;
-    right: 404px;
-    z-index: 5;
-    width: 320px;
-    max-height: 40vh;
+    top: 166px;
+    left: 12px;
+    z-index: 4;
+    width: 310px;
+    max-height: max(96px, calc(100vh - var(--pb, 128px) - 440px));   /* ไม่ทับปุ่มซูมด้านล่าง */
     overflow-y: auto;
-    padding: 12px 14px;
-    border: 1px solid #fecaca;
+    padding: 10px 12px;
     border-left: 4px solid #dc2626;
-    animation: waIn .25s ease-out;
 }
-.walert[hidden] { display: none; }
-.walert header { display: flex; align-items: center; gap: 10px; }
+.walert.ok { border-left-color: #1fa463; }
+.track:not([hidden]) ~ .walert { display: none; }   /* ติดตามผู้ป่วยอยู่: การ์ดติดตามใช้ที่ตรงนี้ */
+.walert header { display: flex; align-items: center; gap: 8px; }
 .walert header b { flex: 1; color: #991b1b; font-weight: 600; }
-.wa-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #fee2e2; color: #dc2626; }
-#waClose { width: 36px; height: 36px; margin: -6px -8px -6px 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.05rem; }
-#waList { list-style: none; margin: 8px 0 6px; padding: 0; }
-#waList button { display: flex; flex-direction: column; gap: 1px; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 9px; background: #fef2f2; color: var(--ink); text-align: left; }
-#waList li + li { margin-top: 4px; }
+.walert.ok header b { color: var(--ink); }
+.walert header small { color: #b91c1c; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wa-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: #fee2e2; color: #dc2626; font-size: .85rem; }
+.walert.ok .wa-icon { background: #dcfce7; color: #15803d; }
+#waList { list-style: none; margin: 6px 0 0; padding: 0; }
+#waList li + li { margin-top: 3px; }
+#waList button { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: #fef2f2; color: var(--ink); text-align: left; }
 #waList button:hover { background: #fee2e2; }
-#waList b { font-weight: 600; }
-#waList span { color: #b91c1c; font-size: .84rem; font-variant-numeric: tabular-nums; }
-.walert small { color: var(--muted); font-size: .76rem; }
+#waList b { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; font-size: .86rem; white-space: nowrap; text-overflow: ellipsis; }
+#waList span { flex: 0 0 auto; color: #b91c1c; font-size: .8rem; font-variant-numeric: tabular-nums; }
+#waList .none { color: var(--muted); font-size: .84rem; }
 .walert button:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }
-@keyframes waIn { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .walert { animation: none; } }
 
 /* ---------- ตัวเล่น ---------- */
 .player {
@@ -653,7 +651,7 @@ tr:hover > td > .golink { color: var(--g); }
     .kpi b { font-size: 1.2rem; }
     .kpi span { display: none; }
     /* จอแคบซูมด้วยนิ้ว: เหลือแค่ปุ่มซ่อนเมนู มุมซ้ายแถวเดียวกับปุ่ม "เมนู" */
-    .zoom { top: 186px; transform: none; padding: 4px; }
+    .zoom { top: 186px; bottom: auto; padding: 4px; }
     .zoom button { display: none; }
     .zoom #zUi { display: block; width: 44px; height: 44px; }
     .menu { top: 186px; width: auto; flex-direction: column; }
@@ -663,7 +661,7 @@ tr:hover > td > .golink { color: var(--g); }
     .menu.collapsed button:not([data-act="toggle"]) { display: none; }
     /* จุดบริการ: แผ่นเลื่อนจากล่าง เปิดจากเมนู */
     .panel { display: none; top: auto; left: 8px; right: 8px; bottom: 8px; z-index: 8; width: auto; }
-    .walert { top: 240px; left: 12px; right: 12px; width: auto; }
+    .walert { top: 240px; left: 68px; right: 12px; width: auto; max-height: 120px; }
     .panel, body.is-live .panel { max-height: 72dvh; }
     .panel.open { display: flex; }
     .pclose { display: block; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; }
