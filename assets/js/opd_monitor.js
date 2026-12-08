@@ -122,6 +122,11 @@
   function P(x, y, z) {
     return [cam.ox + (x - y) * C30 * cam.k, cam.oy + ((x + y) * S30 - (z || 0) * ZK) * cam.k];
   }
+  // จุดบนพื้น (x, y) กว้างราว r เมตร อยู่ในจอไหม — เผื่อด้านล่างให้ของสูง (ผนัง เสาไฟ ~4 ม.) ที่ฐานพ้นจอแต่ยอดยังเห็น
+  function onScreen(x, y, r) {
+    var s = P(x, y, 0), m = (r + 1) * cam.k;
+    return s[0] > -m && s[0] < W + m && s[1] > -m && s[1] < H + m + 4 * cam.k;
+  }
 
   // ------------------------------------------------------------------ เรขาคณิต
   var spare = 0;
@@ -666,7 +671,7 @@
       var posts = {};
       function seg(X, c, a, b, st) {
         WALLS.push(X ? [a, c, b, c] : [c, a, c, b]);
-        statics.push({ k: (a + b) / 2 + c - 0.05, draw: X ? function () {
+        statics.push({ k: (a + b) / 2 + c - 0.05, x: X ? (a + b) / 2 : c, y: X ? c : (a + b) / 2, r: 1, draw: X ? function () {
           poly([[a, c, 0], [b, c, 0], [b, c, st.h], [a, c, st.h]], st.face, null);
           poly([[a, c - st.t, st.h], [b, c - st.t, st.h], [b, c, st.h], [a, c, st.h]], st.cap);
         } : function () {
@@ -680,7 +685,7 @@
         if (posts[key] && posts[key] >= st.h) return;
         if (st === IN && onBldEdge(px, py)) return;   // ชนผนังนอกอาคาร (สูงกว่า) ไม่ต้องมีเสา
         posts[key] = st.h;
-        statics.push({ k: px + py - st.t, draw: function () { box(px - st.t, py - st.t, 0, st.t, st.t, st.h, st.cap, st.face, st.side); } });
+        statics.push({ k: px + py - st.t, x: px, y: py, r: 0.5, draw: function () { box(px - st.t, py - st.t, 0, st.t, st.t, st.h, st.cap, st.face, st.side); } });
       }
       Object.keys(RUNS).forEach(function (key) {
         var R = RUNS[key], X = R.o === 'x', c = R.c, m = [];
@@ -719,7 +724,7 @@
           var bx = X ? x + a : x, by = X ? y : y + a, bw = X ? b - a : w, bd = X ? d : b - a;
           var on = (extra || []).filter(function (e) { var m = (e.a + e.b) / 2; return m >= o + a && m < o + b; });
           var ov = b < L - 0.001 ? 0.03 : 0;   // ท่อนถัดไปวาดทับส่วนเกินนี้ → ไม่เห็นรอยต่อเป็นเส้น
-          statics.push({ k: bx + bw / 2 + by + bd / 2, draw: function () {
+          statics.push({ k: bx + bw / 2 + by + bd / 2, x: bx + bw / 2, y: by + bd / 2, r: Math.max(bw, bd) / 2 + 0.5, draw: function () {
             box(bx, by, z, bw + (X ? ov : 0), bd + (X ? 0 : ov), h, c[0], c[1], c[2]);
             on.forEach(function (e) { e.draw(); });
           } });
@@ -755,7 +760,7 @@
     DECOR.forEach(function (o) { (o.gate || []).forEach(function (gt) { DOORS.push([gt[0], gt[1], gt[2] || 1.2]); }); });
     // เสาไฟถนน: เสา + แขน + โคม (กลางคืนโคมสว่าง)
     LAMPS.forEach(function (l) {
-      statics.push({ k: l[0] + l[1], draw: function () { drawLamp(l[0], l[1]); } });
+      statics.push({ k: l[0] + l[1], x: l[0], y: l[1], r: 2, draw: function () { drawLamp(l[0], l[1]); } });
     });
     SITE.forEach(function (s) {
       statics.push({ k: s.sign[0] + s.sign[1] + 0.5, draw: function () { drawSign(s.name, s.sign[0], s.sign[1], 'rgba(100,116,139,.92)'); } });
@@ -814,7 +819,7 @@
         longBox(px, py, 0, pw, 1.1, 0.85, ['#f1f5f9', '#c3cedb', '#aebccc'], [{ a: px + pw / 2 - 0.35, b: px + pw / 2 + 0.35, draw: function () {
           box(px + pw / 2 - 0.35, py + 0.1, 0.85, 0.7, 0.1, 0.45, '#334155', '#1e293b', '#0f172a');
         } }]);
-        (function (sx, sy, id) { statics.push({ k: sx + sy, draw: function () { if (staffOn(id)) drawStaff(sx, sy); } }); })(a.cx, a.y + 0.35, a.id);
+        (function (sx, sy, id) { statics.push({ k: sx + sy, x: sx, y: sy, r: 1, draw: function () { if (staffOn(id)) drawStaff(sx, sy); } }); })(a.cx, a.y + 0.35, a.id);
       }      if (a.L.room) {
         var dw = Math.min(2.8, a.w - 1.6), dx = a.x + (a.w - dw) / 2, dy = a.y + a.d - 2.4;
         longBox(dx, dy, 0, dw, 1.1, 0.85, ['#f1f5f9', '#c3cedb', '#aebccc'], [{ a: dx + dw / 2 - 0.35, b: dx + dw / 2 + 0.35, draw: function () {
@@ -822,11 +827,11 @@
         } }]);
       }
       a.chairs.forEach(function (c) {
-        statics.push({ k: c[0] + c[1] - 0.2, draw: function () { drawChair(c[0], c[1], a.L.front || a.L.face); } });
+        statics.push({ k: c[0] + c[1] - 0.2, x: c[0], y: c[1], r: 1, draw: function () { drawChair(c[0], c[1], a.L.front || a.L.face); } });
       });
     });
     TREES.forEach(function (t) {
-      statics.push({ k: t[0] + t[1], draw: function () {
+      statics.push({ k: t[0] + t[1], x: t[0], y: t[1], r: 2, draw: function () {
         var b = P(t[0], t[1], 0);
         ctx.fillStyle = 'rgba(0,0,0,.12)';
         ctx.beginPath(); ctx.ellipse(b[0] + 0.5 * cam.k, b[1], 1.0 * cam.k, 0.45 * cam.k, 0, 0, 7); ctx.fill();
@@ -1005,7 +1010,7 @@
   function drawStaff(x, y) {
     if (cam.k * 1.1 < 5) return;
     var b = P(x, y, 0);
-    drawChibi(b[0], b[1], cam.k * 1.1, { shirt: '#38bdf8', pants: '#1e3a8a', sit: true, walk: null });
+    chibi(b[0], b[1], cam.k * 1.1, { shirt: '#38bdf8', pants: '#1e3a8a', sit: true, walk: null });
   }
   var DESK = ['#e7d3b1', '#c9ad83', '#b89a6f'], DARK = ['#334155', '#1e293b', '#0f172a'];
   // โต๊ะคอม → ชิ้นส่วน { k ความลึก, draw } แยกกัน: เจ้าหน้าที่ · โต๊ะ (+จอ CPU คีย์บอร์ด) · เก้าอี้ผู้ป่วย
@@ -1014,14 +1019,14 @@
   // dir 'y-' = โต๊ะยาวตามแกน x ชิดผนังหลัง · เจ้าหน้าที่ฝั่ง −y · ผู้ป่วยฝั่ง +y หันหน้าเข้าโต๊ะ
   function propParts(o) {
     var x = o.x, y = o.y, kb = ['#64748b', '#475569', '#334155'];
-    var staff = function (sx, sy) { return { k: sx + sy, draw: function () { if (staffOn(o.on)) drawStaff(sx, sy); } }; };
-    var chair = function (cx, cy, f) { return { k: cx + cy - 0.2, draw: function () { drawChair(cx, cy, f); } }; };
+    var staff = function (sx, sy) { return { k: sx + sy, x: sx, y: sy, r: 1, draw: function () { if (staffOn(o.on)) drawStaff(sx, sy); } }; };
+    var chair = function (cx, cy, f) { return { k: cx + cy - 0.2, x: cx, y: cy, r: 1, draw: function () { drawChair(cx, cy, f); } }; };
     if (o.t === 'chair') return [chair(x, y, o.face)];
     if (o.dir === 'y' || o.dir === 'y-') {
       var back = o.dir === 'y-', my = back ? y + 0.15 : y + 0.35, ky = back ? y + 0.1 : y + 0.6;
       return [
         chair(x, back ? y + 1.6 : y - 0.6, back ? 'y-' : null),
-        { k: x + y + 0.5, draw: function () {
+        { k: x + y + 0.5, x: x, y: y, r: 2, draw: function () {
           box(x - 1.1, y, 0, 2.2, 1.0, 0.75, DESK[0], DESK[1], DESK[2]);
           box(x - 0.55, my, 0.75, 1.1, 0.08, 0.6, DARK[0], DARK[1], DARK[2]);
           box(x + 0.6, y + 0.4, 0.75, 0.25, 0.25, 0.35, DARK[0], DARK[1], DARK[2]);
@@ -1032,7 +1037,7 @@
     }
     return [
       staff(x - 0.7, y),
-      { k: x + 0.5 + y, draw: function () {
+      { k: x + 0.5 + y, x: x, y: y, r: 2, draw: function () {
         box(x, y - 1.1, 0, 1.0, 2.2, 0.75, DESK[0], DESK[1], DESK[2]);
         box(x + 0.55, y - 0.55, 0.75, 0.08, 1.1, 0.6, DARK[0], DARK[1], DARK[2]);      // จอหันหาเจ้าหน้าที่
         box(x + 0.6, y + 0.15, 0.75, 0.25, 0.25, 0.35, DARK[0], DARK[1], DARK[2]);     // CPU
@@ -1104,6 +1109,28 @@
     ctx.quadraticCurveTo(x - r, bottom, x - r, bottom - rb);
     ctx.closePath();
   }
+  // หุ่นวาดครั้งเดียวต่อแบบ (สีเสื้อ × กางเกง × นั่ง/ยืน × ท่าเดิน 12 ท่า × ขนาดซูมเป็นขั้น ~9%) เก็บเป็นรูป แล้ววางรูปทุกเฟรม
+  // เร็วกว่าวาด path ใหม่ทุกตัวทุกเฟรมหลายเท่า · ขนาดที่ไม่ตรงขั้นย่อ/ขยายรูปไม่เกิน ~4.5%
+  var SPR = new Map(), WALK_F = 12, TAU = Math.PI * 2;
+  function chibi(x, by, k, o) {
+    var ratio = Math.round(k / cam.k * 100) / 100, kb = Math.pow(2, Math.round(Math.log2(k) * 8) / 8), f = -1;
+    if (o.walk !== null) f = Math.floor(((o.walk % TAU) + TAU) % TAU / TAU * WALK_F) % WALK_F;
+    var key = o.shirt + o.pants + (o.sit ? 's' : '') + f + '|' + kb + '|' + ratio + '|' + DPR, s = SPR.get(key);
+    if (!s) {
+      if (SPR.size > 800) SPR.clear();
+      var w = Math.ceil(kb * 0.6) + 4, h = Math.ceil(kb * 1.55) + 4, cv = document.createElement('canvas');
+      cv.width = Math.ceil(w * DPR); cv.height = Math.ceil(h * DPR);
+      var main = ctx, mainK = cam.k;
+      ctx = cv.getContext('2d'); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); cam.k = kb / ratio;
+      var m = drawChibi(w / 2, h - 2, kb, { shirt: o.shirt, pants: o.pants, sit: o.sit, walk: f < 0 ? null : f / WALK_F * TAU });
+      ctx = main; cam.k = mainK;
+      s = { cv: cv, w: w, h: h, hy: m.hy - (h - 2), hr: m.hr };
+      SPR.set(key, s);
+    }
+    var sc = k / kb;
+    ctx.drawImage(s.cv, x - s.w / 2 * sc, by - (s.h - 2) * sc, s.w * sc, s.h * sc);
+    return { hy: by + s.hy * sc, hr: s.hr * sc };
+  }
   function drawChibi(x, by, k, o) {
     var z0 = o.sit ? 0.42 : 0;
     var walking = o.walk !== null;
@@ -1143,37 +1170,50 @@
       ctx.beginPath(); ctx.arc(x, base[1] - 0.7 * k * ZK, Math.max(2, 0.36 * k), 0, 7); ctx.fill(); ctx.stroke();
       ctx.globalAlpha = 1; return;
     }
-    var h = drawChibi(x, base[1], k, {
+    var h = chibi(x, base[1], k, {
       shirt: shirt, pants: pants, sit: p.sit && !p.walking,
       walk: p.walking ? performance.now() / 95 + p.ph : null
     });
     var hy = h.hy, hr = h.hr;
     ctx.globalAlpha = 1;
+    if (camMoving) return;   // ระหว่างลาก/ซูม: ซ่อนอีโมจิชั่วคราว ภาพลื่นขึ้น · หยุดแล้วกลับมาเอง
     var ht = p.heart ? performance.now() - p.heart : 1e9;
     if (ht < 2500 && cam.k >= 4) {
       var f = ht / 2500;
       ctx.globalAlpha = Math.min(1, (1 - f) * 1.6);
-      ctx.font = Math.round(0.6 * k) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText('❤️', x, hy - hr - 0.05 * k - f * 0.9 * k);
-      ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+      emoji('❤️', Math.round(0.6 * k), x, hy - hr - 0.05 * k - f * 0.9 * k);
+      ctx.globalAlpha = 1;
       return;
     }
     var mood = areas[p.area] && isWait(areas[p.area]) ? MOOD[p.lv] : null;
     if (mood && cam.k >= 6 && !p.leaving) {
       var bob = Math.sin(performance.now() / 260 + p.x * 3) * 0.06 * k;
-      ctx.font = Math.round((p.lv === 'high' ? 0.62 : 0.5) * k) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText(mood, x, hy - hr - 0.05 * k + bob);
-      ctx.textAlign = 'left';
+      emoji(mood, Math.round((p.lv === 'high' ? 0.62 : 0.5) * k), x, hy - hr - 0.05 * k + bob);
     }
+  }
+  // อีโมจิ: วาดตัวอักษรสีครั้งเดียวต่อขนาด เก็บเป็นรูป (fillText อีโมจิทุกเฟรมช้า) · (x, y) = กึ่งกลางด้านล่าง
+  var EMO = new Map();
+  function emoji(ch, px, x, y) {
+    var key = ch + px + '|' + DPR, s = EMO.get(key);
+    if (!s) {
+      var w = Math.ceil(px * 1.4), h = Math.ceil(px * 1.3), cv = document.createElement('canvas');
+      cv.width = Math.ceil(w * DPR); cv.height = Math.ceil(h * DPR);
+      var c2 = cv.getContext('2d');
+      c2.setTransform(DPR, 0, 0, DPR, 0, 0);
+      c2.font = px + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+      c2.textAlign = 'center'; c2.textBaseline = 'bottom';
+      c2.fillText(ch, w / 2, h);
+      s = { cv: cv, w: w, h: h };
+      EMO.set(key, s);
+    }
+    ctx.drawImage(s.cv, x - s.w / 2, y - s.h, s.w, s.h);
   }
 
   // แพทย์ในห้องตรวจ: หุ่นแบบเดียวกัน เสื้อกาวน์ขาว ฐานเขียวเข้ม นั่งหลังโต๊ะ
   function drawDoctor(a) {
     var b = P(a.x + a.w / 2, a.y + a.d - 0.8, 0), k = cam.k * 1.1;
     if (k < 5) return;
-    drawChibi(b[0], b[1], k, { shirt: '#ffffff', pants: '#0f766e', sit: true, walk: null });
+    chibi(b[0], b[1], k, { shirt: '#ffffff', pants: '#0f766e', sit: true, walk: null });
   }
 
   // พื้นแต่ละจุดผสมสีความหนาแน่น (เขียว/เหลือง/แดง) ให้เห็นความแออัดจากระยะไกล
@@ -1183,7 +1223,12 @@
     return c + (a.dl === 'low' ? '30' : a.dl === 'mid' ? '4a' : '5c');
   }
 
+  // กล้องขยับ (ลาก ซูม เลื่อนไปหาจุด) ภายใน 200 ms ล่าสุด → ลดรายละเอียดชั่วคราว
+  var camMoving = false, camLast = '', camMovedAt = 0;
   function draw() {
+    var ck = cam.k + ',' + cam.ox + ',' + cam.oy, tNow = performance.now();
+    if (ck !== camLast) { camLast = ck; camMovedAt = tNow; }
+    camMoving = tNow - camMovedAt < 200;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#e9efeb'; ctx.fillRect(0, 0, W, H);
@@ -1229,14 +1274,17 @@
     drawWallAO();
 
     var dyn = [];
-    people.forEach(function (p) { if (p.vis) dyn.push({ k: p.x + p.y, p: p }); });
-    areas.forEach(function (a) { if (a.L.room && a.n) dyn.push({ k: a.x + a.w / 2 + a.y + a.d - 0.8, doc: a }); });
+    people.forEach(function (p) { if (p.vis && onScreen(p.x, p.y, 1)) dyn.push({ k: p.x + p.y, p: p }); });   // นอกจอไม่วาด
+    areas.forEach(function (a) { if (a.L.room && a.n && onScreen(a.cx, a.cy, a.w)) dyn.push({ k: a.x + a.w / 2 + a.y + a.d - 0.8, doc: a }); });
     dyn.sort(function (a, b) { return a.k - b.k; });
     for (var si = 0, di = 0; si < statics.length || di < dyn.length;) {
       if (di < dyn.length && (si >= statics.length || dyn[di].k < statics[si].k)) {
         var it = dyn[di++];
         if (it.p) drawPerson(it.p); else drawDoctor(it.doc);
-      } else statics[si++].draw();
+      } else {
+        var st = statics[si++];
+        if (st.x === undefined || onScreen(st.x, st.y, st.r)) st.draw();
+      }
     }
     drawLighting(state.T);
     // ป้ายข้อความเล็กและโปร่ง ให้เห็นผังชัด
@@ -1314,16 +1362,25 @@
   }
 
   function labelName(a) { return a.L.short && cam.k < 24 ? a.L.short : a.name; }
+  // ความกว้างข้อความ: วัดครั้งเดียวต่อข้อความ+ฟอนต์ (ป้ายเดิมทุกเฟรม) · ฟอนต์โหลดเสร็จแล้ววัดใหม่
+  var TW = new Map();
+  function textW(font, s) {
+    var key = font + '|' + s, w = TW.get(key);
+    if (w === undefined) {
+      if (TW.size > 3000) TW.clear();
+      ctx.font = font; w = ctx.measureText(s).width; TW.set(key, w);
+    }
+    return w;
+  }
+  if (document.fonts) document.fonts.addEventListener('loadingdone', function () { TW.clear(); });
   function measureLabel(a, fs) {
     var served = roomsServed(a);
     var dr = doctorsIn(a.id).map(function (n) { return n.replace(/\s+\S+$/, ''); }).join(', ');   // ป้ายบนผัง: ไม่ใส่นามสกุล
     var name = labelName(a) + (dr && ' · ' + dr) + (served && W >= 900 ? ' · ตรวจแล้ว ' + served : '');   // จอแคบ: ตัดส่วนท้ายให้ป้ายสั้น
     var n = a.n;      // คนที่กำลังพบแพทย์นับที่ห้องตรวจ
     var cnt = (a.L.front ? 'รอ ' : '') + n + ' คน';
-    ctx.font = '500 ' + fs + 'px Kanit, sans-serif';   // น้ำหนักเดียวกับตอนวาด (renderLabel) ให้ความกว้างพอดี
-    var nw = ctx.measureText(name).width;
-    ctx.font = '600 ' + (fs - 2) + 'px Kanit, sans-serif';
-    var cw = ctx.measureText(cnt).width + 12;
+    var nw = textW('500 ' + fs + 'px Kanit, sans-serif', name);   // น้ำหนักเดียวกับตอนวาด (renderLabel) ให้ความกว้างพอดี
+    var cw = textW('600 ' + (fs - 2) + 'px Kanit, sans-serif', cnt) + 12;
     var pad = 8, h = fs + 10;
     return { name: name, cnt: cnt, n: n, nw: nw, cw: cw, pad: pad, h: h, w: nw + pad * 2 + cw + 5 };
   }
@@ -2497,7 +2554,8 @@
   }
 
   // ------------------------------------------------------------------ วนลูป
-  var prev = performance.now(), panelAt = 0;
+  var prev = performance.now(), panelAt = 0, drawMs = 0;
+  window.__bbhDrawMs = function () { return Math.round(drawMs * 10) / 10; };
   function frame(now) {
     var dt = Math.min(0.1, (now - prev) / 1000);
     prev = now;
@@ -2516,7 +2574,9 @@
       step(dt);
       zoomStep(dt);
       followCam(dt);
+      var t0 = performance.now();
       draw();
+      drawMs += (performance.now() - t0 - drawMs) * 0.1;   // เวลาวาดเฉลี่ยต่อเฟรม (ดูได้ที่ window.__bbhDrawMs())
       if (now - panelAt > 250) { updatePanel(); updateAlert(); drawTimeline(); updateTip(); renderTrack(); panelAt = now; }
       $('clock').textContent = hhmm(state.T);
     } else if (!W) {
