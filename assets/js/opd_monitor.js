@@ -1357,19 +1357,21 @@
     b.x = Math.max(6, Math.min(W - b.w - 6, p[0] - b.w / 2)); b.y = p[1] - h - 6;
     return b;
   }
+  function inView(p) { return p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H; }   // จุดปักป้าย (พิกัดจอ) อยู่ในจอ
   function drawLabels(fs) {
     var boxes = [];
     if (cam.k < LOD_SIDE) { labels = []; return; }
     var sides = cam.k < LOD_POINT;
-    if (sides) ZONES.forEach(function (z) { if (z.label) boxes.push(sideLabel(z, fs)); });
+    if (sides) ZONES.forEach(function (z) { if (z.label) { var sb = sideLabel(z, fs); if (inView([sb.ax, sb.ay])) boxes.push(sb); } });
     areas.forEach(function (a) {
       if (sides && zoneOf(a)) return;                // ระดับกลาง: จุดในอาคารผู้ป่วยนอกรวมไว้ที่ป้ายฝั่ง
       if (a.L.room && cam.k < 16) return;            // ห้องตรวจ: ป้ายเมื่อซูมเข้า (ยอดรวมอยู่ที่ ห้องตรวจแพทย์)
       if (W < 900 && cam.k < 10 && !(a.n + roomsIn(a))) return;   // จอแคบ: ป้ายเฉพาะจุดที่มีคน จนกว่าจะซูมเข้า
       if (a.L.front && !a.n && !roomsIn(a)) return;   // หน้าห้องที่ไม่มีใครรอและไม่มีใครตรวจ
+      var p = a.L.tag ? P(a.L.tag[0], a.L.tag[1], 1.2) : P(a.cx, a.cy, 1.2);
+      if (!inView(p)) return;                         // จุดหลุดจอ: ไม่ต้องมีป้ายลอยค้างที่ขอบจอ
       var b = measureLabel(a, fs);
-      b.a = a;
-      var p = a.L.tag ? P(a.L.tag[0], a.L.tag[1], 1.2) : P(a.cx, a.cy, 1.2);   // tag = จุดปักป้ายเอง (ไม่ให้บังโต๊ะ)   // ปักที่กึ่งกลางจุด ให้ป้ายชี้ตรงตำแหน่ง (ชนกันจะดันขึ้นพร้อมเส้นโยง)
+      b.a = a;   // tag = จุดปักป้ายเอง (ไม่ให้บังโต๊ะ)   // ปักที่กึ่งกลางจุด ให้ป้ายชี้ตรงตำแหน่ง (ชนกันจะดันขึ้นพร้อมเส้นโยง)
       b.ax = p[0]; b.ay = p[1];
       b.x = Math.max(6, Math.min(W - b.w - 6, p[0] - b.w / 2)); b.y = p[1] - b.h - 6;   // ไม่ล้นขอบจอ
       boxes.push(b);
