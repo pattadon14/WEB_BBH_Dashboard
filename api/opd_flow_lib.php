@@ -91,6 +91,9 @@ const FLOW_DOCTOR_HOLD = 30;    // แพทย์ยังอยู่ห้อ
 const FLOW_EXIT_RX = '/\bexit\b|หลังพบแพทย์/iu';
 // รอรับใบนัดที่ station ไหน อยู่ฝั่งนั้นเสมอ (OPD แจ้ง 4 ธ.ค. 2569): 076 Exit ทั่วไป · 131 Exit นัด
 const FLOW_EXIT_AREA = ['076' => 'DRWW', '131' => 'DRWA'];
+// station ของคลินิกพิเศษที่ชื่อไม่บอก (ผู้ใช้กำหนด 8 ธ.ค. 2569) → อาคารคลินิกพิเศษ ไม่ใช่ฝั่ง walk-in/นัด ของอาคารผู้ป่วยนอก
+// 213 หลังพบแพทย์ med · 218 หลังพบแพทย์ NCD · 239 NCD (เจ้าหน้าที่) · คลินิกอื่นในรายการเข้ากลุ่ม SPC จากชื่ออยู่แล้ว
+const FLOW_SPC_DEPS = ['213', '218', '239'];
 const FLOW_CASH_RX = '/เก็บเงิน|การเงิน|ชำระเงิน/u';
 const FLOW_PHARM_RX = '/จ่ายยา|ห้องยา/u';
 // แผนกที่ไม่ใช่ OPD — ไม่นับ visit ที่ลงทะเบียนแผนกนี้ในผัง: 133 PP (หลังคลอด)
@@ -161,7 +164,8 @@ function flow_deps(PDO $conn): array
     }
     $deps = [];
     foreach ($conn->query('SELECT depcode, department FROM kskdepartment') as $r) {
-        $deps[(string) $r['depcode']] = ['name' => (string) $r['department'], 'group' => flow_classify($r['department'])];
+        $code = (string) $r['depcode'];
+        $deps[$code] = ['name' => (string) $r['department'], 'group' => in_array($code, FLOW_SPC_DEPS, true) ? 'SPC' : flow_classify($r['department'])];
     }
     foreach (explode(',', flow_env('FLOW_DEP_MAP')) as $pair) {
         if (strpos($pair, '=') !== false) {
