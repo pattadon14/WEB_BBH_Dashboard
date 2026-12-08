@@ -88,7 +88,10 @@
   }
   // สีเสื้อ = ความเร่งด่วน (u จาก API) · กางเกง = เพศ
   var SHIRT = { 1: '#dc2626', 2: '#f97316', 3: '#facc15', 4: '#22c55e', 5: '#0d9488', 6: '#8b5cf6' };
-  var PANTS = { 1: '#3b82f6', 2: '#f472b6', 0: '#64748b' };
+  var PANTS = { 1: '#3b82f6', 2: '#a78bfa', 0: '#64748b' };   // หญิง = ม่วงอ่อน ไม่ชนสีชมพูของผู้ป่วยนัด
+  // สีตัวหุ่น = ประเภทผู้ป่วย (นัด ชมพู / walk-in เขียว) · ระดับ 1–3 (วิกฤต–เร่งด่วน) คงสีความเร่งด่วนไว้ให้เห็นก่อน
+  var SIDE = { 1: '#ec4899', 0: '#0d9488' };
+  function shirtOf(p) { return p.u >= 1 && p.u <= 3 ? SHIRT[p.u] : SIDE[p.ap ? 1 : 0]; }
   var MOOD = { mid: '😤', high: '😡' };
   var URG_NAME = { 1: 'วิกฤต', 2: 'ฉุกเฉิน', 3: 'เร่งด่วน', 4: 'กึ่งเร่งด่วน', 5: 'ทั่วไป', 6: 'สูงอายุ / พระภิกษุ / ผู้พิการ' };
   var hover = null;
@@ -560,7 +563,7 @@
     });
 
     // สถิติรายจุด — เวลารอใช้ "ค่ากลาง" (มัธยฐาน) ไม่ให้คนที่ค้างนานผิดปกติดึงตัวเลข
-    areas.forEach(function (a) { a.n = 0; a.waits = []; a.max = 0; a.closing = 0; a.parked = 0; a.stuck = 0; });
+    areas.forEach(function (a) { a.n = 0; a.waits = []; a.max = 0; a.over2 = 0; a.closing = 0; a.parked = 0; a.stuck = 0; });
     var worst = null, inSum = 0, capSum = 0, allWaits = [], drNow = {};   // HOSxP ลงชื่อแพทย์หลังตรวจเสร็จ → นับจากแพทย์ประจำห้อง · ไม่ได้เข้าสู่ระบบ = นับห้องที่มีผู้ป่วย
     people.forEach(function (p) {
       if (p.area < 0) return;
@@ -576,6 +579,7 @@
       a.waits.push(w);
       allWaits.push(w);
       if (w > a.max) a.max = w;
+      if (w > 120) a.over2++;   // ป๊อปอัปแจ้งเตือน: รอที่จุดนี้เกิน 2 ชม. (ไม่นับค้างในระบบ/รอปิดสิทธิ์)
       if (!worst || w > worst.w) worst = { w: w, a: a };
     });
     areas.forEach(function (a) {
@@ -1123,7 +1127,7 @@
 
   function drawPerson(p) {
     var k = cam.k * 1.25, base = P(p.x, p.y, 0);
-    var shirt = SHIRT[p.u] || SHIRT[5], pants = PANTS[p.g] || PANTS[0];
+    var shirt = shirtOf(p), pants = PANTS[p.g] || PANTS[0];
     var x = base[0];
     ctx.globalAlpha = p.a;
     ctx.fillStyle = 'rgba(15,23,42,.2)';
@@ -2125,6 +2129,29 @@
 
   // รายชื่อผู้ป่วยที่จุดบริการ (รวมคนที่อยู่ในห้องตรวจของจุดนั้น) — ชื่อ/HN เฉพาะผู้ที่เข้าสู่ระบบ
   // ไม่ส่ง a = ทุกคนใน รพ. (นับเหมือนการ์ด "ผู้ป่วยใน รพ.")
+  // ป๊อปอัปแจ้งเตือนจุดที่มีผู้ป่วยรอเกิน 2 ชม. ณ เวลาที่ดู · ปิดแล้วจะเด้งอีกเมื่อมีจุดใหม่เข้ามา
+  var alertKey = '', alertHidden = '';
+  function updateAlert() {
+    var hot = areas.filter(function (a) { return a.over2; }).sort(function (p, q) { return q.max - p.max; });
+    var key = hot.map(function (a) { return a.id; }).sort().join(','), el = $('waitAlert');
+    if (!hot.length || alertHidden && hot.every(function (a) { return alertHidden.split(',').indexOf(a.id) >= 0; })) {
+      el.hidden = true;
+      if (!hot.length) alertHidden = '';
+      return;
+    }
+    var html = hot.map(function (a) {
+      return '<li><button type="button" data-al="' + a.id + '"><b>' + esc(a.title) + '</b><span>' + a.over2 + ' คน · นานสุด ' + mins(a.max) + '</span></button></li>';
+    }).join('');
+    if (el.hidden || html !== alertKey) { $('waList').innerHTML = html; alertKey = html; }
+    el.dataset.key = key;
+    el.hidden = false;
+  }
+  $('waitAlert').onclick = function (e) {
+    var b = e.target.closest('[data-al]');
+    if (b) { areaPopup(areas.find(function (a) { return a.id === b.dataset.al; })); return; }
+    if (e.target.closest('#waClose')) { alertHidden = this.dataset.key || ''; this.hidden = true; }
+  };
+
   function areaPopup(a) {
     var ps = [], cnt = { over: 0, appt: 0, walk: 0 }, dname = {};
     data.deps.forEach(function (d) { dname[d.code] = d.name.replace(/^\d+\s*/, ''); });
@@ -2480,7 +2507,7 @@
       zoomStep(dt);
       followCam(dt);
       draw();
-      if (now - panelAt > 250) { updatePanel(); drawTimeline(); updateTip(); renderTrack(); panelAt = now; }
+      if (now - panelAt > 250) { updatePanel(); updateAlert(); drawTimeline(); updateTip(); renderTrack(); panelAt = now; }
       $('clock').textContent = hhmm(state.T);
     } else if (!W) {
       resize();
