@@ -141,12 +141,14 @@ $loggedIn = provider_is_logged_in();
 </aside>
 
 <section class="walert card" id="waitAlert" aria-label="จุดที่มีผู้ป่วยรอเกิน 2 ชั่วโมง">
-    <header title="นับผู้ป่วยที่รออยู่ที่จุดนั้นเกิน 120 นาที ณ เวลาที่ดู · ไม่นับค้างในระบบ / รอปิดสิทธิ์">
+    <button type="button" class="wa-head" id="waToggle" aria-expanded="false" aria-controls="waList"
+        title="นับผู้ป่วยที่รออยู่ที่จุดนั้นเกิน 120 นาที ณ เวลาที่ดู · ไม่นับค้างในระบบ / รอปิดสิทธิ์ · กดเพื่อดูรายการ">
         <span class="wa-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <b>รอเกิน 2 ชั่วโมง</b>
-        <small id="waCount"></small>
-    </header>
-    <ul id="waList"></ul>
+        <small id="waCount" aria-live="polite"></small>
+        <i class="fa-solid fa-chevron-down wa-chev" aria-hidden="true"></i>
+    </button>
+    <ul id="waList" hidden></ul>
 </section>
 
 <footer class="legend card">

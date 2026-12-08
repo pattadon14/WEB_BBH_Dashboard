@@ -2146,9 +2146,15 @@
     if (html === alertHtml) return;
     alertHtml = html;
     $('waList').innerHTML = html;
-    $('waCount').textContent = hot.length ? hot.length + ' จุด' : '';
+    $('waCount').textContent = hot.length ? hot.length + ' จุด' : 'ไม่มี';
     $('waitAlert').classList.toggle('ok', !hot.length);
   }
+  // กล่องแจ้งเตือนแสดงแค่จำนวนจุด · กดหัวกล่องเพื่อกาง/พับรายการด้านล่าง
+  $('waToggle').onclick = function () {
+    var open = this.getAttribute('aria-expanded') !== 'true';
+    this.setAttribute('aria-expanded', open);
+    $('waList').hidden = !open;
+  };
   $('waitAlert').onclick = function (e) {
     var b = e.target.closest('[data-al]');
     if (b) areaPopup(areas.find(function (a) { return a.id === b.dataset.al; }));

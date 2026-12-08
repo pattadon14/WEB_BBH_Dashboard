@@ -404,24 +404,33 @@ body.is-live .panel { max-height: calc(100vh - 172px); }   /* ข้อมูล
     position: fixed;
     top: 166px;
     left: 12px;
-    z-index: 4;
+    z-index: 5;
     width: 310px;
-    max-height: max(96px, calc(100vh - var(--pb, 128px) - 440px));   /* ไม่ทับปุ่มซูมด้านล่าง */
+    /* ปกติไม่ทับปุ่มซูม · จอเตี้ยกางแล้วยอมทับปุ่มซูมให้เห็นอย่างน้อย ~5 แถว (พับกลับได้) แต่ไม่เลยแถบด้านล่าง */
+    max-height: min(max(270px, calc(100vh - var(--pb, 128px) - 440px)), calc(100vh - 178px - var(--pb, 128px)));
     display: flex;
     flex-direction: column;
     overflow: hidden;   /* เลื่อนเฉพาะรายการ หัวการ์ดอยู่กับที่ */
-    padding: 10px 6px 10px 12px;
+    padding: 4px;
     border-left: 4px solid #dc2626;
 }
 .walert.ok { border-left-color: #1fa463; }
 .track:not([hidden]) ~ .walert { display: none; }   /* ติดตามผู้ป่วยอยู่: การ์ดติดตามใช้ที่ตรงนี้ */
-.walert header { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; padding-right: 6px; }
-.walert header b { flex: 1; color: #991b1b; font-weight: 600; }
-.walert.ok header b { color: var(--ink); }
-.walert header small { color: #b91c1c; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* หัวกล่อง = ปุ่มกาง/พับรายการ */
+.wa-head { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 8px 4px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.wa-head:hover { background: #fef2f2; }
+.walert.ok .wa-head:hover { background: #f0fdf4; }
+.wa-head b { flex: 1; min-width: 0; color: #991b1b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walert.ok .wa-head b { color: var(--ink); }
+.wa-head small { flex: 0 0 auto; padding: 2px 9px; border-radius: 99px; background: #dc2626; color: #fff; font-weight: 600; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.walert.ok .wa-head small { background: #dcfce7; color: #15803d; }
+.wa-chev { flex: 0 0 auto; color: var(--muted); font-size: .8rem; transition: transform .2s ease-out; }
+.wa-head[aria-expanded="true"] .wa-chev { transform: rotate(180deg); }
+.walert:not(.ok) .wa-icon { animation: waPing 1.8s ease-out infinite; }
+@keyframes waPing { from { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45); } to { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); } }
 .wa-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: #fee2e2; color: #dc2626; font-size: .85rem; }
 .walert.ok .wa-icon { background: #dcfce7; color: #15803d; }
-#waList { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 6px 0 0; padding: 0 6px 0 0; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #f3a5a5 transparent; }
+#waList { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 2px 0 4px; padding: 0 4px 0 8px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #f3a5a5 transparent; }
 #waList::-webkit-scrollbar { width: 6px; }
 #waList::-webkit-scrollbar-track { margin: 2px 0; border-radius: 99px; background: #fdecec; }
 #waList::-webkit-scrollbar-thumb { border: 0; border-radius: 99px; background: #f3a5a5; }
@@ -668,7 +677,7 @@ tr:hover > td > .golink { color: var(--g); }
     .menu.collapsed button:not([data-act="toggle"]) { display: none; }
     /* จุดบริการ: แผ่นเลื่อนจากล่าง เปิดจากเมนู */
     .panel { display: none; top: auto; left: 8px; right: 8px; bottom: 8px; z-index: 8; width: auto; }
-    .walert { top: 240px; left: 68px; right: 12px; width: auto; max-height: 120px; }
+    .walert { top: 250px; left: 12px; right: auto; width: min(310px, calc(100% - 24px)); max-height: min(50dvh, calc(100dvh - 262px - var(--pb, 150px))); }   /* ใต้ปุ่มเมนู/ซ่อนเมนู */
     .panel, body.is-live .panel { max-height: 72dvh; }
     .panel.open { display: flex; }
     .pclose { display: block; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; }
