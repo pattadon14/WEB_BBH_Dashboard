@@ -1187,8 +1187,10 @@
     }
     var mood = areas[p.area] && isWait(areas[p.area]) ? MOOD[p.lv] : null;
     if (mood && cam.k >= 6 && !p.leaving) {
-      var bob = Math.sin(performance.now() / 260 + p.x * 3) * 0.06 * k;
-      emoji(mood, Math.round((p.lv === 'high' ? 0.62 : 0.5) * k), x, hy - hr - 0.05 * k + bob);
+      var bob = Math.sin(performance.now() / 260 + p.x * 3) * 0.04 * k;
+      ctx.globalAlpha = 0.55 * p.a;   // จางลง ไม่ให้บังหุ่นและป้าย
+      emoji(mood, Math.round((p.lv === 'high' ? 0.44 : 0.36) * k), x, hy - hr - 0.03 * k + bob);
+      ctx.globalAlpha = 1;
     }
   }
   // อีโมจิ: วาดตัวอักษรสีครั้งเดียวต่อขนาด เก็บเป็นรูป (fillText อีโมจิทุกเฟรมช้า) · (x, y) = กึ่งกลางด้านล่าง
@@ -1288,9 +1290,9 @@
     }
     drawLighting(state.T);
     // ป้ายข้อความเล็กและโปร่ง ให้เห็นผังชัด
-    var fs = Math.round(Math.max(11, Math.min(14, cam.k * 0.85)));
+    var fs = Math.round(Math.max(10, Math.min(12, cam.k * 0.7)));
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    if (cam.k >= 6) ZONES.forEach(function (z) {
+    if (cam.k >= LOD_POINT) ZONES.forEach(function (z) {
       var p = P(z.r[0] + 1.2, z.r[1] + z.r[3] / 2, 0.01);
       ctx.font = '500 ' + (fs - 1) + 'px Kanit, sans-serif';
       ctx.globalAlpha = 0.7;
@@ -1326,9 +1328,34 @@
     var b = labels.find(function (b) { return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h; });
     return b ? b.a : null;
   }
+  // ป้ายตามระดับซูม: ไกล (< LOD_SIDE) = ชื่ออาคารบนเสาอย่างเดียว · กลาง = อาคารผู้ป่วยนอกรวมเป็นป้ายรายฝั่ง (ZONES.label)
+  // อาคารอื่นแสดงรายจุด · ใกล้ (>= LOD_POINT) = ป้ายทุกจุดบริการ · กดป้ายฝั่ง = ซูมเข้าไปดูรายจุด
+  var LOD_SIDE = 6, LOD_POINT = 11;
+  function zoneOf(a) {
+    return a.L.b === 'OPD' && ZONES.find(function (z) { var r = z.r; return a.cx > r[0] && a.cx < r[0] + r[2] && a.cy > r[1] && a.cy < r[1] + r[3]; });
+  }
+  function sideLabel(z, fs) {
+    var n = 0, rank = { ok: 0, mid: 1, high: 2 }, lv = 'ok';
+    areas.forEach(function (a) {
+      if (zoneOf(a) !== z) return;
+      n += a.n;
+      if (a.n && isWait(a) && a.lv && rank[a.lv] > rank[lv]) lv = a.lv;   // สีป้าย = จุดที่แย่ที่สุดในฝั่ง
+    });
+    var g = z.lbl = z.lbl || { L: {}, zoomTo: function () { focusXY(z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2, LOD_POINT + 3); } };
+    g.lv = lv;
+    var cnt = n + ' คน', nw = textW('500 ' + fs + 'px Kanit, sans-serif', z.label), cw = textW('600 ' + (fs - 2) + 'px Kanit, sans-serif', cnt) + 12;
+    var h = fs + 8, p = P(z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2, 1.2);
+    var b = { a: g, name: z.label, cnt: cnt, n: n, nw: nw, cw: cw, pad: 7, h: h, w: nw + 14 + cw + 5, ax: p[0], ay: p[1] };
+    b.x = Math.max(6, Math.min(W - b.w - 6, p[0] - b.w / 2)); b.y = p[1] - h - 6;
+    return b;
+  }
   function drawLabels(fs) {
     var boxes = [];
+    if (cam.k < LOD_SIDE) { labels = []; return; }
+    var sides = cam.k < LOD_POINT;
+    if (sides) ZONES.forEach(function (z) { if (z.label) boxes.push(sideLabel(z, fs)); });
     areas.forEach(function (a) {
+      if (sides && zoneOf(a)) return;                // ระดับกลาง: จุดในอาคารผู้ป่วยนอกรวมไว้ที่ป้ายฝั่ง
       if (a.L.room && cam.k < 16) return;            // ห้องตรวจ: ป้ายเมื่อซูมเข้า (ยอดรวมอยู่ที่ ห้องตรวจแพทย์)
       if (W < 900 && cam.k < 10 && !(a.n + roomsIn(a))) return;   // จอแคบ: ป้ายเฉพาะจุดที่มีคน จนกว่าจะซูมเข้า
       if (a.L.front && !a.n && !roomsIn(a)) return;   // หน้าห้องที่ไม่มีใครรอและไม่มีใครตรวจ
@@ -1381,7 +1408,7 @@
     var cnt = (a.L.front ? 'รอ ' : '') + n + ' คน';
     var nw = textW('500 ' + fs + 'px Kanit, sans-serif', name);   // น้ำหนักเดียวกับตอนวาด (renderLabel) ให้ความกว้างพอดี
     var cw = textW('600 ' + (fs - 2) + 'px Kanit, sans-serif', cnt) + 12;
-    var pad = 8, h = fs + 10;
+    var pad = 7, h = fs + 8;
     return { name: name, cnt: cnt, n: n, nw: nw, cw: cw, pad: pad, h: h, w: nw + pad * 2 + cw + 5 };
   }
   function renderLabel(b, fs) {
@@ -1666,7 +1693,7 @@
   }
   canvas.addEventListener('pointerup', up);
   // เปิดตอน click (หลัง pointerup) กันการแตะครั้งเดียวกันไปโดน popup ที่เพิ่งเปิด
-  canvas.addEventListener('click', function () { if (tapArea) areaPopup(tapArea); });
+  canvas.addEventListener('click', function () { if (tapArea) { if (tapArea.zoomTo) tapArea.zoomTo(); else areaPopup(tapArea); } });
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !ptrs.size) { hoverArea = null; showTip(null); } });
   canvas.addEventListener('wheel', function (e) {
