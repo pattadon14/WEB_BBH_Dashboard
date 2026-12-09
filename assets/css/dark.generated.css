@@ -1053,6 +1053,16 @@ html[data-theme="dark"] .oq-pop-note {
 html[data-theme="dark"] .opd-drill-table td.oq-bad {
     color: #fea095;
 }
+html[data-theme="dark"] .oq-sort i {
+    color: #a2adb6;
+}
+html[data-theme="dark"] .oq-sort:hover i,
+html[data-theme="dark"] .oq-sort.is-on i {
+    color: #89d8a9;
+}
+html[data-theme="dark"] .oq-sort:focus-visible {
+    outline: 2px solid #198754;
+}
 html[data-theme="dark"] .oq-over-total {
     color: #c2cfe3;
 }

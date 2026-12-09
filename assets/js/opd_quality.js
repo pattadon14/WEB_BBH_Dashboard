@@ -86,7 +86,7 @@
                 + `<span class="oq-sc-desc">${esc(s.desc)}</span>`
                 + `<span class="oq-sc-val">${durHtml(s.avg)} <small>เฉลี่ย</small></span>`
                 + `<span class="oq-sc-meta"><span>Median <b>${dur(s.p50)}</b></span><span>เป้า ≤ <b>${dur(s.target)}</b></span></span>`
-                + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></span>`
+                + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span></span>`
                 + late + '</button>';
         };
         // ช่องที่ 8 = เวลารวมต่อราย (พื้นเขียวเข้ม) ทำให้ตาราง 4 คอลัมน์เต็ม 2 แถว
@@ -120,6 +120,19 @@
             pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('.opd-drill-close')) pop.close(); });
         }
         const cell = (label, v, bad) => `<div${bad ? ' class="is-bad"' : ''}><small>${label}</small><b>${v}</b></div>`;
+        // ตารางจุดบริการ: คลิกหัวคอลัมน์เพื่อเรียง (คลิกซ้ำสลับมาก↔น้อย) · ค่าตั้งต้น = ราย มากไปน้อย
+        const COLS = [['name', 'จุดบริการ'], ['n', 'ราย'], ['p50', 'Median'], ['avg', 'Mean'], ['max', 'Max'], ['ok_pct', 'ทันเป้า'], ['over2', 'เกิน 2 ชม.']];
+        let sortKey = 'n', sortDesc = true;
+        const head = () => '<tr>' + COLS.map(([k, t]) => {
+            const on = k === sortKey, ico = on ? (sortDesc ? 'fa-arrow-down-wide-short' : 'fa-arrow-up-short-wide') : 'fa-sort';
+            return `<th class="${k === 'name' ? '' : 'num'}"${on ? ` aria-sort="${sortDesc ? 'descending' : 'ascending'}"` : ''}>`
+                + `<button type="button" class="oq-sort${on ? ' is-on' : ''}" data-sort="${k}">${t} <i class="fa-solid ${ico}" aria-hidden="true"></i></button></th>`;
+        }).join('') + '</tr>';
+        const sorted = () => [...list].sort((a, b) => {
+            const x = a[sortKey], y = b[sortKey];
+            const c = sortKey === 'name' ? String(x).localeCompare(String(y), 'th') : (x ?? -1) - (y ?? -1);
+            return sortDesc ? -c : c;
+        });
         const row = r => `<tr><td>${esc(r.name)}</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.p50)}</td>`
             + `<td class="num${r.avg !== null && r.avg > s.target ? ' oq-bad' : ''}">${fmt(r.avg)}</td><td class="num">${fmt(r.max)}</td>`
             + `<td class="num">${r.ok_pct ?? '–'}%</td><td class="num">${fmt(r.over2)}</td></tr>`;
@@ -133,10 +146,19 @@
             + `<div class="oq-pop-band">${band(s)}<p>${bandText(s, s.target)}</p></div>`
             + (s.late ? `<p class="oq-late">ไม่นับ ${fmt(s.late)} รายที่การเงินปิดคิวเกิน ${s.late_min} นาที (ผู้ป่วยกลับแล้ว ปิดคิวภายหลัง)</p>` : '')
             + `<h4 class="er-h3">แยกตามจุดบริการที่ผู้ป่วยรอ (${fmt(list.length)} จุด)</h4>`
-            + (list.length ? '<table class="opd-drill-table oq-pop-table"><thead><tr><th>จุดบริการ</th><th class="num">ราย</th><th class="num">Median</th><th class="num">Mean</th>'
-                + `<th class="num">Max</th><th class="num">ทันเป้า</th><th class="num">เกิน 2 ชม.</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`
+            + (list.length ? `<table class="opd-drill-table oq-pop-table"><thead>${head()}</thead><tbody>${sorted().map(row).join('')}</tbody></table>`
                 : '<p class="opd-drill-msg">ไม่มีข้อมูล</p>')
-            + '<p class="oq-pop-note">หน่วยเป็นนาที · Mean สีแดง = เกินเป้า · เรียงตามจำนวนราย</p></div>';
+            + '<p class="oq-pop-note">หน่วยเป็นนาที · Mean สีแดง = เกินเป้า · คลิกหัวคอลัมน์เพื่อเรียงข้อมูล</p></div>';
+        const table = pop.querySelector('.oq-pop-table');
+        if (table) table.tHead.addEventListener('click', e => {
+            const b = e.target.closest('[data-sort]');
+            if (!b) return;
+            sortDesc = b.dataset.sort === sortKey ? !sortDesc : b.dataset.sort !== 'name';
+            sortKey = b.dataset.sort;
+            table.tHead.innerHTML = head();
+            table.tBodies[0].innerHTML = sorted().map(row).join('');
+            table.tHead.querySelector(`[data-sort="${sortKey}"]`).focus();
+        });
         if (!pop.open) pop.showModal();
     }
     $('oq-sla').addEventListener('click', e => {

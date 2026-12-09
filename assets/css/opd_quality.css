@@ -117,6 +117,16 @@
 .opd-drill-table td.num, .opd-drill-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .opd-drill-table td.oq-bad { color: #c62828; font-weight: 700; }
 .oq-pop-table th:first-child, .oq-pop-table td:first-child { text-align: left; }
+/* หัวตารางกดเรียงได้ · ไอคอนจาง = ยังไม่เรียง, เข้ม = คอลัมน์ที่เรียงอยู่ */
+.oq-sort { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.oq-sort i { color: #9aa5ae; font-size: .85em; }
+.oq-sort:hover i, .oq-sort.is-on i { color: #146c43; }
+.oq-sort:focus-visible { outline: 2px solid #198754; outline-offset: 1px; }
+th.num .oq-sort { justify-content: flex-end; }
+/* Popup: เว้นระยะใต้หัวหน้าต่าง */
+.opd-drill .oq-pop-stats { margin-top: 16px; }
+.oq-pop-band { margin-bottom: 8px; }
+.opd-drill .er-h3 { margin: 12px 0 10px; }
 
 /* รอเกิน 2 ชม. */
 .oq-over-total { margin: 0 0 8px; color: #374151; }
