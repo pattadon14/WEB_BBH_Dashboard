@@ -455,18 +455,8 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <span class="oq-tabs-label" id="oq-groups-label">เลือกกลุ่มผู้ป่วย</span>
                         <div class="oq-tabs" role="group" aria-labelledby="oq-groups-label" id="oq-groups"></div>
                     </div>
-                    <ol class="oq-journey" aria-label="ลำดับจุดบริการ">
-                        <li><span aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>ลงทะเบียน</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>ซักประวัติ</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-stethoscope"></i></span>พบแพทย์</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-flask"></i></span>Lab</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>Exit/ใบนัด</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></span>การเงิน</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-pills"></i></span>รับยา</li>
-                        <li><span aria-hidden="true"><i class="fa-solid fa-house"></i></span>กลับบ้าน</li>
-                    </ol>
+                    <ol class="oq-journey" id="oq-journey" aria-label="ลำดับจุดบริการ และเวลาเฉลี่ยระหว่างจุด"></ol>
                     <div class="oq-steps" id="oq-sla"></div>
-                    <div class="oq-total" id="oq-total"></div>
                     <ul class="oq-legend" id="oq-legend"></ul>
                     <p class="oq-note">คลิกการ์ดเพื่อดูรายละเอียดรายจุดบริการ · ตัวเลขใหญ่ = Mean (ค่าเฉลี่ย) ใช้ตัดสินทันเป้า/เกินเป้า · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผู้ป่วยที่มีหัตถการประเมินแยกกลุ่ม · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
                 </section>

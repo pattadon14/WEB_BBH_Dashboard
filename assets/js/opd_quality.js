@@ -61,11 +61,21 @@
     // ข้อความแทนแถบสี (ไม่สื่อด้วยสีอย่างเดียว) · t = เป้า (นาที)
     const bandText = (b, t) => b.ok_pct === null ? 'ไม่มีข้อมูล'
         : `ไม่เกิน ${dur(t)} ${b.ok_pct}% · ถึง ${dur(t * 2)} ${b.mid_pct}% · เกิน ${dur(t * 2)} ${b.bad_pct}%`;
+    const JOURNEY = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse'], ['แพทย์เข้าชื่อ', 'fa-stethoscope'], ['ตรวจเสร็จ', 'fa-file-signature'],
+        ['ผล Lab', 'fa-flask'], ['Exit/ใบนัด', 'fa-calendar-check'], ['การเงิน', 'fa-money-bill-wave'], ['รับยา/กลับบ้าน', 'fa-house']];
     let slaData = null, slaGroup = 'gen';
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
-        $('oq-sla').innerHTML = slaData.sla[slaGroup].map(s => {
+        const steps = slaData.sla[slaGroup];
+        // เส้นทาง: จุด i → i+1 = ขั้น steps[i] (ลำดับเดียวกับ SK_SLA) · ป้ายบนเส้น = Mean ของขั้นนั้น
+        $('oq-journey').innerHTML = JOURNEY.map(([name, icon], i) => {
+            const s = i ? steps[i - 1] : null;
+            const lbl = s ? `<em class="${s.avg !== null && s.avg > s.target ? 'bad' : 'ok'}" title="${esc(s.label)}: Mean ${dur(s.avg)} (เป้า ≤ ${dur(s.target)})">`
+                + `${esc(dur(s.avg))}<span class="sr-only"> ${esc(s.label)}</span></em>` : '';
+            return `<li>${lbl}<span aria-hidden="true"><i class="fa-solid ${icon}"></i></span>${esc(name)}</li>`;
+        }).join('');
+        const card = s => {
             const bad = s.avg !== null && s.avg > s.target;
             const pill = s.avg === null ? '' : bad
                 ? '<span class="oq-pill bad"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>'
@@ -74,16 +84,20 @@
             return `<button type="button" class="oq-sc${bad ? ' is-bad' : ''}" data-oq-step="${esc(s.key)}" aria-haspopup="dialog">`
                 + `<span class="oq-sc-top"><span class="oq-sc-name">${esc(s.label)}</span>${pill}</span>`
                 + `<span class="oq-sc-desc">${esc(s.desc)}</span>`
-                + `<span class="oq-sc-val">${durHtml(s.avg)}</span>`
-                + `<span class="oq-sc-meta">Mean · Median ${dur(s.p50)} · เป้า ≤ ${dur(s.target)}</span>`
-                + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า ${s.ok_pct ?? '–'}% · ${fmt(s.n)} ราย</span><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></span>`
+                + `<span class="oq-sc-val">${durHtml(s.avg)} <small>เฉลี่ย</small></span>`
+                + `<span class="oq-sc-meta"><span>Median <b>${dur(s.p50)}</b></span><span>เป้า ≤ <b>${dur(s.target)}</b></span></span>`
+                + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></span>`
                 + late + '</button>';
-        }).join('');
+        };
+        // ช่องที่ 8 = เวลารวมต่อราย (พื้นเขียวเข้ม) ทำให้ตาราง 4 คอลัมน์เต็ม 2 แถว
         const t = slaData.totals[slaGroup];
-        $('oq-total').innerHTML = `<div><small>รวมตั้งแต่ลงทะเบียนจนจบบริการ (Mean) · เป้า ≤ ${dur(t.target)}</small>${durHtml(t.avg)}`
-            + `<small>Median ${dur(t.p50)} · ${fmt(t.n)} รายที่จบบริการ</small></div>`
-            + `<div class="oq-total-r">${band(t)}<p>${bandText(t, t.target)}</p></div>`;
-        $('oq-legend').innerHTML = '<li><i class="b-ok"></i>ทันเป้า (ไม่เกินเป้า)</li><li><i class="b-mid"></i>เกินเป้า ไม่ถึง 2 เท่า</li><li><i class="b-bad"></i>เกิน 2 เท่าของเป้า</li>';
+        const total = `<div class="oq-sc oq-sc-total"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย</span>`
+            + `<span class="oq-pill ${t.avg !== null && t.avg > t.target ? 'bad' : 'ok'}">${t.avg !== null && t.avg > t.target ? 'เกินเป้า' : 'ทันเป้า'}</span></span>`
+            + '<span class="oq-sc-desc">ลงทะเบียน → จบบริการ</span>'
+            + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>`
+            + `<span class="oq-sc-meta"><span>Median <b>${dur(t.p50)}</b></span><span>เป้า ≤ <b>${dur(t.target)}</b></span></span>`
+            + band(t) + `<span class="oq-sc-foot"><span>${bandText(t, t.target)}</span></span></div>`;
+        $('oq-sla').innerHTML = steps.map(card).join('') + total;        $('oq-legend').innerHTML = '<li><i class="b-ok"></i>ทันเป้า (ไม่เกินเป้า)</li><li><i class="b-mid"></i>เกินเป้า ไม่ถึง 2 เท่า</li><li><i class="b-bad"></i>เกิน 2 เท่าของเป้า</li>';
     }
     $('oq-groups').addEventListener('click', e => {
         const b = e.target.closest('[data-oq-group]');
