@@ -1626,8 +1626,10 @@ html[data-theme="dark"] .er-theme.opd-theme {
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi {
     border-top: 4px solid #198754;
 }
-html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.bad {
+html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-bad {
+    border-color: #463232;
     border-top-color: #e5484d;
+    background: #1e1818;
 }
 
 /* ---- assets/css/theme.css ---- */
