@@ -454,11 +454,11 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <div class="oq-seg oq-groups" role="group" aria-label="กลุ่มผู้ป่วย" id="oq-groups"></div>
                     <div class="table-responsive">
                         <table class="table table-sm oq-table oq-sla">
-                            <thead><tr><th>ขั้นตอน</th><th class="text-right">Min</th><th class="text-right">Median</th><th class="text-right">เฉลี่ย</th><th class="text-right">Max</th><th class="text-right">เป้า</th><th class="text-right">ทันเป้า</th><th class="text-right">จำนวน</th><th class="text-center">ผล</th></tr></thead>
+                            <thead><tr><th scope="col">ขั้นตอน</th><th scope="col" class="oq-num">เป้าไม่เกิน</th><th scope="col" class="oq-num">Median</th><th scope="col" class="oq-num">Mean</th><th scope="col" class="oq-num">Max</th><th scope="col" class="oq-pct">ทันเป้า</th><th scope="col" class="oq-num">จำนวน</th><th scope="col" class="oq-res">ผล</th></tr></thead>
                             <tbody id="oq-sla"></tbody>
                         </table>
                     </div>
-                    <p class="oq-note">หน่วยเป็นนาที · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผลทันเป้า/เกินเป้าเทียบค่าเฉลี่ย · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
+                    <p class="oq-note">หน่วยเป็นนาที · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · Mean = ค่าเฉลี่ย ใช้ตัดสินผลทันเป้า/เกินเป้า · ทันเป้า = % ของรายที่ไม่เกินเป้า · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
                 </section>
 
                 <div class="er-split">

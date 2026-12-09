@@ -7,13 +7,13 @@
  *    (flow_remote_deps) — ชุดเดียวกับ 3D Monitor
  *  - ขั้น SLA (SK_SLA) — ช่วงที่ติดลบหรือเกิน 360 นาที = กดผิด/ลืมกด ไม่นับ · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้นนั้น
  *    รอซักประวัติ = ลงทะเบียน → OPD-SCREEN ครั้งแรก (ไม่นับที่จุด Exit)
- *    รอตรวจ      = OPD-SCREEN เสร็จครั้งสุดท้ายก่อนพบแพทย์ → OPD-DOCTOR ครั้งแรกเริ่ม (แพทย์ค้น QN/HN เรียกชื่อ)
+ *    รอตรวจ      = OPD-SCREEN เสร็จครั้งสุดท้ายก่อนพบแพทย์ → OPD-DOCTOR ครั้งแรกเริ่ม (แพทย์เข้าชื่อคนไข้)
  *    พบแพทย์     = OPD-DOCTOR ครั้งแรก เริ่ม → เสร็จ (แพทย์กดบันทึก ส่งออกจากห้องตรวจ)
  *    รอผล Lab    = lab_head สั่งใบแรก → รายงานผลใบสุดท้าย (ต้องยืนยันผลครบทุกใบ confirm_report = 'Y')
  *    Exit        = opd_dep_queue ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ (ออกใบนัด)
  *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน → การเงินกดเสร็จ · เกิน 60 นาที (SK_CASH_MAX) = ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง ไม่นับ
  *    รับยา       = OPD-RX-ENTRY ครั้งแรก → OPD-RX-DISPENSE เสร็จครั้งสุดท้าย
- *  - แต่ละขั้นคืน Min / ค่ากลาง (มัธยฐาน) / เฉลี่ย / Max · ทันเป้า/เกินเป้า เทียบค่าเฉลี่ย
+ *  - แต่ละขั้นคืน Median / Mean / Max · ทันเป้า/เกินเป้า เทียบ Mean (Min ไม่ส่ง: เป็น 0 แทบทุกขั้น เพราะมีรายที่กดสองจุดพร้อมกัน)
  *  - กลุ่ม: all = ทุก visit · proc = มีหัตถการ (doctor_operation นอกแผนก ER หรือส่งคิวไป 078 ห้องทำแผล / 061 Treatment)
  *          lab = มี Lab / X-ray / Ultrasound (lab_head, xray_report หรือส่งคิวไปแผนก Ultrasound) — visit อยู่ได้หลายกลุ่ม
  *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × แผนกส่งคิวแรก (main_dep)
@@ -36,8 +36,8 @@ const SK_OVER = 120;            // รอเกิน 2 ชม.
 // [key, ชื่อขั้น, จาก → ถึง, เป้าหมายนาที, แนวทางเมื่อเกินเป้า] — key = คอลัมน์นาทีใน CTE w ของ sk_query()
 const SK_SLA = [
     ['wait_scr', 'รอซักประวัติ', 'ลงทะเบียน → เริ่มซักประวัติ', 30, 'เพิ่มจุด/เจ้าหน้าที่ซักประวัติช่วงพีค'],
-    ['wait_dr', 'รอตรวจ', 'ซักประวัติเสร็จ → แพทย์ค้น QN/HN เรียกชื่อ', 30, 'เกลี่ยแพทย์ออกตรวจให้ตรงช่วงผู้ป่วยมาก เริ่มตรวจตรงเวลา'],
-    ['dr', 'พบแพทย์', 'แพทย์เรียกชื่อ → กดบันทึกส่งออกจากห้องตรวจ', 5, 'ดูแผนกที่ใช้เวลาตรวจนาน / กดบันทึกเสร็จทันทีหลังตรวจ'],
+    ['wait_dr', 'รอตรวจ', 'ซักประวัติเสร็จ → แพทย์เข้าชื่อคนไข้', 30, 'เกลี่ยแพทย์ออกตรวจให้ตรงช่วงผู้ป่วยมาก เริ่มตรวจตรงเวลา'],
+    ['dr', 'พบแพทย์', 'แพทย์เข้าชื่อคนไข้ → กดบันทึกส่งออกจากห้องตรวจ', 5, 'ดูแผนกที่ใช้เวลาตรวจนาน / กดบันทึกเสร็จทันทีหลังตรวจ'],
     ['lab', 'รอผล Lab', 'สั่ง Lab → ผล Lab ออก ยืนยันผลครบ', 40, 'เร่งรับสิ่งส่งตรวจและยืนยันผลช่วงพีค'],
     ['exit', 'Exit (รอใบนัด)', 'ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ', 10, 'เพิ่มเจ้าหน้าที่จุดออกใบนัดช่วงพีค'],
     ['cash', 'การเงิน', 'ส่งคิวถึงการเงิน → การเงินกดเสร็จ', 10, 'เปิดช่องรับเงินเพิ่มช่วงพีค'],
@@ -61,7 +61,7 @@ function sk_date(string $key, string $default): string
 
 /**
  * คำสั่งเดียว: คำนวณนาทีแต่ละขั้นต่อ visit (CTE w) แล้วสรุป 3 แบบเป็น JSON
- *  rows  = แผนก × ชั่วโมง × นัด/walk-in (รวมต่อใน PHP)  · stats = Min/ค่ากลาง/เฉลี่ย/Max ต่อกลุ่ม · over = รอเกิน 2 ชม.
+ *  rows  = แผนก × ชั่วโมง × นัด/walk-in (รวมต่อใน PHP)  · stats = Median/Mean/Max ต่อกลุ่ม · over = รอเกิน 2 ชม.
  */
 function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope): array
 {
@@ -77,7 +77,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $mcols = implode(', ', array_map(fn($k, $ab) => $min("v.{$ab[0]}", "v.{$ab[1]}", $max[$k] ?? SK_MAX_GAP) . " m_$k", array_keys($steps), $steps));
     $stat = [];
     foreach (SK_SLA as [$k, , , $target]) {
-        $stat[] = "MIN(m_$k) {$k}_min, percentile_cont(0.5) WITHIN GROUP (ORDER BY m_$k) {$k}_p50, AVG(m_$k) {$k}_avg, MAX(m_$k) {$k}_max,
+        $stat[] = "percentile_cont(0.5) WITHIN GROUP (ORDER BY m_$k) {$k}_p50, AVG(m_$k) {$k}_avg, MAX(m_$k) {$k}_max,
           COUNT(m_$k) {$k}_n, COUNT(*) FILTER (WHERE m_$k <= $target) {$k}_k";
     }
     $vals = implode(', ', array_map(fn($k) => "('$k', w.m_$k)", array_column(SK_SLA, 0)));
@@ -191,7 +191,7 @@ function sk_sum(array $rows, ?callable $keep = null): array
         'd2d_ok' => $pct($t['d2d_k'], $t['d2d_n']), 'rx_avg' => $avg($t['rx_s'], $t['rx_n'])];
 }
 
-/** แถวสถิติของกลุ่มหนึ่ง (ไม่แยกแผนก) → ขั้น SLA พร้อม Min/ค่ากลาง/เฉลี่ย/Max */
+/** แถวสถิติของกลุ่มหนึ่ง (ไม่แยกแผนก) → ขั้น SLA พร้อม Median/Mean/Max */
 function sk_steps(?array $s): array
 {
     $r = fn($v) => $v === null ? null : (int) round((float) $v);
@@ -199,7 +199,7 @@ function sk_steps(?array $s): array
     foreach (SK_SLA as [$k, $label, $desc, $target]) {
         $n = (int) ($s["{$k}_n"] ?? 0);
         $out[] = ['key' => $k, 'label' => $label, 'desc' => $desc, 'target' => $target, 'n' => $n,
-            'min' => $r($s["{$k}_min"] ?? null), 'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null),
+            'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null),
             'max' => $r($s["{$k}_max"] ?? null), 'ok_pct' => $n ? round(($s["{$k}_k"] ?? 0) * 100 / $n, 1) : null]
             + ($k === 'cash' ? ['late' => (int) ($s['cash_late'] ?? 0), 'late_min' => SK_CASH_MAX] : []);
     }
@@ -218,7 +218,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v5_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v6_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');

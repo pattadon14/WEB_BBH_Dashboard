@@ -896,6 +896,30 @@ html[data-theme="dark"] .oq-lv-ok {
 html[data-theme="dark"] .oq-step {
     color: #b3c1cd;
 }
+html[data-theme="dark"] .oq-step-name {
+    color: #ccd9ec;
+}
+html[data-theme="dark"] .oq-late {
+    color: #f1b472;
+}
+html[data-theme="dark"] .oq-target,
+html[data-theme="dark"] .oq-max {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-pct-bar {
+    background: #1b1e1c;
+}
+html[data-theme="dark"] .oq-pct-bar i {
+    background: #198754;
+}
+html[data-theme="dark"] .oq-pill.ok {
+    background: #161c19;
+    color: #89d8a9;
+}
+html[data-theme="dark"] .oq-pill.bad {
+    background: #211919;
+    color: #fea095;
+}
 html[data-theme="dark"] .oq-over-total {
     color: #c2cfe3;
 }

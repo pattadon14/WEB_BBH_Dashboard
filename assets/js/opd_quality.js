@@ -57,17 +57,18 @@
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}">${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
-        const over = (v, t) => v !== null && v > t ? ' class="text-right oq-bad"' : ' class="text-right"';
+        const num = (v, t, strong) => `<td class="oq-num${v !== null && v > t ? ' oq-bad' : ''}">${strong ? `<b>${fmt(v)}</b>` : fmt(v)}</td>`;
         $('oq-sla').innerHTML = slaData.sla[slaGroup].map(s => {
             const pass = s.avg === null ? null : s.avg <= s.target;
             const badge = pass === null ? '<span class="text-muted">–</span>'
-                : pass ? '<span class="oq-ok text-nowrap"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>'
-                    : '<span class="oq-bad text-nowrap"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>';
-            const late = s.late ? `<small class="oq-step">ไม่นับ ${fmt(s.late)} รายที่ปิดคิวเกิน ${s.late_min} นาที (ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง)</small>` : '';
-            return `<tr><td>${esc(s.label)}<small class="oq-step">${esc(s.desc)}</small>${late}</td>`
-                + `<td class="text-right">${fmt(s.min)}</td><td${over(s.p50, s.target)}><b>${fmt(s.p50)}</b></td>`
-                + `<td${over(s.avg, s.target)}>${fmt(s.avg)}</td><td class="text-right">${fmt(s.max)}</td><td class="text-right text-nowrap">≤ ${s.target}</td>`
-                + `<td class="text-right">${s.ok_pct ?? '–'}${s.ok_pct === null ? '' : '%'}</td><td class="text-right">${fmt(s.n)}</td><td class="text-center">${badge}</td></tr>`;
+                : pass ? '<span class="oq-pill ok"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>'
+                    : '<span class="oq-pill bad"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>';
+            const late = s.late ? `<small class="oq-step oq-late">ไม่นับ ${fmt(s.late)} รายที่ปิดคิวเกิน ${s.late_min} นาที (ผู้ป่วยกลับแล้ว การเงินปิดคิวภายหลัง)</small>` : '';
+            const pct = s.ok_pct ?? 0;
+            return `<tr><th scope="row"><span class="oq-step-name">${esc(s.label)}</span><small class="oq-step">${esc(s.desc)}</small>${late}</th>`
+                + `<td class="oq-num oq-target">${s.target}</td>${num(s.p50, s.target, true)}${num(s.avg, s.target)}<td class="oq-num oq-max">${fmt(s.max)}</td>`
+                + `<td class="oq-pct">${s.ok_pct === null ? '–' : `<span class="oq-pct-bar" aria-hidden="true"><i style="width:${Math.min(pct, 100)}%"></i></span>${pct}%`}</td>`
+                + `<td class="oq-num">${fmt(s.n)}</td><td class="oq-res">${badge}</td></tr>`;
         }).join('');
     }
     $('oq-groups').addEventListener('click', e => {
