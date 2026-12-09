@@ -41,30 +41,31 @@
     // ปุ่ม (i) ของการ์ด → หน้าต่างที่มาของข้อมูล (assets/js/opd_info.js · er_info.js จับคลิกที่ document)
     const infoBtn = (key, label) => `<button type="button" class="er-info-btn" data-info="${key}" aria-label="ที่มาและนิยามของข้อมูล: ${esc(label)}" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>`;
 
-    // 6 การ์ดบน: ทุกใบมี 4 ชั้นเท่ากัน (หัว / ตัวเลข / เป้าหรือรายละเอียด / เทียบช่วงก่อน) — CSS ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
+    // 6 การ์ดบน: 3 ชั้นเท่ากัน (หัว / ตัวเลข + ป้ายเป้าหรือรายละเอียดด้านขวา / บรรทัดล่าง) — CSS ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
     function kpis(k, t, d2dTarget, groups) {
         const goal = (text, bad) => `<span class="oq-k-goal ${bad ? 'bad' : 'ok'}"><i class="fa-solid ${bad ? 'fa-xmark' : 'fa-check'}" aria-hidden="true"></i> ${text}</span>`;
-        const card = (key, label, value, unit, mid, foot, state) =>
+        const side = (a, b) => `<span class="oq-k-side oq-k-note"><span>${a}</span><span>${b}</span></span>`;
+        const card = (key, label, value, unit, aside, foot, state) =>
             `<div class="oq-kpi${state ? ' is-' + state : ''}"><div class="oq-k-head"><span>${label}</span>${infoBtn(key, label)}</div>`
-            + `<div class="oq-k-val"><b>${value}</b>${unit ? `<span>${unit}</span>` : ''}</div><div class="oq-k-mid">${mid}</div><div class="oq-k-foot">${foot}</div></div>`;
+            + `<div class="oq-k-row"><div class="oq-k-val"><b>${value}</b>${unit && value !== '–' ? `<span>${unit}</span>` : ''}</div>${aside}</div>`
+            + `<div class="oq-k-foot">${foot}</div></div>`;
         const lvl = bad => bad ? 'bad' : 'ok';
         const g = key => (groups.find(x => x.key === key) || {}).count;
         const apptPct = k.visits ? Math.round(k.appt * 100 / k.visits) : 0;
         const NC = '<span class="oq-d">วันนี้ยังไม่จบวัน ไม่เทียบ</span>';
         $('oq-kpis').innerHTML = [
-            card('q_k_visits', 'ผู้ป่วยนอก', fmt(k.visits), 'ราย', `<span class="oq-k-note">ทั่วไป ${fmt(g('gen'))} · มีหัตถการ ${fmt(g('proc'))}</span>`,
+            card('q_k_visits', 'ผู้ป่วยนอก', fmt(k.visits), 'ราย', side(`ทั่วไป ${fmt(g('gen'))}`, `หัตถการ ${fmt(g('proc'))}`),
                 k.partial ? NC : delta(k.visits_delta, false)),
-            card('q_k_walkin', 'Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, 'ราย',
-                `<span class="oq-k-split" aria-hidden="true"><i style="width:${100 - apptPct}%"></i></span>`,
-                `<span class="oq-d">Walk-in ${100 - apptPct}% · นัด ${apptPct}%</span>`),
-            card('q_k_d2d', 'Door-to-Doctor', fmt(k.d2d), 'นาที', k.d2d === null ? '' : goal(`เป้า ≤ ${d2dTarget} นาที`, k.d2d > d2dTarget),
+            card('q_k_walkin', 'Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, 'ราย', '',
+                `<span class="oq-k-mix oq-k-note"><span>Walk-in ${100 - apptPct}%</span><span class="oq-k-split" aria-hidden="true"><i style="width:${100 - apptPct}%"></i></span><span>นัด ${apptPct}%</span></span>`),
+            card('q_k_d2d', 'Door-to-Doctor', fmt(k.d2d), 'นาที', k.d2d === null ? '' : goal(`เป้า ≤ ${d2dTarget}`, k.d2d > d2dTarget),
                 delta(k.d2d_delta, true), k.d2d !== null ? lvl(k.d2d > d2dTarget) : ''),
-            card('q_k_total', 'เวลารวมต่อราย (ทุก\u2060กลุ่ม)', fmt(k.total), 'นาที', k.total === null ? '' : goal(`เป้า ≤ ${t.total} นาที`, k.total > t.total),
+            card('q_k_total', 'เวลารวมต่อราย (ทุก\u2060กลุ่ม)', fmt(k.total), 'นาที', k.total === null ? '' : goal(`เป้า ≤ ${t.total}`, k.total > t.total),
                 k.partial ? NC : delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
             card('q_k_done', 'จบภายใน 2 ชม. (ทุก\u2060กลุ่ม)', k.done ?? '–', '%', k.done === null ? '' : goal(`เป้า ≥ ${t.done}%`, k.done < t.done),
                 k.partial ? NC : `<span class="oq-d">ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
-            card('q_k_noshow', 'อัตราผิดนัด', k.noshow ?? '–', '%', k.noshow === null ? '<span class="oq-k-note">ยังไม่มีนัดที่ผ่านไปแล้ว</span>' : goal(`เป้า ≤ ${t.noshow}%`, k.noshow > t.noshow),
-                '<span class="oq-d">ไม่รวมนัดวันนี้</span>', k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
+            card('q_k_noshow', 'อัตราผิดนัด', k.noshow ?? '–', '%', k.noshow === null ? '' : goal(`เป้า ≤ ${t.noshow}%`, k.noshow > t.noshow),
+                `<span class="oq-d">${k.noshow === null ? 'ยังไม่มีนัดที่ผ่านไปแล้ว' : 'ไม่รวมนัดวันนี้'}</span>`, k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
         ].join('');
     }
     // ระยะเวลารอแต่ละขั้น (การ์ด) ตามกลุ่ม (ทั่วไป / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่ · คลิกการ์ด = Popup รายจุดบริการ

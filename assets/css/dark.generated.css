@@ -835,7 +835,7 @@ html[data-theme="dark"] .oq-date:focus-within {
 }
 html[data-theme="dark"] .oq-kpi {
     border: 1px solid #353936;
-    border-top: 4px solid #2a3d33;
+    border-top: 3px solid #303b35;
     background: #161616;
 }
 html[data-theme="dark"] .oq-kpi.is-ok {
@@ -845,7 +845,7 @@ html[data-theme="dark"] .oq-kpi.is-bad {
     border-top-color: #e5484d;
 }
 html[data-theme="dark"] .oq-k-head {
-    color: #c2cfe3;
+    color: #bcc7d8;
 }
 html[data-theme="dark"] .oq-k-val {
     color: #d5dff5;
@@ -862,7 +862,7 @@ html[data-theme="dark"] .oq-k-goal.ok {
 }
 html[data-theme="dark"] .oq-k-goal.bad {
     background: #211919;
-    color: #fea095;
+    color: #ffa698;
 }
 html[data-theme="dark"] .oq-k-note {
     color: #bcc7d8;
@@ -872,6 +872,9 @@ html[data-theme="dark"] .oq-k-split {
 }
 html[data-theme="dark"] .oq-k-split i {
     background: #146c43;
+}
+html[data-theme="dark"] .oq-k-foot {
+    border-top: 1px solid #363936;
 }
 html[data-theme="dark"] .oq-d {
     color: #b3c1cd;
@@ -1624,12 +1627,13 @@ html[data-theme="dark"] .er-theme.opd-theme {
     --er-row-bg: #161817;
 }
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi {
-    border-top: 4px solid #198754;
+    border-top: 3px solid #303b35;
+}
+html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-ok {
+    border-top-color: #198754;
 }
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-bad {
-    border-color: #463232;
     border-top-color: #e5484d;
-    background: #1e1818;
 }
 
 /* ---- assets/css/theme.css ---- */

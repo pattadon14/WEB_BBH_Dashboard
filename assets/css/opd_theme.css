@@ -194,9 +194,11 @@
 }
 :root body .er-theme.opd-theme .opd-age-card { padding: 12px 16px; }
 /* แท็บเวลารอ: การ์ดตัวเลขคงขีดสีด้านบน (เขียว/แดง = ผ่าน/ไม่ผ่าน) · ตารางพื้นใส หัวตารางเขียวจาง */
-:root body .er-theme.opd-theme .oq-kpi { border-top: 4px solid #198754; }
-/* เกินเป้า: ทั้งการ์ดเป็นโทนแดง (ขีดบน ขอบ พื้นจาง) */
-:root body .er-theme.opd-theme .oq-kpi.is-bad { border-color: #f3c1c1; border-top-color: #e5484d; background: #fdeeee; }
+:root body .er-theme.opd-theme .oq-kpi { border-top: 3px solid #c9d6ce; }
+:root body .er-theme.opd-theme .oq-kpi.is-ok { border-top-color: #198754; }
+/* เกินเป้า: ขีดบนแดง + ตัวเลข/ป้ายแดง — ไม่ทาพื้นทั้งใบ (แดงทั้งแถวดูหนัก) */
+:root body .er-theme.opd-theme .oq-kpi.is-bad { border-top-color: #e5484d; }
+:root body .er-theme.opd-theme .oq-k-foot { border-top-color: var(--g-rim); }
 :root body .er-theme.opd-theme .oq-table td { background: transparent; }
 :root body .er-theme.opd-theme .oq-table thead th { background: color-mix(in srgb, var(--er-wash) 60%, transparent); }
 :root body .er-theme.opd-theme .opd-wait-more:not(:hover, :focus-visible) { background: color-mix(in srgb, var(--g-glass-2) 55%, transparent); border-color: var(--g-rim); }
