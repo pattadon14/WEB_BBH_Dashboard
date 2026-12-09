@@ -59,9 +59,9 @@
                 `<span class="oq-d">Walk-in ${100 - apptPct}% · นัด ${apptPct}%</span>`),
             card('q_k_d2d', 'Door-to-Doctor', fmt(k.d2d), 'นาที', k.d2d === null ? '' : goal(`เป้า ≤ ${d2dTarget} นาที`, k.d2d > d2dTarget),
                 delta(k.d2d_delta, true), k.d2d !== null ? lvl(k.d2d > d2dTarget) : ''),
-            card('q_k_total', 'เวลารวมต่อราย', fmt(k.total), 'นาที', k.total === null ? '' : goal(`เป้า ≤ ${t.total} นาที`, k.total > t.total),
+            card('q_k_total', 'เวลารวมต่อราย (ทุก\u2060กลุ่ม)', fmt(k.total), 'นาที', k.total === null ? '' : goal(`เป้า ≤ ${t.total} นาที`, k.total > t.total),
                 k.partial ? NC : delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
-            card('q_k_done', 'จบภายใน 2 ชม.', k.done ?? '–', '%', k.done === null ? '' : goal(`เป้า ≥ ${t.done}%`, k.done < t.done),
+            card('q_k_done', 'จบภายใน 2 ชม. (ทุก\u2060กลุ่ม)', k.done ?? '–', '%', k.done === null ? '' : goal(`เป้า ≥ ${t.done}%`, k.done < t.done),
                 k.partial ? NC : `<span class="oq-d">ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
             card('q_k_noshow', 'อัตราผิดนัด', k.noshow ?? '–', '%', k.noshow === null ? '<span class="oq-k-note">ยังไม่มีนัดที่ผ่านไปแล้ว</span>' : goal(`เป้า ≤ ${t.noshow}%`, k.noshow > t.noshow),
                 '<span class="oq-d">ไม่รวมนัดวันนี้</span>', k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
@@ -115,7 +115,7 @@
         const t = slaData.totals[slaGroup];
         const total = `<div class="oq-sc oq-sc-total"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>`
             + `<span class="oq-pill ${t.avg !== null && t.avg > t.target ? 'bad' : 'ok'}">${t.avg !== null && t.avg > t.target ? 'เกินเป้า' : 'ทันเป้า'}</span></span>`
-            + '<span class="oq-sc-desc">ลงทะเบียน → จบบริการ</span>'
+            + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
             + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>` + (slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.avg, t.avg_prev))
             + `<span class="oq-sc-meta"><span>Median <b>${dur(t.p50)}</b></span><span>เป้า ≤ <b>${dur(t.target)}</b></span></span>`
             + band(t) + `<span class="oq-sc-foot"><span>${bandText(t, t.target)}</span></span></div>`;
