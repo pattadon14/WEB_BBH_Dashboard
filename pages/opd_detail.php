@@ -454,11 +454,11 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <div class="oq-seg oq-groups" role="group" aria-label="กลุ่มผู้ป่วย" id="oq-groups"></div>
                     <div class="table-responsive">
                         <table class="table table-sm oq-table oq-sla">
-                            <thead><tr><th>ขั้นตอน</th><th class="text-right">Min</th><th class="text-right">ค่ากลาง</th><th class="text-right">เฉลี่ย</th><th class="text-right">Max</th><th class="text-right">เป้า</th><th class="text-right">ทันเป้า</th><th class="text-right">จำนวน</th><th class="text-center">ผล</th></tr></thead>
+                            <thead><tr><th>ขั้นตอน</th><th class="text-right">Min</th><th class="text-right">Median</th><th class="text-right">เฉลี่ย</th><th class="text-right">Max</th><th class="text-right">เป้า</th><th class="text-right">ทันเป้า</th><th class="text-right">จำนวน</th><th class="text-center">ผล</th></tr></thead>
                             <tbody id="oq-sla"></tbody>
                         </table>
                     </div>
-                    <p class="oq-note">หน่วยเป็นนาที · ค่ากลาง = มัธยฐาน (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผลทันเป้า/เกินเป้าเทียบค่าเฉลี่ย · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
+                    <p class="oq-note">หน่วยเป็นนาที · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผลทันเป้า/เกินเป้าเทียบค่าเฉลี่ย · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
                 </section>
 
                 <div class="er-split">
@@ -470,7 +470,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <p class="oq-over-total" id="oq-over-total">—</p>
                         <div class="table-responsive">
                             <table class="table table-sm oq-table oq-over">
-                                <thead><tr><th>ค้างที่จุด / แผนกส่งคิวแรก</th><th class="text-right">ราย</th><th class="text-right">นานสุด</th><th class="text-right">ค่ากลาง</th></tr></thead>
+                                <thead><tr><th>ค้างที่จุด / แผนกส่งคิวแรก</th><th class="text-right">ราย</th><th class="text-right">นานสุด</th><th class="text-right">Median</th></tr></thead>
                                 <tbody id="oq-over"></tbody>
                             </table>
                         </div>
