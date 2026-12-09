@@ -53,7 +53,12 @@ const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_
 const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
 const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา, 061 ห้อง Treatment (พ่นยา) — คลินิก ARI คีย์หัตถการอย่างเดียว
 const SK_ER_DEPS = ['011', '040', '065'];   // ชุดเดียวกับ ER_DEPCODES (config/er.php) — หัตถการของ ER ไม่นับในกลุ่มหัตถการ OPD
-const SK_TARGET_D2D = 45;       // Door-to-Doctor (ลงทะเบียน → พบแพทย์) ค่าตั้งต้นเดิม ยังไม่มีเป้าจากทีมคุณภาพ
+const SK_TARGET_D2D = 60;       // Door-to-Doctor (ลงทะเบียน → แพทย์เข้าชื่อครั้งแรก) ผู้ใช้กำหนด 9 ธ.ค. 2569
+// ในเวลาราชการ = จ.–ศ. ที่ไม่อยู่ในตาราง holiday และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
+// ตาราง holiday ของบ้านบึงมีแค่เสาร์-อาทิตย์ — วันหยุดนักขัตฤกษ์ที่ไม่ได้ลงไว้จะนับเป็นในเวลา
+const SK_SHIFTS = ['in' => 'ในเวลาราชการ', 'out' => 'นอกเวลาราชการ'];
+const SK_OFFICE_SQL = "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05:00' AND o.vsttime < '16:00'
+    AND NOT EXISTS (SELECT 1 FROM holiday hd WHERE hd.holiday_date = o.vstdate))";
 const SK_TARGET_TOTAL = 120;    // เวลารวมเฉลี่ยต่อราย (นาที)
 const SK_TARGET_DONE = 80;      // % จบบริการภายใน 2 ชม.
 const SK_TARGET_NOSHOW = 10;    // % ผิดนัด
@@ -71,7 +76,7 @@ function sk_date(string $key, string $default): string
  *  rows  = แผนก × ชั่วโมง × นัด/walk-in (รวมต่อใน PHP)  · stats = Median/Mean/Max ต่อกลุ่ม · st = กลุ่ม × ขั้น × จุดบริการ
  *  over  = รอเกิน 2 ชม. ขั้น × จุดบริการ
  */
-function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope): array
+function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope, string $shift = ''): array
 {
     // รหัสแผนกเป็นตัวเลข/ตัวอักษรล้วน — ส่งเป็น array literal ของ PostgreSQL
     $lit = fn(array $cs) => '{' . implode(',', array_filter(array_map('strval', $cs), fn($c) => preg_match('/^\w+$/', $c))) . '}';
@@ -92,6 +97,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $vals = implode(', ', array_map(fn($s) => "('{$s[0]}', w.m_{$s[0]}, " . (SK_STATION[$s[0]] ? 'w.' . SK_STATION[$s[0]] : 'NULL::text') . ", {$s[3]})", SK_SLA));
     $tt = "EXTRACT(EPOCH FROM (w.fin - w.reg))/60.0";
     $ttv = "CASE WHEN $tt BETWEEN 1 AND " . SK_MAX_TOTAL . " THEN $tt END";
+    // shift มาจาก whitelist SK_SHIFTS เท่านั้น
+    $shiftSql = $shift === 'in' ? 'AND ' . SK_OFFICE_SQL : ($shift === 'out' ? 'AND NOT ' . SK_OFFICE_SQL : '');
     $grp = "unnest(ARRAY[CASE WHEN w.is_proc THEN 'proc' ELSE 'gen' END] || CASE WHEN w.is_lab THEN ARRAY['lab'] ELSE '{}'::text[] END) g(g)";
     $sql = "
         WITH p AS (
@@ -103,7 +110,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           FROM ovst o CROSS JOIN p
           WHERE o.vstdate BETWEEN :d1 AND :d2 AND (o.an IS NULL OR o.an = '')
             AND COALESCE(o.pt_subtype::text, '0') = '0'
-            AND (cardinality(p.sc) = 0 OR o.main_dep = ANY(p.sc))
+            AND (cardinality(p.sc) = 0 OR o.main_dep = ANY(p.sc)) $shiftSql
         ), t AS (
           SELECT t.vn,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits)) scr,
@@ -182,7 +189,11 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             SELECT s.k, s.d, GROUPING(s.k, s.d) gs, COUNT(DISTINCT w.vn) n, MAX(s.m) mx, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.m) p50
             FROM w CROSS JOIN LATERAL (VALUES $vals) s(k, m, d, t)
             WHERE s.m > " . SK_OVER . " AND NOT w.rm
-            GROUP BY GROUPING SETS ((s.k, s.d), (s.k), ())) r) over_json";
+            GROUP BY GROUPING SETS ((s.k, s.d), (s.k), ())) r) over_json,
+          -- daily trend: same definition as the top cards (in-hospital visits, D2D 0-360, total 1-600 min)
+          (SELECT json_agg(r ORDER BY r.d) FROM (
+            SELECT w.reg::date d, COUNT(*) c, AVG(w.m_d2d) d2d, COUNT(w.m_d2d) d2d_n, AVG($ttv) tt, COUNT($ttv) tt_n
+            FROM w WHERE NOT w.rm GROUP BY 1) r) day_json";
     $s2 = date('Y-m-d', strtotime("$d2 +1 day"));
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
@@ -190,7 +201,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         ':proc' => $lit(SK_PROC_DEPS), ':er' => $lit(SK_ER_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
-    return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json'])];
+    return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json'])];
 }
 
 /** รวมแถว (แผนก × ชั่วโมง × นัด) ที่ผ่าน filter → ค่าเฉลี่ย/นับ */
@@ -247,7 +258,8 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v7_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
+$shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v8_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -263,11 +275,12 @@ try {
     $md = fn($r) => (string) ($r['md'] ?? '');
     // scope ตัดใน SQL แล้ว · แถวรายแผนกยังมี Telemed/PCU (นับจำนวนที่ตัดออก) — สถิติขั้น SLA/รอเกิน 2 ชม. ตัดใน SQL
     $inHosp = fn($rs) => array_values(array_filter($rs, fn($r) => !in_array($md($r), $remote, true)));
-    $q = sk_query($conn, $deps, $d1, $d2, $remote, $scopeDeps);
+    $q = sk_query($conn, $deps, $d1, $d2, $remote, $scopeDeps, $shift);
     $rows = $inHosp($q['rows']);
     $remoteN = sk_sum($q['rows'])['count'] - sk_sum($rows)['count'];
     $cur = sk_sum($rows);
-    $prev = sk_sum($inHosp(sk_query($conn, $deps, $p1, $p2, $remote, $scopeDeps)['rows']));
+    $pq = sk_query($conn, $deps, $p1, $p2, $remote, $scopeDeps, $shift);
+    $prev = sk_sum($inHosp($pq['rows']));
     $delta = fn($a, $b) => ($a === null || !$b) ? null : round(($a - $b) * 100 / $b, 1);
     $apptN = sk_sum($rows, fn($r) => !empty($r['ap']))['count'];
 
@@ -277,10 +290,14 @@ try {
     $rnd = fn($v) => $v === null ? null : (int) round((float) $v);
     foreach (SK_GROUPS as $g => $_) {
         $s = current(array_filter($q['stats'], fn($x) => $x['g'] === $g)) ?: null;
-        $sla[$g] = sk_steps($s);
+        // Mean ช่วงก่อนหน้า (ยาวเท่ากัน กลุ่มเดียวกัน) → การ์ด SLA แสดงลูกศรเทียบ
+        $ps = current(array_filter($pq['stats'], fn($x) => $x['g'] === $g)) ?: null;
+        $prevAvg = array_column(sk_steps($ps), 'avg', 'key');
+        $sla[$g] = array_map(fn($x) => $x + ['avg_prev' => $prevAvg[$x['key']] ?? null], sk_steps($s));
         $slaN[$g] = (int) ($s['c'] ?? 0);
         $tn = (int) ($s['tt_n'] ?? 0);
-        $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null)]
+        $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null),
+            'avg_prev' => $rnd($ps['tt_avg'] ?? null)]
             + sk_bands($tn, $s['tt_k'] ?? 0, $s['tt_k2'] ?? 0);
     }
 
@@ -388,7 +405,8 @@ try {
     $f = fn($label, $v) => ['label' => $label, 'value' => $v, 'pct' => $cur['count'] ? round($v * 100 / $cur['count']) : 0];
     $data = [
         'period' => ['d1' => $d1, 'd2' => $d2, 'days' => $days, 'prev_d1' => $p1, 'prev_d2' => $p2,
-            'label' => $d1 === $d2 ? flow_thai_date($d1) : flow_thai_date($d1) . ' – ' . flow_thai_date($d2)],
+            'label' => $d1 === $d2 ? flow_thai_date($d1) : flow_thai_date($d1) . ' – ' . flow_thai_date($d2),
+            'shift' => $shift, 'shift_label' => SK_SHIFTS[$shift] ?? 'ทุกช่วงเวลา'],
         'kpi' => [
             // วันนี้ยังไม่จบวัน — จำนวน visit เทียบช่วงก่อนที่ครบวันไม่ได้
             'visits' => $cur['count'], 'visits_delta' => $d2 === $today ? null : $delta($cur['count'], $prev['count']),
@@ -408,6 +426,8 @@ try {
         'over2' => ['visits' => $overN, 'steps' => $overSteps, 'rows' => $overRows],
         'funnel' => [$f('ลงทะเบียน', $cur['count']), $f('ซักประวัติ', $cur['scr']), $f('พบแพทย์', $cur['seen']),
             $f('ห้องยา', $cur['rx']), $f('ส่งชำระเงิน', $cur['paid']), $f('จบบริการ', $cur['fin'])],
+        'trend' => array_map(fn($x) => ['d' => $x['d'], 'count' => (int) $x['c'], 'd2d' => $rnd($x['d2d']), 'd2d_n' => (int) $x['d2d_n'],
+            'total' => $rnd($x['tt']), 'total_n' => (int) $x['tt_n']], $q['days']),
         'hours' => array_values($hours),
         'off_hours' => $off,
         'deps' => array_slice($depRows, 0, 20),

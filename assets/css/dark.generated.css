@@ -1114,6 +1114,24 @@ html[data-theme="dark"] .oq-live-link:hover {
 html[data-theme="dark"] .oq-live-link:focus-visible {
     outline: 3px solid #198754;
 }
+html[data-theme="dark"] .oq-sc-cmp {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-sc-cmp.up {
+    color: #89d8a9;
+}
+html[data-theme="dark"] .oq-sc-cmp.down {
+    color: #fea095;
+}
+html[data-theme="dark"] .oq-sc-total .oq-sc-cmp {
+    color: #d6efe2;
+}
+html[data-theme="dark"] .oq-sc-total .oq-sc-cmp.up {
+    color: #b7f5d0;
+}
+html[data-theme="dark"] .oq-sc-total .oq-sc-cmp.down {
+    color: #ffd2cc;
+}
 
 /* ---- assets/css/opd_tabs.css ---- */
 html[data-theme="dark"] .opd-page-tabs {

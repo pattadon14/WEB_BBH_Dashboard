@@ -176,4 +176,10 @@ th.num .oq-sort { justify-content: flex-end; }
 /* ลิงก์ไป 3D Monitor ด้านบนของส่วนรอเกิน 2 ชม. */
 .oq-live-link { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 6px 14px; border-radius: 10px; background: #eef7f2; color: #146c43; font-size: 1.05rem; font-weight: 600; text-decoration: none; }
 .oq-live-link:hover { background: #dcefe4; color: #0b4f36; text-decoration: none; }
-.oq-live-link:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }
+.oq-live-link:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }/* เทียบ Mean กับช่วงก่อนหน้าบนการ์ด SLA · ลดลง (ดีขึ้น) เขียว / เพิ่มขึ้น (แย่ลง) แดง · มีลูกศรบอกทิศ ไม่สื่อด้วยสีอย่างเดียว */
+.oq-sc-cmp { color: #5f6b76; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.oq-sc-cmp.up { color: #146c43; }
+.oq-sc-cmp.down { color: #c62828; }
+.oq-sc-total .oq-sc-cmp { color: #d6efe2; }
+.oq-sc-total .oq-sc-cmp.up { color: #b7f5d0; }
+.oq-sc-total .oq-sc-cmp.down { color: #ffd2cc; }

@@ -429,6 +429,11 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                                 <button type="button" data-oq-days="7" aria-pressed="false">7 วัน</button>
                                 <button type="button" data-oq-days="30" aria-pressed="false">30 วัน</button>
                             </div>
+                            <div class="oq-seg" role="group" aria-label="ช่วงเวลาที่ลงทะเบียน">
+                                <button type="button" data-oq-shift="" aria-pressed="true">ทุกช่วงเวลา</button>
+                                <button type="button" data-oq-shift="in" aria-pressed="false">ในเวลาราชการ</button>
+                                <button type="button" data-oq-shift="out" aria-pressed="false">นอกเวลา</button>
+                            </div>
                             <div class="oq-range">
                                 <i class="fa-regular fa-calendar" aria-hidden="true"></i>
                                 <label class="oq-date">
@@ -489,9 +494,18 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     </section>
                 </div>
 
-                <section class="er-panel" aria-labelledby="oq-sec3">
+                <section class="er-panel" aria-labelledby="oq-sec-trend">
                     <header class="er-sec-head">
                         <span class="er-sec-no" aria-hidden="true">4</span>
+                        <div><h2 class="er-h2" id="oq-sec-trend">แนวโน้มรายวัน — Door-to-Doctor และเวลารวมต่อราย <?= opd_info_btn('q_trend', 'แนวโน้มรายวัน') ?></h2></div>
+                    </header>
+                    <div id="oq-trend" style="height:320px;"></div>
+                    <p class="oq-note" id="oq-trend-note"></p>
+                </section>
+
+                <section class="er-panel" aria-labelledby="oq-sec3">
+                    <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true">5</span>
                         <div><h2 class="er-h2" id="oq-sec3">ผู้ป่วยตามชั่วโมงที่ลงทะเบียน — Walk-in / นัด <?= opd_info_btn('q_hours', 'ผู้ป่วยตามชั่วโมง') ?></h2></div>
                     </header>
                     <div id="oq-hours" style="height:320px;"></div>
@@ -500,7 +514,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 
                 <section class="er-panel" aria-labelledby="oq-sec4">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true">5</span>
+                        <span class="er-sec-no" aria-hidden="true">6</span>
                         <div><h2 class="er-h2" id="oq-sec4">Alert &amp; Action <?= opd_info_btn('q_alerts', 'Alert and Action') ?></h2></div>
                     </header>
                     <div class="table-responsive">
@@ -513,7 +527,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 
                 <section class="er-panel" aria-labelledby="oq-sec5">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true">6</span>
+                        <span class="er-sec-no" aria-hidden="true">7</span>
                         <div><h2 class="er-h2" id="oq-sec5">รายแผนก (แผนกส่งคิวแรก) — 20 อันดับ <?= opd_info_btn('q_deps', 'รายแผนก') ?></h2></div>
                     </header>
                     <div class="table-responsive">

@@ -73,6 +73,13 @@
     const band = b => `<span class="oq-band" aria-hidden="true">${[['ok', b.ok_pct], ['mid', b.mid_pct], ['bad', b.bad_pct]]
         .filter(([, v]) => v).map(([c, v]) => `<i class="b-${c}" style="width:${v}%"></i>`).join('')}</span>`;
     // ข้อความแทนแถบสี (ไม่สื่อด้วยสีอย่างเดียว) · t = เป้า (นาที)
+    // เทียบ Mean กับช่วงก่อนหน้า (นาที) · เวลารอ ลดลง = ดี
+    const cmp = (cur, prev) => {
+        if (cur === null || cur === undefined || prev === null || prev === undefined) return '<span class="oq-sc-cmp">ไม่มีข้อมูลช่วงก่อน</span>';
+        const d = cur - prev;
+        if (!d) return `<span class="oq-sc-cmp">• เท่าช่วงก่อน (${dur(prev)})</span>`;
+        return `<span class="oq-sc-cmp ${d < 0 ? 'up' : 'down'}">${d < 0 ? '▼' : '▲'} ${dur(Math.abs(d))} จากช่วงก่อน (${dur(prev)})</span>`;
+    };
     const bandText = (b, t) => b.ok_pct === null ? 'ไม่มีข้อมูล'
         : `ไม่เกิน ${dur(t)} ${b.ok_pct}% · ถึง ${dur(t * 2)} ${b.mid_pct}% · เกิน ${dur(t * 2)} ${b.bad_pct}%`;
     const JOURNEY = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse'], ['แพทย์เข้าชื่อ', 'fa-stethoscope'], ['ตรวจเสร็จ', 'fa-file-signature'],
@@ -98,7 +105,7 @@
             return `<div class="oq-sc${bad ? ' is-bad' : ''}" data-oq-step="${esc(s.key)}" role="button" tabindex="0" aria-haspopup="dialog">`
                 + `<span class="oq-sc-top"><span class="oq-sc-name">${esc(s.label)}${infoBtn('q_s_' + s.key, s.label)}</span>${pill}</span>`
                 + `<span class="oq-sc-desc">${esc(s.desc)}</span>`
-                + `<span class="oq-sc-val">${durHtml(s.avg)} <small>เฉลี่ย</small></span>`
+                + `<span class="oq-sc-val">${durHtml(s.avg)} <small>เฉลี่ย</small></span>` + cmp(s.avg, s.avg_prev)
                 + `<span class="oq-sc-meta"><span>Median <b>${dur(s.p50)}</b></span><span>เป้า ≤ <b>${dur(s.target)}</b></span></span>`
                 + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span></span>`
                 + late + '</div>';
@@ -108,7 +115,7 @@
         const total = `<div class="oq-sc oq-sc-total"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>`
             + `<span class="oq-pill ${t.avg !== null && t.avg > t.target ? 'bad' : 'ok'}">${t.avg !== null && t.avg > t.target ? 'เกินเป้า' : 'ทันเป้า'}</span></span>`
             + '<span class="oq-sc-desc">ลงทะเบียน → จบบริการ</span>'
-            + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>`
+            + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>` + cmp(t.avg, t.avg_prev)
             + `<span class="oq-sc-meta"><span>Median <b>${dur(t.p50)}</b></span><span>เป้า ≤ <b>${dur(t.target)}</b></span></span>`
             + band(t) + `<span class="oq-sc-foot"><span>${bandText(t, t.target)}</span></span></div>`;
         $('oq-sla').innerHTML = steps.map(card).join('') + total;        $('oq-legend').innerHTML = '<li><i class="b-ok"></i>ทันเป้า (ไม่เกินเป้า)</li><li><i class="b-mid"></i>เกินเป้า ไม่ถึง 2 เท่า</li><li><i class="b-bad"></i>เกิน 2 เท่าของเป้า</li>';
@@ -237,6 +244,42 @@
             + (off ? ` · ลงทะเบียนนอกช่วง 06–21 น. ${fmt(off)} ราย` : '');
     }
 
+    // แนวโน้มรายวัน: Door-to-Doctor และเวลารวมต่อราย (นาที แกนเดียวกัน) + เส้นเป้า · 1 วันไม่มีแนวโน้ม
+    let trendChart = null;
+    function trend(rows, tg) {
+        const box = $('oq-trend');
+        if (trendChart) { trendChart.destroy(); trendChart = null; }
+        if (rows.length < 2) {
+            box.hidden = true;
+            $('oq-trend-note').textContent = 'เลือกช่วงตั้งแต่ 2 วันขึ้นไป (เช่น 7 วัน หรือ 30 วัน) เพื่อดูแนวโน้มรายวัน';
+            return;
+        }
+        box.hidden = false;
+        const day = v => new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+        const goal = (v, text) => ({ value: v, color: '#9aa5b1', dashStyle: 'ShortDash', width: 1, zIndex: 3,
+            label: { text, align: 'right', style: { color: '#4b5563', fontSize: '13px' } } });
+        trendChart = Highcharts.chart('oq-trend', {
+            chart: { type: 'line', style: { fontFamily: 'BBH Sans Chart' } },
+            title: { text: null }, credits: { enabled: false },
+            xAxis: { categories: rows.map(r => day(r.d)) },
+            yAxis: { title: { text: 'นาที' }, min: 0, plotLines: [goal(tg.d2d, `เป้า Door-to-Doctor ${tg.d2d}`), goal(tg.total, `เป้าเวลารวม ${tg.total}`)] },
+            tooltip: { shared: true, useHTML: true, formatter() {
+                const r = rows[this.points[0].point.index];
+                return `<b>${day(r.d)}</b> (${fmt(r.count)} ราย)<br>` + this.points.map(p => `<span style="color:${p.color}">●</span> ${p.series.name}: <b>${p.y ?? '–'} นาที</b>`).join('<br>');
+            } },
+            plotOptions: { line: { lineWidth: 2, marker: { radius: 4 } } },
+            series: [
+                { name: 'Door-to-Doctor', data: rows.map(r => r.d2d), color: '#2563eb', marker: { symbol: 'circle' } },
+                { name: 'เวลารวมต่อราย', data: rows.map(r => r.total), color: '#146c43', dashStyle: 'Dash', marker: { symbol: 'square' } },
+            ],
+        });
+        const worst = rows.filter(r => r.d2d !== null).reduce((a, b) => (b.d2d > a.d2d ? b : a), { d2d: -1 });
+        const over = rows.filter(r => r.d2d !== null && r.d2d > tg.d2d).length;
+        $('oq-trend-note').textContent = `Door-to-Doctor เกินเป้า ${over} จาก ${rows.length} วัน`
+            + (worst.d ? ` · นานสุด ${day(worst.d)} ${worst.d2d} นาที (${fmt(worst.count)} ราย)` : '')
+            + ' · วันเสาร์-อาทิตย์ผู้ป่วยน้อย ค่าเฉลี่ยแกว่งได้มาก';
+    }
+
     function alerts(rows) {
         const lv = { high: ['เร่งด่วน', 'oq-lv-high'], mid: ['เฝ้าระวัง', 'oq-lv-mid'], ok: ['ผ่าน', 'oq-lv-ok'] };
         $('oq-alerts').innerHTML = rows.map(a => `<tr><td>${esc(a.issue)}</td><td class="text-right"><b>${esc(a.value)}</b></td>`
@@ -254,25 +297,26 @@
             || '<tr><td colspan="7" class="text-center text-muted">ไม่มีข้อมูล</td></tr>';
     }
 
-    let loaded = false, busy = false;
+    let loaded = false, busy = false, shift = '';
     async function load() {
         if (busy) return;
         busy = true;
         syncControls();
         $('oq-period').textContent = 'กำลังโหลดข้อมูล…';
         try {
-            const res = await fetch(`../api/opd_service_kpi.php?d1=${encodeURIComponent(d1.value)}&d2=${encodeURIComponent(d2.value)}`);
+            const res = await fetch(`../api/opd_service_kpi.php?d1=${encodeURIComponent(d1.value)}&d2=${encodeURIComponent(d2.value)}&shift=${shift}`);
             const j = await res.json();
             if (!res.ok || j.error) throw new Error(j.error || res.status);
             d1.value = j.period.d1;
             d2.value = j.period.d2;
             syncControls();
-            $('oq-period').textContent = `${j.period.label} · ${j.period.days} วัน · ข้อมูล ณ ${j.generated} น.`;
+            $('oq-period').textContent = `${j.period.label} · ${j.period.days} วัน · ${j.period.shift_label} · ข้อมูล ณ ${j.generated} น.`;
             kpis(j.kpi, j.targets, j.targets.d2d, j.groups);
             slaData = j;
             sla();
             over2(j.over2);
             funnel(j.funnel);
+            trend(j.trend, j.targets);
             hours(j.hours, j.off_hours);
             alerts(j.alerts);
             deps(j.deps, j.targets.d2d);
@@ -293,9 +337,15 @@
         d1.value = dayBack(back + Number(b.dataset.oqDays) - 1);
         load();
     }));
+    // ช่วงเวลาลงทะเบียน: ทุกช่วง / ในเวลาราชการ / นอกเวลา (กรองทั้งแท็บ)
+    document.querySelectorAll('[data-oq-shift]').forEach(b => b.addEventListener('click', () => {
+        shift = b.dataset.oqShift;
+        document.querySelectorAll('[data-oq-shift]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        load();
+    }));
     window.addEventListener('opdTabChanged', e => {
         if (e.detail.tab !== 'quality') return;
         if (!loaded) load();
-        else if (chart) chart.reflow();
+        else { if (chart) chart.reflow(); if (trendChart) trendChart.reflow(); }
     });
 })();
