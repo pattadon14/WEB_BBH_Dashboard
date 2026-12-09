@@ -11,6 +11,7 @@
  *   paid = ส่วนที่ผู้ป่วยชำระเอง (paid_money)
  *   สิทธิ = pttype.hipdata_code (รหัสกองทุน สปสช.) รวมเป็นกลุ่มตาม FIN_GROUPS
  * นับทั้งช่วง (ทั้งเดือน / ทั้งปีงบ) — ช่วงที่ยังไม่จบ (เดือน/ปีงบปัจจุบัน) มีข้อมูลถึงวันนี้ complete=false
+ *   และช่วงเทียบ b ถูกตัดให้ยาวเท่ากันนับจากวันแรก (b.cut=true)
  * ยอดช่วงปัจจุบันยังเปลี่ยนได้ (ค่าใช้จ่ายบันทึกย้อนหลัง) — ตรวจกับ SQL ตรงแล้ว 27 พ.ย. 2569
  */
 
@@ -72,6 +73,13 @@ if (!$a || !$b || $a['kind'] !== $b['kind']) {
     http_response_code(400);
     echo json_encode(['error' => 'ช่วงเวลาไม่ถูกต้อง (YYYY-MM หรือ fyNNNN ชนิดเดียวกัน)'], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+// ช่วง a ยังไม่จบ → ตัดช่วง b ให้ยาวเท่ากันนับจากวันแรก (1–9 ธ.ค. เทียบ 1–9 พ.ย.) ไม่เช่นนั้นทุกสิทธิจะดูลดลงมาก
+if (!$a['complete'] && $b['complete']) {
+    $days = (strtotime($a['end']) - strtotime($a['start'])) / 86400;
+    $b['end'] = min($b['end'], date('Y-m-d', strtotime($b['start'] . " +$days days")));
+    $b['cut'] = true;
 }
 
 require_once '../config/cache.php';

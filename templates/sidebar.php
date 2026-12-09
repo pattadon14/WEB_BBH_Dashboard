@@ -111,7 +111,7 @@ $isProviderLoggedIn = provider_is_logged_in();
             </li>
 
             <li><a href="<?= BASE_URL ?>pages/ER_detail.php"
-                    class="<?= $currentPage === 'ER_detail.php' ? 'active' : '' ?>"><i class="bi bi-ambulance" aria-hidden="true"></i><span>ห้องอุบัติฉุกเฉินและฉุกเฉิน (ER)</span></a></li>
+                    class="<?= $currentPage === 'ER_detail.php' ? 'active' : '' ?>"><i class="bi bi-ambulance" aria-hidden="true"></i><span>ห้องอุบัติเหตุและฉุกเฉิน (ER)</span></a></li>
             <!-- แผนกที่ยังไม่มีหน้า: รวมเป็นกลุ่มเดียว พับไว้ ไม่ให้เมนูยาว -->
             <li class="bbh-sidebar-parent">
                 <button type="button" class="bbh-sidebar-parent-toggle" data-sidebar-submenu="soon-submenu" aria-expanded="false">

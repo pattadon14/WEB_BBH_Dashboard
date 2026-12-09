@@ -146,6 +146,7 @@ function renderHeatmap() {
     const { depts, hours, data } = heatmapData;
     const chartEl = document.getElementById('heatmap-chart');
     const isNarrow = chartEl.clientWidth < 600;
+    hmWidth = chartEl.clientWidth;
 
     // API เรียงแผนกจากยอดรวมมากไปน้อย แถวบนจึงเป็นแผนกที่ยุ่งสุด
     const deptTotals = Array(depts.length).fill(0);
@@ -326,6 +327,16 @@ document.getElementById('hm-toggle')?.addEventListener('click', () => {
 // สลับโหมดมืด/สว่าง: สีของ heatmap ตั้งใน JS จึงต้องวาดใหม่
 new MutationObserver(() => { if (heatmapData) renderHeatmap(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+// หมุนจอ/ย่อหน้าต่าง: ขนาดป้ายเวลา คอลัมน์รวม และการเลื่อนแนวนอนคิดจากความกว้างตอนวาด → วาดใหม่เมื่อความกว้างเปลี่ยน
+let hmWidth = 0, hmTimer = 0;
+window.addEventListener('resize', () => {
+    clearTimeout(hmTimer);
+    hmTimer = setTimeout(() => {
+        const w = document.getElementById('heatmap-chart')?.clientWidth || 0;
+        if (heatmapData && w && w !== hmWidth) renderHeatmap();
+    }, 200);
+});
 
 loadHeatmap();
 bbhPoll(loadHeatmap, 3 * 60 * 1000); // refresh ทุก 3 นาที

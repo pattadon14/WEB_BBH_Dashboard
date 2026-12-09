@@ -150,7 +150,7 @@ $services = [
                                 <i class="bi bi-stopwatch" aria-hidden="true"></i>
                                 <div>
                                     <h6 id="q-opd-title">เวลารอ OPD วันนี้ <?= home_info_btn('q_opd', 'เวลารอ OPD') ?></h6>
-                                    <p>นาทีเฉลี่ยต่อราย เทียบเป้าหมาย</p>
+                                    <p>นาทีเฉลี่ยต่อราย เทียบเป้าหมาย · ทุกแผนกที่มา รพ. (รวม ER ไม่รวม Admit/Telemed)</p>
                                 </div>
                             </div>
                             <a class="q-go" href="pages/opd_detail.php">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
@@ -501,7 +501,7 @@ async function loadWardBed() {
             // .ward-card + .ward-name (ชื่อตรงกับ API) — login.js ใช้หา Ward แล้วเปิดหน้ารายละเอียด
             return `<div class="ward-card is-${level}" tabindex="0" role="link" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ดูรายละเอียดหอผู้ป่วย">
                 <div class="wc-hd"><i class="bi ${wardIcon(w.name)}" aria-hidden="true"></i><div class="ward-name" title="${esc(w.name)}">${esc(w.name)}</div></div>
-                <div class="wc-ln"><span class="wc-pc">${rate}%</span><span class="wc-st">${label}</span></div>
+                <div class="wc-ln"><span class="wc-pc">${rate.toFixed(1)}%</span><span class="wc-st">${label}</span></div>
                 <div class="hx-tr" aria-hidden="true"><i style="--w:${Math.min(rate, 100) / 100}"></i></div>
                 <div class="wc-ft"><span>ผู้ป่วย <b>${fmt(admit)}</b> / ${fmt(beds)} เตียง</span><b class="wc-free">${free}</b></div>
             </div>`;
@@ -654,18 +654,20 @@ async function loadFinance() {
         const unit = d.kind === 'year' ? 'ปีงบ' : 'เดือน';
         const la = finLabel(d.a.key, true), lb = finLabel(d.b.key, true);
         const span = p => `${thDay(p.start, p.start.slice(0, 4) !== p.end.slice(0, 4))}–${thDay(p.end, true)}`;
-        document.getElementById('hx-fin-sub').textContent = `ยอดเรียกเก็บทั้ง${unit} · ${span(d.a)} เทียบ ${span(d.b)}`;
+        document.getElementById('hx-fin-sub').textContent = d.b.cut
+            ? `ยอดเรียกเก็บ · ${span(d.a)} เทียบช่วงวันเดียวกัน ${span(d.b)}`
+            : `ยอดเรียกเก็บทั้ง${unit} · ${span(d.a)} เทียบ ${span(d.b)}`;
 
         const rows = d.groups.filter(g => g.a.income || g.b.income);
         const max = Math.max(1, ...rows.map(g => Math.max(g.a.income, g.b.income)));
-        const partial = !d.a.complete ? `<p class="fin-partial"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>${unit}นี้ยังไม่จบ ข้อมูลถึง ${thDay(d.a.end, true)}</p>` : '';
+        const partial = !d.a.complete ? `<p class="fin-partial"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>${unit}นี้ยังไม่จบ ข้อมูลถึง ${thDay(d.a.end, true)}${d.b.cut ? ' · เทียบช่วงวันเดียวกัน' : ''}</p>` : '';
 
         box.innerHTML = `
             <div class="fin-sum">
                 <span class="fin-lbl">รวมทุกสิทธิ ${esc(finLabel(d.a.key))}</span>
                 <div class="fin-big">${baht(t.a.income)}<small>บาท</small></div>
                 ${finDelta(t.a.income, t.b.income)}
-                <p class="fin-cmp">${esc(lb)} ${baht(t.b.income)}</p>
+                <p class="fin-cmp">${esc(lb)}${d.b.cut ? ` (${span(d.b)})` : ''} ${baht(t.b.income)}</p>
                 ${partial}
                 <div class="fin-split">
                     <div class="hx-mini" title="ผู้ป่วยนอกทุกแผนก ${fmt(t.a.visits)} visit"><span>ผู้ป่วยนอก</span><b>${baht(t.a.opd)}</b></div>
