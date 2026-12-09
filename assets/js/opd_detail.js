@@ -681,7 +681,7 @@ function renderClinicChart(clinics, isToday) {
 
 function renderWaitList(data, isToday) {
     const steps = (data.steps || []).filter(s => s.avg != null);
-    setText('wait-note', `จาก ${fmtN(data.kpi?.visits)} ครั้ง ไม่รวม Admit และ Telemed/PCU`);
+    setText('wait-note', `ผู้ป่วยทั่วไป (ไม่มีหัตถการ) ${fmtN((data.groups || [])[0]?.count)} จาก ${fmtN(data.kpi?.visits)} ครั้ง · ไม่รวม Admit และ Telemed/PCU`);
     if (!steps.length) {
         emptyBox('opd-wait-list', 'ยังไม่มีบันทึกเวลา');
         return;

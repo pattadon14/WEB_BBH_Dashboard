@@ -893,24 +893,100 @@ html[data-theme="dark"] .oq-lv-ok {
     background: #161c19;
     color: #89d8a9;
 }
-html[data-theme="dark"] .oq-step {
+html[data-theme="dark"] .oq-tabs-label {
+    color: #c2cfe3;
+}
+html[data-theme="dark"] .oq-tabs button {
+    border: 1.5px solid #2b3d33;
+    background: #161616;
+    color: #ccd9ec;
+}
+html[data-theme="dark"] .oq-tabs button:hover {
+    border-color: #198754;
+    background: #171a18;
+}
+html[data-theme="dark"] .oq-tabs button:focus-visible {
+    outline: 3px solid #198754;
+}
+html[data-theme="dark"] .oq-tabs button i {
+    color: #72d39c;
+}
+html[data-theme="dark"] .oq-tabs button small {
+    background: #161c19;
+    color: #89d8a9;
+}
+html[data-theme="dark"] .oq-tabs button[aria-pressed="true"] {
+    background: #146c43;
+    border-color: #146c43;
+    color: #fff;
+}
+html[data-theme="dark"] .oq-tabs button[aria-pressed="true"] i {
+    color: #fff;
+}
+html[data-theme="dark"] .oq-tabs button[aria-pressed="true"] small {
+    background: rgba(22, 22, 22, 0.22);
+    color: #fff;
+}
+html[data-theme="dark"] .oq-journey::before {
+    background: linear-gradient(90deg, #172c22, #198754);
+}
+html[data-theme="dark"] .oq-journey li {
+    color: #ccd9ec;
+}
+html[data-theme="dark"] .oq-journey li span {
+    background: #198754;
+    color: #fff;
+}
+html[data-theme="dark"] .oq-journey li:last-child span {
+    background: #0b4f36;
+}
+html[data-theme="dark"] .oq-sc {
+    border: 1px solid #353936;
+    background: #161616;
+    color: #ccd9ec;
+}
+html[data-theme="dark"] .oq-sc:hover {
+    border-color: #198754;
+}
+html[data-theme="dark"] .oq-sc:focus-visible {
+    outline: 3px solid #198754;
+}
+html[data-theme="dark"] .oq-sc-desc {
     color: #b3c1cd;
 }
-html[data-theme="dark"] .oq-step-name {
-    color: #ccd9ec;
+html[data-theme="dark"] .oq-sc-val {
+    color: #c2cfe3;
+}
+html[data-theme="dark"] .oq-sc-val b {
+    color: #d5dff5;
+}
+html[data-theme="dark"] .oq-sc.is-bad .oq-sc-val b {
+    color: #fea095;
+}
+html[data-theme="dark"] .oq-sc-meta,
+html[data-theme="dark"] .oq-sc-foot {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-sc-foot i {
+    color: #72d39c;
 }
 html[data-theme="dark"] .oq-late {
     color: #f1b472;
 }
-html[data-theme="dark"] .oq-target,
-html[data-theme="dark"] .oq-max {
-    color: #b3c1cd;
+html[data-theme="dark"] .oq-band {
+    background: #191a1c;
 }
-html[data-theme="dark"] .oq-pct-bar {
-    background: #1b1e1c;
+html[data-theme="dark"] .oq-band .b-ok,
+html[data-theme="dark"] .oq-legend .b-ok {
+    background: #1f9d63;
 }
-html[data-theme="dark"] .oq-pct-bar i {
-    background: #198754;
+html[data-theme="dark"] .oq-band .b-mid,
+html[data-theme="dark"] .oq-legend .b-mid {
+    background: #422902;
+}
+html[data-theme="dark"] .oq-band .b-bad,
+html[data-theme="dark"] .oq-legend .b-bad {
+    background: #e5484d;
 }
 html[data-theme="dark"] .oq-pill.ok {
     background: #161c19;
@@ -918,6 +994,40 @@ html[data-theme="dark"] .oq-pill.ok {
 }
 html[data-theme="dark"] .oq-pill.bad {
     background: #211919;
+    color: #fea095;
+}
+html[data-theme="dark"] .oq-total {
+    background: linear-gradient(120deg, #0b5d3f, #0e7a52);
+    color: #fff;
+}
+html[data-theme="dark"] .oq-total small {
+    color: #d6efe2;
+}
+html[data-theme="dark"] .oq-total .oq-band {
+    background: rgba(22, 22, 22, 0.2);
+}
+html[data-theme="dark"] .oq-total-r p {
+    color: #e3f4ea;
+}
+html[data-theme="dark"] .oq-legend {
+    color: #bcc7d8;
+}
+html[data-theme="dark"] .oq-pop-stats div {
+    background: #181918;
+}
+html[data-theme="dark"] .oq-pop-stats small {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-pop-stats .is-bad b {
+    color: #fea095;
+}
+html[data-theme="dark"] .oq-pop-band p {
+    color: #bcc7d8;
+}
+html[data-theme="dark"] .oq-pop-note {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .opd-drill-table td.oq-bad {
     color: #fea095;
 }
 html[data-theme="dark"] .oq-over-total {
@@ -929,12 +1039,8 @@ html[data-theme="dark"] .oq-over-total b {
 html[data-theme="dark"] .oq-over-total span {
     color: #b3c1cd;
 }
-html[data-theme="dark"] .oq-over-step th,
-html[data-theme="dark"] .oq-over-step td {
-    background: #181818;
-}
-html[data-theme="dark"] .oq-over-dep {
-    color: #c2cfe3;
+html[data-theme="dark"] .oq-over-more td {
+    color: #b3c1cd;
 }
 
 /* ---- assets/css/opd_tabs.css ---- */

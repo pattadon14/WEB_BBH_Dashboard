@@ -451,14 +451,24 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <span class="er-sec-no" aria-hidden="true">1</span>
                         <div><h2 class="er-h2" id="oq-sec1">เวลาแต่ละขั้นเทียบเป้าหมาย (SLA) <?= opd_info_btn('q_sla', 'SLA') ?></h2></div>
                     </header>
-                    <div class="oq-seg oq-groups" role="group" aria-label="กลุ่มผู้ป่วย" id="oq-groups"></div>
-                    <div class="table-responsive">
-                        <table class="table table-sm oq-table oq-sla">
-                            <thead><tr><th scope="col">ขั้นตอน</th><th scope="col" class="oq-num">เป้าไม่เกิน</th><th scope="col" class="oq-num">Median</th><th scope="col" class="oq-num">Mean</th><th scope="col" class="oq-num">Max</th><th scope="col" class="oq-pct">ทันเป้า</th><th scope="col" class="oq-num">จำนวน</th><th scope="col" class="oq-res">ผล</th></tr></thead>
-                            <tbody id="oq-sla"></tbody>
-                        </table>
+                    <div class="oq-tabs-row">
+                        <span class="oq-tabs-label" id="oq-groups-label">เลือกกลุ่มผู้ป่วย</span>
+                        <div class="oq-tabs" role="group" aria-labelledby="oq-groups-label" id="oq-groups"></div>
                     </div>
-                    <p class="oq-note">หน่วยเป็นนาที · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · Mean = ค่าเฉลี่ย ใช้ตัดสินผลทันเป้า/เกินเป้า · ทันเป้า = % ของรายที่ไม่เกินเป้า · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
+                    <ol class="oq-journey" aria-label="ลำดับจุดบริการ">
+                        <li><span aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>ลงทะเบียน</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>ซักประวัติ</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-stethoscope"></i></span>พบแพทย์</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-flask"></i></span>Lab</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>Exit/ใบนัด</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></span>การเงิน</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-pills"></i></span>รับยา</li>
+                        <li><span aria-hidden="true"><i class="fa-solid fa-house"></i></span>กลับบ้าน</li>
+                    </ol>
+                    <div class="oq-steps" id="oq-sla"></div>
+                    <div class="oq-total" id="oq-total"></div>
+                    <ul class="oq-legend" id="oq-legend"></ul>
+                    <p class="oq-note">คลิกการ์ดเพื่อดูรายละเอียดรายจุดบริการ · ตัวเลขใหญ่ = Mean (ค่าเฉลี่ย) ใช้ตัดสินทันเป้า/เกินเป้า · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผู้ป่วยที่มีหัตถการประเมินแยกกลุ่ม · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
                 </section>
 
                 <div class="er-split">
@@ -468,13 +478,14 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <div><h2 class="er-h2" id="oq-sec-over">รอเกิน 2 ชั่วโมง <?= opd_info_btn('q_over', 'รอเกิน 2 ชั่วโมง') ?></h2></div>
                         </header>
                         <p class="oq-over-total" id="oq-over-total">—</p>
+                        <div class="oq-tabs oq-over-tabs oq-tabs-row" role="group" aria-label="เลือกขั้นที่รอเกิน 2 ชั่วโมง" id="oq-over-tabs"></div>
                         <div class="table-responsive">
                             <table class="table table-sm oq-table oq-over">
-                                <thead><tr><th>ค้างที่จุด / แผนกส่งคิวแรก</th><th class="text-right">ราย</th><th class="text-right">นานสุด</th><th class="text-right">Median</th></tr></thead>
+                                <thead><tr><th>จุดบริการที่ผู้ป่วยรอ</th><th class="text-right">ราย</th><th class="text-right">นานสุด</th><th class="text-right">Median</th></tr></thead>
                                 <tbody id="oq-over"></tbody>
                             </table>
                         </div>
-                        <p class="oq-note">ขั้นที่ใช้เวลาเกิน 120 นาที (แต่ไม่เกิน 6 ชม.) · ผู้ป่วยที่ยังรออยู่ขณะนี้ดูได้ที่ <a href="opd_monitor.php">3D Monitor</a></p>
+                        <p class="oq-note">ขั้นที่ใช้เวลาเกิน 120 นาที (แต่ไม่เกิน 6 ชม.) แยกตามจุดที่ผู้ป่วยรออยู่ในขั้นนั้น = คอขวด · 1 รายอาจเกินหลายขั้น · ผู้ป่วยที่ยังรออยู่ขณะนี้ดูได้ที่ <a href="opd_monitor.php">3D Monitor</a></p>
                     </section>
                     <section class="er-panel" aria-labelledby="oq-sec2">
                         <header class="er-sec-head">

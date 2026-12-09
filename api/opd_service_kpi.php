@@ -14,9 +14,13 @@
  *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน → การเงินกดเสร็จ · เกิน 60 นาที (SK_CASH_MAX) = ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง ไม่นับ
  *    รับยา       = OPD-RX-ENTRY ครั้งแรก → OPD-RX-DISPENSE เสร็จครั้งสุดท้าย
  *  - แต่ละขั้นคืน Median / Mean / Max · ทันเป้า/เกินเป้า เทียบ Mean (Min ไม่ส่ง: เป็น 0 แทบทุกขั้น เพราะมีรายที่กดสองจุดพร้อมกัน)
- *  - กลุ่ม: all = ทุก visit · proc = มีหัตถการ (doctor_operation นอกแผนก ER หรือส่งคิวไป 078 ห้องทำแผล / 061 Treatment)
- *          lab = มี Lab / X-ray / Ultrasound (lab_head, xray_report หรือส่งคิวไปแผนก Ultrasound) — visit อยู่ได้หลายกลุ่ม
- *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × แผนกส่งคิวแรก (main_dep)
+ *  - แถบสีแต่ละขั้น: ทันเป้า (≤ เป้า) / เกินเป้าไม่ถึง 2 เท่า / เกิน 2 เท่าของเป้า — นับราย
+ *  - กลุ่ม (ทีมคุณภาพให้ประเมินผู้ป่วยหัตถการแยก): gen = ผู้ป่วยทั่วไป ไม่มีหัตถการ · proc = มีหัตถการ (doctor_operation นอกแผนก ER
+ *          หรือส่งคิวไป 078 ห้องทำแผล / 061 Treatment) — gen + proc = ทุก visit · lab = มี Lab / X-ray / Ultrasound
+ *          (lab_head, xray_report หรือส่งคิวไปแผนก Ultrasound) ทับกับ gen/proc ได้
+ *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
+ *    (OPD-DOCTOR), Exit/การเงิน = แผนกที่ส่งคิวถึง, รับยา = จุด OPD-RX-ENTRY, Lab = ห้อง Lab จุดเดียว
+ *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × จุดบริการของขั้น (คอขวด) ทุก visit ไม่แยกกลุ่ม
  *  - เวลารวม = ลงทะเบียน → ขั้นสุดท้ายที่บันทึกเสร็จ นับเฉพาะ 1–600 นาที
  *  - ส่งชำระเงิน = มี OPD-FINANCE หรือมีคิวส่งไปแผนกการเงิน
  *  - ผู้ป่วยนัด = มี oapp.visit_vn = vn (เหมือน opd_visit_today.php)
@@ -43,7 +47,10 @@ const SK_SLA = [
     ['cash', 'การเงิน', 'ส่งคิวถึงการเงิน → การเงินกดเสร็จ', 10, 'เปิดช่องรับเงินเพิ่มช่วงพีค'],
     ['rx', 'รับยา', 'รับใบสั่งยา → จ่ายยาเสร็จ', 20, 'เพิ่มเภสัชกร/ช่องจ่ายยาช่วงพีค'],
 ];
-const SK_GROUPS = ['all' => 'ทั้งหมด', 'proc' => 'มีหัตถการ', 'lab' => 'Lab / X-ray / Ultrasound'];
+const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่มีหัตถการ)', 'proc' => 'มีหัตถการ', 'lab' => 'มี Lab / X-ray / Ultrasound'];
+// ขั้น → คอลัมน์รหัสจุดบริการใน CTE v (null = Lab จุดเดียว)
+const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep'];
+const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
 const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา, 061 ห้อง Treatment (พ่นยา) — คลินิก ARI คีย์หัตถการอย่างเดียว
 const SK_ER_DEPS = ['011', '040', '065'];   // ชุดเดียวกับ ER_DEPCODES (config/er.php) — หัตถการของ ER ไม่นับในกลุ่มหัตถการ OPD
 const SK_TARGET_D2D = 45;       // Door-to-Doctor (ลงทะเบียน → พบแพทย์) ค่าตั้งต้นเดิม ยังไม่มีเป้าจากทีมคุณภาพ
@@ -61,7 +68,8 @@ function sk_date(string $key, string $default): string
 
 /**
  * คำสั่งเดียว: คำนวณนาทีแต่ละขั้นต่อ visit (CTE w) แล้วสรุป 3 แบบเป็น JSON
- *  rows  = แผนก × ชั่วโมง × นัด/walk-in (รวมต่อใน PHP)  · stats = Median/Mean/Max ต่อกลุ่ม · over = รอเกิน 2 ชม.
+ *  rows  = แผนก × ชั่วโมง × นัด/walk-in (รวมต่อใน PHP)  · stats = Median/Mean/Max ต่อกลุ่ม · st = กลุ่ม × ขั้น × จุดบริการ
+ *  over  = รอเกิน 2 ชม. ขั้น × จุดบริการ
  */
 function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope): array
 {
@@ -78,10 +86,13 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $stat = [];
     foreach (SK_SLA as [$k, , , $target]) {
         $stat[] = "percentile_cont(0.5) WITHIN GROUP (ORDER BY m_$k) {$k}_p50, AVG(m_$k) {$k}_avg, MAX(m_$k) {$k}_max,
-          COUNT(m_$k) {$k}_n, COUNT(*) FILTER (WHERE m_$k <= $target) {$k}_k";
+          COUNT(m_$k) {$k}_n, COUNT(*) FILTER (WHERE m_$k <= $target) {$k}_k, COUNT(*) FILTER (WHERE m_$k <= 2 * $target) {$k}_k2";
     }
-    $vals = implode(', ', array_map(fn($k) => "('$k', w.m_$k)", array_column(SK_SLA, 0)));
+    // (ขั้น, นาที, รหัสจุดบริการ, เป้า) ต่อ visit
+    $vals = implode(', ', array_map(fn($s) => "('{$s[0]}', w.m_{$s[0]}, " . (SK_STATION[$s[0]] ? 'w.' . SK_STATION[$s[0]] : 'NULL::text') . ", {$s[3]})", SK_SLA));
     $tt = "EXTRACT(EPOCH FROM (w.fin - w.reg))/60.0";
+    $ttv = "CASE WHEN $tt BETWEEN 1 AND " . SK_MAX_TOTAL . " THEN $tt END";
+    $grp = "unnest(ARRAY[CASE WHEN w.is_proc THEN 'proc' ELSE 'gen' END] || CASE WHEN w.is_lab THEN ARRAY['lab'] ELSE '{}'::text[] END) g(g)";
     $sql = "
         WITH p AS (
           SELECT CAST(:exits AS text[]) exits, CAST(:cash AS text[]) cash, CAST(:us AS text[]) us,
@@ -98,6 +109,9 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits)) scr,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-DOCTOR')}) dr,
             (ARRAY_AGG(t.service_end_datetime ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-DOCTOR')}))[1] dre,
+            (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits)))[1] scr_dep,
+            (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-DOCTOR')}))[1] dr_dep,
+            (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-RX-ENTRY')}))[1] rx_dep,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-RX-ENTRY')}) rxin,
             MAX(t.service_end_datetime) FILTER (WHERE {$ty('OPD-RX-DISPENSE')}) rxout,
             MAX(t.service_end_datetime) FILTER (WHERE t.ovst_service_time_type_code IN
@@ -122,6 +136,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           SELECT q.vn,
             MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.exits)) eq, MIN(q.finish_datetime) FILTER (WHERE q.depcode = ANY(p.exits)) ef,
             MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cq, MIN(q.finish_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cf,
+            (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.exits)))[1] e_dep,
+            (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)))[1] c_dep,
             BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.us)) uq
           FROM opd_dep_queue q CROSS JOIN p WHERE q.vn IN (SELECT vn FROM o) GROUP BY q.vn
         ), op AS (
@@ -131,6 +147,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           SELECT DISTINCT vn FROM xray_report WHERE vn IN (SELECT vn FROM o)
         ), v AS (
           SELECT o.*, t.scr, t.dr, t.dre, t.rxin, t.rxout, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
+            t.scr_dep, t.dr_dep, t.rx_dep, q.e_dep, q.c_dep,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
             (op.vn IS NOT NULL OR COALESCE(q.pq, false)) is_proc,
             (lb.vn IS NOT NULL OR xr.vn IS NOT NULL OR COALESCE(q.uq, false)) is_lab
@@ -151,16 +168,21 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
               COUNT(*) FILTER (WHERE $tt BETWEEN 1 AND 120) done
             FROM w GROUP BY w.md, w.h, w.ap) r) rows_json,
           (SELECT json_agg(r) FROM (
-            SELECT g.g, COUNT(*) c, COUNT(*) FILTER (WHERE w.cash_late) cash_late, " . implode(', ', $stat) . "
-            FROM w CROSS JOIN LATERAL unnest(ARRAY['all']
-              || CASE WHEN w.is_proc THEN ARRAY['proc'] ELSE '{}'::text[] END
-              || CASE WHEN w.is_lab THEN ARRAY['lab'] ELSE '{}'::text[] END) g(g)
+            SELECT g.g, COUNT(*) c, COUNT(*) FILTER (WHERE w.cash_late) cash_late, " . implode(', ', $stat) . ",
+              AVG($ttv) tt_avg, percentile_cont(0.5) WITHIN GROUP (ORDER BY $ttv) tt_p50, COUNT($ttv) tt_n,
+              COUNT(*) FILTER (WHERE $ttv <= " . SK_TARGET_TOTAL . ") tt_k, COUNT(*) FILTER (WHERE $ttv <= 2 * " . SK_TARGET_TOTAL . ") tt_k2
+            FROM w CROSS JOIN LATERAL $grp
             WHERE NOT w.rm GROUP BY g.g) r) stats_json,
           (SELECT json_agg(r) FROM (
-            SELECT s.k, w.md, GROUPING(s.k, w.md) gs, COUNT(DISTINCT w.vn) n, MAX(s.m) mx, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.m) p50
-            FROM w CROSS JOIN LATERAL (VALUES $vals) s(k, m)
+            SELECT g.g, s.k, s.d, COUNT(*) n, AVG(s.m) av, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.m) p50, MAX(s.m) mx,
+              COUNT(*) FILTER (WHERE s.m <= s.t) ok, COUNT(*) FILTER (WHERE s.m > " . SK_OVER . ") o2
+            FROM w CROSS JOIN LATERAL $grp CROSS JOIN LATERAL (VALUES $vals) s(k, m, d, t)
+            WHERE NOT w.rm AND s.m IS NOT NULL GROUP BY g.g, s.k, s.d) r) st_json,
+          (SELECT json_agg(r) FROM (
+            SELECT s.k, s.d, GROUPING(s.k, s.d) gs, COUNT(DISTINCT w.vn) n, MAX(s.m) mx, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.m) p50
+            FROM w CROSS JOIN LATERAL (VALUES $vals) s(k, m, d, t)
             WHERE s.m > " . SK_OVER . " AND NOT w.rm
-            GROUP BY GROUPING SETS ((s.k, w.md), (s.k), ())) r) over_json";
+            GROUP BY GROUPING SETS ((s.k, s.d), (s.k), ())) r) over_json";
     $s2 = date('Y-m-d', strtotime("$d2 +1 day"));
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
@@ -168,7 +190,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         ':proc' => $lit(SK_PROC_DEPS), ':er' => $lit(SK_ER_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
-    return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'over' => $dec($r['over_json'])];
+    return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json'])];
 }
 
 /** รวมแถว (แผนก × ชั่วโมง × นัด) ที่ผ่าน filter → ค่าเฉลี่ย/นับ */
@@ -191,7 +213,14 @@ function sk_sum(array $rows, ?callable $keep = null): array
         'd2d_ok' => $pct($t['d2d_k'], $t['d2d_n']), 'rx_avg' => $avg($t['rx_s'], $t['rx_n'])];
 }
 
-/** แถวสถิติของกลุ่มหนึ่ง (ไม่แยกแผนก) → ขั้น SLA พร้อม Median/Mean/Max */
+/** แถบสี: % ทันเป้า / เกินไม่ถึง 2 เท่า / เกิน 2 เท่า จากจำนวนราย n, ทัน k, ไม่เกิน 2 เท่า k2 */
+function sk_bands(int $n, $k, $k2): array
+{
+    $p = fn($v) => $n ? round($v * 100 / $n, 1) : null;
+    return ['ok_pct' => $p((int) $k), 'mid_pct' => $p((int) $k2 - (int) $k), 'bad_pct' => $p($n - (int) $k2)];
+}
+
+/** แถวสถิติของกลุ่มหนึ่ง (ไม่แยกแผนก) → ขั้น SLA พร้อม Median/Mean/Max + แถบสี */
 function sk_steps(?array $s): array
 {
     $r = fn($v) => $v === null ? null : (int) round((float) $v);
@@ -199,8 +228,8 @@ function sk_steps(?array $s): array
     foreach (SK_SLA as [$k, $label, $desc, $target]) {
         $n = (int) ($s["{$k}_n"] ?? 0);
         $out[] = ['key' => $k, 'label' => $label, 'desc' => $desc, 'target' => $target, 'n' => $n,
-            'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null),
-            'max' => $r($s["{$k}_max"] ?? null), 'ok_pct' => $n ? round(($s["{$k}_k"] ?? 0) * 100 / $n, 1) : null]
+            'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null), 'max' => $r($s["{$k}_max"] ?? null)]
+            + sk_bands($n, $s["{$k}_k"] ?? 0, $s["{$k}_k2"] ?? 0)
             + ($k === 'cash' ? ['late' => (int) ($s['cash_late'] ?? 0), 'late_min' => SK_CASH_MAX] : []);
     }
     return $out;
@@ -218,7 +247,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v6_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v7_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -244,11 +273,31 @@ try {
 
     $sla = [];
     $slaN = [];
+    $totals = [];
+    $rnd = fn($v) => $v === null ? null : (int) round((float) $v);
     foreach (SK_GROUPS as $g => $_) {
         $s = current(array_filter($q['stats'], fn($x) => $x['g'] === $g)) ?: null;
         $sla[$g] = sk_steps($s);
         $slaN[$g] = (int) ($s['c'] ?? 0);
+        $tn = (int) ($s['tt_n'] ?? 0);
+        $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null)]
+            + sk_bands($tn, $s['tt_k'] ?? 0, $s['tt_k2'] ?? 0);
     }
+
+    // จุดบริการของแต่ละขั้น (Popup): กลุ่ม → ขั้น → จุด เรียงจำนวนมากไปน้อย
+    $stName = fn($k, $d) => $k === 'lab' ? SK_LAB_NAME : ($deps[(string) $d]['name'] ?? ((string) $d ?: 'ไม่ระบุจุด'));
+    $stations = [];
+    foreach ($q['st'] as $x) {
+        $n = (int) $x['n'];
+        $stations[$x['g']][$x['k']][] = ['name' => $stName($x['k'], $x['d']), 'n' => $n, 'p50' => $rnd($x['p50']), 'avg' => $rnd($x['av']),
+            'max' => $rnd($x['mx']), 'ok_pct' => $n ? round($x['ok'] * 100 / $n, 1) : null, 'over2' => (int) $x['o2']];
+    }
+    foreach ($stations as &$byStep) {
+        foreach ($byStep as &$list) {
+            usort($list, fn($a, $b) => $b['n'] <=> $a['n']);
+        }
+    }
+    unset($byStep, $list);
 
     // รอเกิน 2 ชม.: gs 0 = ขั้น × แผนก, 1 = รวมทั้งขั้น, 3 = จำนวน visit ทั้งหมดที่เกิน (นับครั้งเดียวแม้เกินหลายขั้น)
     $label = array_column(SK_SLA, 1, 0);
@@ -262,7 +311,7 @@ try {
             $overSteps[] = ['key' => $o['k'], 'label' => $label[$o['k']], 'n' => (int) $o['n'], 'max' => (int) round($o['mx']),
                 'p50' => (int) round($o['p50'])];
         } else {
-            $overRows[] = ['key' => $o['k'], 'code' => $md($o), 'name' => $deps[$md($o)]['name'] ?? ($md($o) ?: 'ไม่ระบุแผนก'),
+            $overRows[] = ['key' => $o['k'], 'name' => $stName($o['k'], $o['d']),
                 'n' => (int) $o['n'], 'max' => (int) round($o['mx']), 'p50' => (int) round($o['p50'])];
         }
     }
@@ -312,7 +361,7 @@ try {
             'level' => $bad ? ($ratio >= 1.5 ? 'high' : 'mid') : 'ok', 'ratio' => $bad ? $ratio : 0];
     };
     $action = array_column(SK_SLA, 4, 0);
-    foreach ($sla['all'] as $s) {
+    foreach ($sla['gen'] as $s) {
         if ($s['avg'] !== null) {
             $add($s['label'], "{$s['avg']} นาที", "≤ {$s['target']} นาที", $s['avg'] > $s['target'], $s['avg'] / $s['target'], $action[$s['key']]);
         }
@@ -351,10 +400,12 @@ try {
         ],
         // Door-to-Doctor แยกจากขั้น SLA (เป้าเดิม) — หน้าแรกใช้
         'd2d' => ['label' => 'Door-to-Doctor', 'target' => SK_TARGET_D2D, 'avg' => $cur['d2d'], 'n' => $cur['d2d_n'], 'ok_pct' => $cur['d2d_ok']],
-        'steps' => $sla['all'],
+        'steps' => $sla['gen'],   // หน้าแรก: ผู้ป่วยทั่วไป
         'sla' => $sla,
+        'totals' => $totals,
+        'stations' => $stations,
         'groups' => array_map(fn($g, $name) => ['key' => $g, 'name' => $name, 'count' => $slaN[$g]], array_keys(SK_GROUPS), SK_GROUPS),
-        'over2' => ['visits' => $overN, 'steps' => $overSteps, 'rows' => array_slice($overRows, 0, 30)],
+        'over2' => ['visits' => $overN, 'steps' => $overSteps, 'rows' => $overRows],
         'funnel' => [$f('ลงทะเบียน', $cur['count']), $f('ซักประวัติ', $cur['scr']), $f('พบแพทย์', $cur['seen']),
             $f('ห้องยา', $cur['rx']), $f('ส่งชำระเงิน', $cur['paid']), $f('จบบริการ', $cur['fin'])],
         'hours' => array_values($hours),

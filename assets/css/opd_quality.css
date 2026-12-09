@@ -48,44 +48,93 @@
 .oq-lv-mid { background: #fff4de; color: #8a5300; }
 .oq-lv-ok { background: #e6f5ec; color: #146c43; }
 
-/* SLA: ปุ่มเลือกกลุ่ม + คำอธิบายจุดเริ่ม→จบใต้ชื่อขั้น */
-.oq-groups { flex-wrap: wrap; margin-bottom: 10px; }
-.oq-groups button { width: auto; }
-.oq-groups button small { font-size: .85em; opacity: .8; font-variant-numeric: tabular-nums; }
-.oq-step { display: block; color: #5f6b76; font-size: .85rem; line-height: 1.3; }
-.oq-sla td, .oq-over td { font-variant-numeric: tabular-nums; }
-/* มือถือ: ชื่อขั้นไม่บีบจนตัดทีละคำ — ตารางเลื่อนแนวนอนใน .table-responsive แทน */
-.oq-sla tbody th, .oq-sla td { vertical-align: middle; padding-top: .6rem; padding-bottom: .6rem; }
-/* คอลัมน์ตัวเลขกว้างเท่ากัน · มือถือเลื่อนแนวนอนใน .table-responsive */
-.oq-sla { table-layout: fixed; min-width: 860px; }
-.oq-sla thead th:first-child { width: 32%; }
-.oq-sla tbody th { min-width: 14rem; padding-right: 1.5rem; font-weight: normal; background: transparent; }
-.oq-step-name { display: block; font-weight: 600; color: #1f2937; }
-.oq-late { color: #8a5300; }
-/* ชื่อขั้น 34% · คอลัมน์ตัวเลขแบ่งที่เหลือ (ไม่กองทางขวาสุด) */
-.oq-sla .oq-num, .oq-sla .oq-pct, .oq-sla .oq-res { white-space: nowrap; text-align: right; padding-left: 1rem; }
-.oq-sla .oq-res { text-align: center; }
-.oq-sla td.oq-num b { font-size: 1.25rem; }
-.oq-target, .oq-max { color: #5f6b76; }
-.oq-pct-bar { display: inline-block; width: 56px; height: 6px; margin-right: 8px; vertical-align: middle; background: #e3ebe6; border-radius: 3px; overflow: hidden; }
-.oq-pct-bar i { display: block; height: 100%; background: #198754; }
-.oq-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: .95rem; white-space: nowrap; }
+/* ปุ่มแท็บเลือก (กลุ่มผู้ป่วย SLA / ขั้นของรอเกิน 2 ชม.) — กรอบชัด มีจำนวนกำกับ ปุ่มที่เลือกพื้นเขียวเข้ม */
+.oq-tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
+.oq-tabs-label { color: #374151; font-weight: 600; }
+.oq-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.oq-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border: 1.5px solid #c9dfd2; border-radius: 12px; background: #fff; color: #1f2937; font-weight: 600; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease; }
+.oq-tabs button:hover { border-color: #198754; background: #f0f8f3; }
+.oq-tabs button:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }
+.oq-tabs button i { color: #198754; }
+.oq-tabs button small { padding: 1px 9px; border-radius: 999px; background: #e6f5ec; color: #146c43; font-size: .85em; font-variant-numeric: tabular-nums; }
+.oq-tabs button[aria-pressed="true"] { background: #146c43; border-color: #146c43; color: #fff; box-shadow: 0 4px 12px rgba(20, 108, 67, .28); }
+.oq-tabs button[aria-pressed="true"] i { color: #fff; }
+.oq-tabs button[aria-pressed="true"] small { background: rgba(255, 255, 255, .22); color: #fff; }
+
+/* เส้นทางผู้ป่วย: จุดบริการเรียงตามลำดับ */
+.oq-journey { display: flex; justify-content: space-between; margin: 4px 0 18px; padding: 0; list-style: none; position: relative; }
+.oq-journey::before { content: ""; position: absolute; top: 21px; left: 5%; right: 5%; height: 2px; background: linear-gradient(90deg, #a7d7bd, #198754); }
+.oq-journey li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: #1f2937; font-weight: 600; font-size: .9rem; }
+.oq-journey li span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #198754; color: #fff; box-shadow: 0 0 0 4px #fff; }
+.oq-journey li:last-child span { background: #0b4f36; }
+
+/* การ์ดแต่ละขั้น: Mean ตัวใหญ่ · แถบสี 3 ช่วง · คลิกเปิด Popup */
+.oq-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.oq-sc { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; border: 1px solid #e3e9e5; border-radius: 14px; background: #fff; color: #1f2937; text-align: left; cursor: pointer; box-shadow: 0 1px 3px rgba(16, 24, 40, .06); transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.oq-sc:hover { transform: translateY(-2px); border-color: #198754; box-shadow: 0 8px 20px rgba(16, 24, 40, .1); }
+.oq-sc:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }
+.oq-sc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.oq-sc-name { font-weight: 700; }
+.oq-sc-desc { color: #5f6b76; font-size: .85rem; line-height: 1.3; }
+.oq-sc-val { font-size: 1.05rem; color: #374151; }
+.oq-sc-val b { font-size: 2rem; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
+.oq-sc.is-bad .oq-sc-val b { color: #c62828; }
+.oq-sc-meta, .oq-sc-foot { color: #5f6b76; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.oq-sc-foot { display: flex; justify-content: space-between; gap: 8px; }
+.oq-sc-foot i { color: #198754; }
+.oq-late { color: #8a5300; font-size: .8rem; line-height: 1.3; }
+.oq-band { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: #eef2f5; }
+.oq-band i { display: block; height: 100%; }
+.oq-band .b-ok, .oq-legend .b-ok { background: #1f9d63; }
+.oq-band .b-mid, .oq-legend .b-mid { background: #f0a020; }
+.oq-band .b-bad, .oq-legend .b-bad { background: #e5484d; }
+.oq-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: .85rem; white-space: nowrap; }
 .oq-pill.ok { background: #e6f5ec; color: #146c43; }
 .oq-pill.bad { background: #fde8e8; color: #c62828; }
-.oq-over td:first-child, .oq-over th:first-child { min-width: 11rem; }
+
+/* เวลารวมต่อราย: แถบเขียวเข้มเต็มความกว้าง */
+.oq-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 14px; padding: 18px 22px; border-radius: 16px; background: linear-gradient(120deg, #0b5d3f, #0e7a52); color: #fff; }
+.oq-total small { display: block; color: #d6efe2; font-size: .95rem; }
+.oq-total b { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.oq-total-r { flex: 1 1 320px; max-width: 520px; }
+.oq-total .oq-band { height: 12px; background: rgba(255, 255, 255, .2); }
+.oq-total-r p { margin: 6px 0 0; color: #e3f4ea; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.oq-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; color: #4b5563; font-size: .9rem; }
+.oq-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: middle; }
+
+/* Popup รายละเอียดขั้น (ใช้กรอบ .opd-drill ของ bbh_drill) */
+.oq-pop-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.oq-pop-stats div { padding: 8px 12px; border-radius: 10px; background: #f4f7f5; }
+.oq-pop-stats small { display: block; color: #5f6b76; }
+.oq-pop-stats b { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.oq-pop-stats .is-bad b { color: #c62828; }
+.oq-pop-band p { margin: 6px 0 14px; color: #4b5563; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.oq-pop-note { color: #5f6b76; font-size: .85rem; }
+.opd-drill-table td.num, .opd-drill-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.opd-drill-table td.oq-bad { color: #c62828; font-weight: 700; }
+.oq-pop-table th:first-child, .oq-pop-table td:first-child { text-align: left; }
 
 /* รอเกิน 2 ชม. */
 .oq-over-total { margin: 0 0 8px; color: #374151; }
 .oq-over-total b { font-size: 2rem; color: #c9302c; font-variant-numeric: tabular-nums; }
 .oq-over-total span { color: #5f6b76; font-size: .9rem; }
-.oq-over-step th, .oq-over-step td { font-weight: 700; background: #f6f8f7; }
-.oq-over-dep { padding-left: 1.4rem !important; color: #374151; }
+.oq-over-tabs button { min-height: 40px; padding: 4px 12px; font-size: .95rem; }
+.oq-over td { font-variant-numeric: tabular-nums; }
+.oq-over td:first-child, .oq-over th:first-child { min-width: 11rem; }
+.oq-over-more td { color: #5f6b76; font-style: normal; }
 
+@media (prefers-reduced-motion: reduce) {
+    .oq-sc, .oq-tabs button { transition: none; }
+    .oq-sc:hover { transform: none; }
+}
 @media (max-width: 576px) {
     .oq-controls, .oq-seg, .oq-range { width: 100%; }
     .oq-seg button { flex: 1; }
     .oq-range { justify-content: space-between; }
     .oq-fn { grid-template-columns: 70px 1fr 42px; }
     .oq-fn small { display: none; }
-    .oq-groups button { flex: 1 1 auto; }
+    .oq-tabs button { flex: 1 1 auto; justify-content: center; }
+    .oq-journey li { font-size: .7rem; }
+    .oq-journey li span { width: 34px; height: 34px; }
+    .oq-journey::before { top: 16px; }
 }

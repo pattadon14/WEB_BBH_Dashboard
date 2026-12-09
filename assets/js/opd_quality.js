@@ -52,24 +52,38 @@
         ].join('');
     }
 
-    // ตาราง SLA ตามกลุ่ม (ทั้งหมด / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่
-    let slaData = null, slaGroup = 'all';
+    // ระยะเวลารอแต่ละขั้น (การ์ด) ตามกลุ่ม (ทั่วไป / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่ · คลิกการ์ด = Popup รายจุดบริการ
+    const dur = m => m === null || m === undefined ? '–' : (m >= 60 ? `${Math.floor(m / 60)} ชม.` + (m % 60 ? ` ${m % 60} นาที` : '') : `${m} นาที`);
+    const durHtml = m => m === null ? '<b>–</b>' : (m >= 60 ? `<b>${Math.floor(m / 60)}</b> ชม.` + (m % 60 ? ` <b>${m % 60}</b> นาที` : '') : `<b>${m}</b> นาที`);
+    const GROUP_ICON = { gen: 'fa-user', proc: 'fa-syringe', lab: 'fa-flask' };
+    const band = b => `<span class="oq-band" aria-hidden="true">${[['ok', b.ok_pct], ['mid', b.mid_pct], ['bad', b.bad_pct]]
+        .filter(([, v]) => v).map(([c, v]) => `<i class="b-${c}" style="width:${v}%"></i>`).join('')}</span>`;
+    // ข้อความแทนแถบสี (ไม่สื่อด้วยสีอย่างเดียว) · t = เป้า (นาที)
+    const bandText = (b, t) => b.ok_pct === null ? 'ไม่มีข้อมูล'
+        : `ไม่เกิน ${dur(t)} ${b.ok_pct}% · ถึง ${dur(t * 2)} ${b.mid_pct}% · เกิน ${dur(t * 2)} ${b.bad_pct}%`;
+    let slaData = null, slaGroup = 'gen';
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
-            `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}">${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
-        const num = (v, t, strong) => `<td class="oq-num${v !== null && v > t ? ' oq-bad' : ''}">${strong ? `<b>${fmt(v)}</b>` : fmt(v)}</td>`;
+            `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
         $('oq-sla').innerHTML = slaData.sla[slaGroup].map(s => {
-            const pass = s.avg === null ? null : s.avg <= s.target;
-            const badge = pass === null ? '<span class="text-muted">–</span>'
-                : pass ? '<span class="oq-pill ok"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>'
-                    : '<span class="oq-pill bad"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>';
-            const late = s.late ? `<small class="oq-step oq-late">ไม่นับ ${fmt(s.late)} รายที่ปิดคิวเกิน ${s.late_min} นาที (ผู้ป่วยกลับแล้ว การเงินปิดคิวภายหลัง)</small>` : '';
-            const pct = s.ok_pct ?? 0;
-            return `<tr><th scope="row"><span class="oq-step-name">${esc(s.label)}</span><small class="oq-step">${esc(s.desc)}</small>${late}</th>`
-                + `<td class="oq-num oq-target">${s.target}</td>${num(s.p50, s.target, true)}${num(s.avg, s.target)}<td class="oq-num oq-max">${fmt(s.max)}</td>`
-                + `<td class="oq-pct">${s.ok_pct === null ? '–' : `<span class="oq-pct-bar" aria-hidden="true"><i style="width:${Math.min(pct, 100)}%"></i></span>${pct}%`}</td>`
-                + `<td class="oq-num">${fmt(s.n)}</td><td class="oq-res">${badge}</td></tr>`;
+            const bad = s.avg !== null && s.avg > s.target;
+            const pill = s.avg === null ? '' : bad
+                ? '<span class="oq-pill bad"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>'
+                : '<span class="oq-pill ok"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>';
+            const late = s.late ? `<span class="oq-late">ไม่นับ ${fmt(s.late)} รายที่ปิดคิวเกิน ${s.late_min} นาที (การเงินปิดคิวภายหลัง)</span>` : '';
+            return `<button type="button" class="oq-sc${bad ? ' is-bad' : ''}" data-oq-step="${esc(s.key)}" aria-haspopup="dialog">`
+                + `<span class="oq-sc-top"><span class="oq-sc-name">${esc(s.label)}</span>${pill}</span>`
+                + `<span class="oq-sc-desc">${esc(s.desc)}</span>`
+                + `<span class="oq-sc-val">${durHtml(s.avg)}</span>`
+                + `<span class="oq-sc-meta">Mean · Median ${dur(s.p50)} · เป้า ≤ ${dur(s.target)}</span>`
+                + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า ${s.ok_pct ?? '–'}% · ${fmt(s.n)} ราย</span><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></span>`
+                + late + '</button>';
         }).join('');
+        const t = slaData.totals[slaGroup];
+        $('oq-total').innerHTML = `<div><small>รวมตั้งแต่ลงทะเบียนจนจบบริการ (Mean) · เป้า ≤ ${dur(t.target)}</small>${durHtml(t.avg)}`
+            + `<small>Median ${dur(t.p50)} · ${fmt(t.n)} รายที่จบบริการ</small></div>`
+            + `<div class="oq-total-r">${band(t)}<p>${bandText(t, t.target)}</p></div>`;
+        $('oq-legend').innerHTML = '<li><i class="b-ok"></i>ทันเป้า (ไม่เกินเป้า)</li><li><i class="b-mid"></i>เกินเป้า ไม่ถึง 2 เท่า</li><li><i class="b-bad"></i>เกิน 2 เท่าของเป้า</li>';
     }
     $('oq-groups').addEventListener('click', e => {
         const b = e.target.closest('[data-oq-group]');
@@ -78,20 +92,67 @@
         sla();
     });
 
-    // รอเกิน 2 ชม.: แถวขั้น (ตัวหนา) ตามด้วยแผนกที่มีรายเกินในขั้นนั้น
-    const dur = m => m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} น.` : `${m} น.`;
+    // Popup รายละเอียดขั้น: สถิติ + แถบสี + ตารางรายจุดบริการ (ไม่มีข้อมูลรายคน) — ใช้กรอบ .opd-drill เดียวกับหน้าต่างรายชื่อ
+    let pop = null;
+    function openStep(key) {
+        const s = slaData.sla[slaGroup].find(x => x.key === key);
+        const g = slaData.groups.find(x => x.key === slaGroup);
+        const list = (slaData.stations[slaGroup] || {})[key] || [];
+        if (!pop) {
+            pop = document.createElement('dialog');
+            pop.className = 'opd-drill';
+            pop.setAttribute('aria-labelledby', 'oq-pop-title');
+            (document.querySelector('.content-wrapper') || document.body).appendChild(pop);
+            pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('.opd-drill-close')) pop.close(); });
+        }
+        const cell = (label, v, bad) => `<div${bad ? ' class="is-bad"' : ''}><small>${label}</small><b>${v}</b></div>`;
+        const row = r => `<tr><td>${esc(r.name)}</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.p50)}</td>`
+            + `<td class="num${r.avg !== null && r.avg > s.target ? ' oq-bad' : ''}">${fmt(r.avg)}</td><td class="num">${fmt(r.max)}</td>`
+            + `<td class="num">${r.ok_pct ?? '–'}%</td><td class="num">${fmt(r.over2)}</td></tr>`;
+        pop.innerHTML = `<header class="opd-drill-head"><div><h3 id="oq-pop-title">${esc(s.label)} — ${esc(g.name)}</h3>`
+            + `<p>${esc(s.desc)} · ${esc($('oq-period').textContent.split(' · ')[0])}</p></div>`
+            + '<button type="button" class="opd-drill-close" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>'
+            + '<div class="opd-drill-body"><div class="oq-pop-stats">'
+            + cell('เป้า ไม่เกิน', `${s.target} นาที`) + cell('Median', `${fmt(s.p50)} นาที`, s.p50 > s.target)
+            + cell('Mean', `${fmt(s.avg)} นาที`, s.avg > s.target) + cell('Max', `${fmt(s.max)} นาที`)
+            + cell('ทันเป้า', `${s.ok_pct ?? '–'}%`) + cell('จำนวน', `${fmt(s.n)} ราย`) + '</div>'
+            + `<div class="oq-pop-band">${band(s)}<p>${bandText(s, s.target)}</p></div>`
+            + (s.late ? `<p class="oq-late">ไม่นับ ${fmt(s.late)} รายที่การเงินปิดคิวเกิน ${s.late_min} นาที (ผู้ป่วยกลับแล้ว ปิดคิวภายหลัง)</p>` : '')
+            + `<h4 class="er-h3">แยกตามจุดบริการที่ผู้ป่วยรอ (${fmt(list.length)} จุด)</h4>`
+            + (list.length ? '<table class="opd-drill-table oq-pop-table"><thead><tr><th>จุดบริการ</th><th class="num">ราย</th><th class="num">Median</th><th class="num">Mean</th>'
+                + `<th class="num">Max</th><th class="num">ทันเป้า</th><th class="num">เกิน 2 ชม.</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`
+                : '<p class="opd-drill-msg">ไม่มีข้อมูล</p>')
+            + '<p class="oq-pop-note">หน่วยเป็นนาที · Mean สีแดง = เกินเป้า · เรียงตามจำนวนราย</p></div>';
+        if (!pop.open) pop.showModal();
+    }
+    $('oq-sla').addEventListener('click', e => {
+        const b = e.target.closest('[data-oq-step]');
+        if (b && slaData) openStep(b.dataset.oqStep);
+    });
+
+    // รอเกิน 2 ชม.: แท็บตามขั้น → จุดบริการที่ผู้ป่วยรออยู่ในขั้นนั้น (คอขวด) 8 อันดับ
+    let overData = null, overKey = null;
     function over2(o) {
+        overData = o;
+        if (!o.steps.some(s => s.key === overKey)) overKey = o.steps.length ? o.steps[0].key : null;
         $('oq-over-total').innerHTML = o.visits
             ? `<b>${fmt(o.visits)}</b> ราย มีขั้นที่รอเกิน 2 ชม. <span>(1 รายอาจเกินหลายขั้น)</span>`
             : '<b>0</b> ราย ไม่มีขั้นที่รอเกิน 2 ชม.';
-        $('oq-over').innerHTML = o.steps.map(s => {
-            const deps = o.rows.filter(r => r.key === s.key).slice(0, 5);
-            return `<tr class="oq-over-step"><th scope="row">${esc(s.label)}</th><td class="text-right">${fmt(s.n)}</td>`
-                + `<td class="text-right text-nowrap">${dur(s.max)}</td><td class="text-right text-nowrap">${dur(s.p50)}</td></tr>`
-                + deps.map(r => `<tr><td class="oq-over-dep">${esc(r.name)}</td><td class="text-right">${fmt(r.n)}</td>`
-                    + `<td class="text-right text-nowrap">${dur(r.max)}</td><td class="text-right text-nowrap">${dur(r.p50)}</td></tr>`).join('');
-        }).join('') || '<tr><td colspan="4" class="text-center text-muted">ไม่มี</td></tr>';
+        $('oq-over-tabs').innerHTML = o.steps.map(s =>
+            `<button type="button" data-oq-over="${esc(s.key)}" aria-pressed="${s.key === overKey}">${esc(s.label)} <small>${fmt(s.n)}</small></button>`).join('');
+        const rows = o.rows.filter(r => r.key === overKey);
+        const top = rows.slice(0, 8), rest = rows.slice(8);
+        $('oq-over').innerHTML = top.map(r => `<tr><td>${esc(r.name)}</td><td class="text-right">${fmt(r.n)}</td>`
+            + `<td class="text-right text-nowrap">${dur(r.max)}</td><td class="text-right text-nowrap">${dur(r.p50)}</td></tr>`).join('')
+            + (rest.length ? `<tr class="oq-over-more"><td colspan="4">อีก ${fmt(rest.length)} จุด รวม ${fmt(rest.reduce((a, r) => a + r.n, 0))} ราย</td></tr>` : '')
+            || '<tr><td colspan="4" class="text-center text-muted">ไม่มี</td></tr>';
     }
+    $('oq-over-tabs').addEventListener('click', e => {
+        const b = e.target.closest('[data-oq-over]');
+        if (!b || !overData) return;
+        overKey = b.dataset.oqOver;
+        over2(overData);
+    });
 
     function funnel(rows) {
         $('oq-funnel').innerHTML = rows.map(r =>
