@@ -11,7 +11,7 @@
  *    พบแพทย์     = OPD-DOCTOR ครั้งแรก เริ่ม → เสร็จ (แพทย์กดบันทึก ส่งออกจากห้องตรวจ)
  *    รอผล Lab    = lab_head สั่งใบแรก → รายงานผลใบสุดท้าย (ต้องยืนยันผลครบทุกใบ confirm_report = 'Y')
  *    Exit        = opd_dep_queue ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ (ออกใบนัด)
- *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน → การเงินกดเสร็จ
+ *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน → การเงินกดเสร็จ · เกิน 60 นาที (SK_CASH_MAX) = ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง ไม่นับ
  *    รับยา       = OPD-RX-ENTRY ครั้งแรก → OPD-RX-DISPENSE เสร็จครั้งสุดท้าย
  *  - แต่ละขั้นคืน Min / ค่ากลาง (มัธยฐาน) / เฉลี่ย / Max · ทันเป้า/เกินเป้า เทียบค่าเฉลี่ย
  *  - กลุ่ม: all = ทุก visit · proc = มีหัตถการ (doctor_operation นอกแผนก ER หรือส่งคิวไป 078 ห้องทำแผล / 061 Treatment)
@@ -28,6 +28,9 @@ require_once __DIR__ . '/opd_flow_lib.php';
 require_once __DIR__ . '/../config/opd.php';
 
 const SK_MAX_GAP = 360;
+// การเงินบ้านบึงปิดคิวที่ค้างตอนเย็น (ห้องทำแผลส่งบัตรตอนปิดห้อง) — 1–5 ธ.ค. 2569: เวลาคิวลดลงเรื่อย ๆ ถึง ~45 นาที แล้วกลับเพิ่ม
+// (60–120 นาที 279 ราย, 120–360 นาที 522 ราย ครึ่งหนึ่งปิดหลัง 16:00 และรับคิว→เสร็จในไม่กี่วินาที) = ไม่ใช่เวลารอจริง
+const SK_CASH_MAX = 60;
 const SK_MAX_TOTAL = 600;
 const SK_OVER = 120;            // รอเกิน 2 ชม.
 // [key, ชื่อขั้น, จาก → ถึง, เป้าหมายนาที, แนวทางเมื่อเกินเป้า] — key = คอลัมน์นาทีใน CTE w ของ sk_query()
@@ -66,11 +69,12 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $lit = fn(array $cs) => '{' . implode(',', array_filter(array_map('strval', $cs), fn($c) => preg_match('/^\w+$/', $c))) . '}';
     $codes = fn($rx) => $lit(array_keys(array_filter($deps, fn($x) => preg_match($rx, $x['name']))));
     $ty = fn($code) => "t.ovst_service_time_type_code = '$code'";
-    $min = fn($a, $b) => "CASE WHEN EXTRACT(EPOCH FROM ($b - $a))/60.0 BETWEEN 0 AND " . SK_MAX_GAP . " THEN EXTRACT(EPOCH FROM ($b - $a))/60.0 END";
+    $min = fn($a, $b, $max = SK_MAX_GAP) => "CASE WHEN EXTRACT(EPOCH FROM ($b - $a))/60.0 BETWEEN 0 AND $max THEN EXTRACT(EPOCH FROM ($b - $a))/60.0 END";
     $steps = ['wait_scr' => ['reg', 'scr'], 'wait_dr' => ['scre', 'dr'], 'dr' => ['dr', 'dre'], 'lab' => ['lo', 'lr'],
         'exit' => ['eq', 'ef'], 'cash' => ['cq', 'cf'], 'rx' => ['rxin', 'rxout'], 'd2d' => ['reg', 'dr']];
     // คอลัมน์นาทีของแต่ละขั้น = m_<key> (ไม่ชนชื่อเวลาเช่น dr)
-    $mcols = implode(', ', array_map(fn($k, $ab) => $min("v.{$ab[0]}", "v.{$ab[1]}") . " m_$k", array_keys($steps), $steps));
+    $max = ['cash' => SK_CASH_MAX];
+    $mcols = implode(', ', array_map(fn($k, $ab) => $min("v.{$ab[0]}", "v.{$ab[1]}", $max[$k] ?? SK_MAX_GAP) . " m_$k", array_keys($steps), $steps));
     $stat = [];
     foreach (SK_SLA as [$k, , , $target]) {
         $stat[] = "MIN(m_$k) {$k}_min, percentile_cont(0.5) WITHIN GROUP (ORDER BY m_$k) {$k}_p50, AVG(m_$k) {$k}_avg, MAX(m_$k) {$k}_max,
@@ -133,7 +137,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
             LEFT JOIN q ON q.vn = o.vn LEFT JOIN op ON op.vn = o.vn LEFT JOIN xr ON xr.vn = o.vn
         ), w AS (
-          SELECT v.*, $mcols FROM v
+          SELECT v.*, $mcols, EXTRACT(EPOCH FROM (v.cf - v.cq))/60.0 > " . SK_CASH_MAX . " cash_late FROM v
         )
         SELECT
           (SELECT json_agg(r) FROM (
@@ -147,7 +151,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
               COUNT(*) FILTER (WHERE $tt BETWEEN 1 AND 120) done
             FROM w GROUP BY w.md, w.h, w.ap) r) rows_json,
           (SELECT json_agg(r) FROM (
-            SELECT g.g, COUNT(*) c, " . implode(', ', $stat) . "
+            SELECT g.g, COUNT(*) c, COUNT(*) FILTER (WHERE w.cash_late) cash_late, " . implode(', ', $stat) . "
             FROM w CROSS JOIN LATERAL unnest(ARRAY['all']
               || CASE WHEN w.is_proc THEN ARRAY['proc'] ELSE '{}'::text[] END
               || CASE WHEN w.is_lab THEN ARRAY['lab'] ELSE '{}'::text[] END) g(g)
@@ -196,7 +200,8 @@ function sk_steps(?array $s): array
         $n = (int) ($s["{$k}_n"] ?? 0);
         $out[] = ['key' => $k, 'label' => $label, 'desc' => $desc, 'target' => $target, 'n' => $n,
             'min' => $r($s["{$k}_min"] ?? null), 'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null),
-            'max' => $r($s["{$k}_max"] ?? null), 'ok_pct' => $n ? round(($s["{$k}_k"] ?? 0) * 100 / $n, 1) : null];
+            'max' => $r($s["{$k}_max"] ?? null), 'ok_pct' => $n ? round(($s["{$k}_k"] ?? 0) * 100 / $n, 1) : null]
+            + ($k === 'cash' ? ['late' => (int) ($s['cash_late'] ?? 0), 'late_min' => SK_CASH_MAX] : []);
     }
     return $out;
 }
@@ -213,7 +218,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v4_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v5_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
