@@ -50,18 +50,19 @@
         const lvl = bad => bad ? 'bad' : 'ok';
         const g = key => (groups.find(x => x.key === key) || {}).count;
         const apptPct = k.visits ? Math.round(k.appt * 100 / k.visits) : 0;
+        const NC = '<span class="oq-d">วันนี้ยังไม่จบวัน ไม่เทียบ</span>';
         $('oq-kpis').innerHTML = [
             card('q_k_visits', 'ผู้ป่วยนอก', fmt(k.visits), 'ราย', `<span class="oq-k-note">ทั่วไป ${fmt(g('gen'))} · มีหัตถการ ${fmt(g('proc'))}</span>`,
-                k.visits_delta === null ? '<span class="oq-d">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : delta(k.visits_delta, false)),
+                k.partial ? NC : delta(k.visits_delta, false)),
             card('q_k_walkin', 'Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, 'ราย',
                 `<span class="oq-k-split" aria-hidden="true"><i style="width:${100 - apptPct}%"></i></span>`,
                 `<span class="oq-d">Walk-in ${100 - apptPct}% · นัด ${apptPct}%</span>`),
             card('q_k_d2d', 'Door-to-Doctor', fmt(k.d2d), 'นาที', k.d2d === null ? '' : goal(`เป้า ≤ ${d2dTarget} นาที`, k.d2d > d2dTarget),
                 delta(k.d2d_delta, true), k.d2d !== null ? lvl(k.d2d > d2dTarget) : ''),
             card('q_k_total', 'เวลารวมต่อราย', fmt(k.total), 'นาที', k.total === null ? '' : goal(`เป้า ≤ ${t.total} นาที`, k.total > t.total),
-                delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
+                k.partial ? NC : delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
             card('q_k_done', 'จบภายใน 2 ชม.', k.done ?? '–', '%', k.done === null ? '' : goal(`เป้า ≥ ${t.done}%`, k.done < t.done),
-                `<span class="oq-d">ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
+                k.partial ? NC : `<span class="oq-d">ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
             card('q_k_noshow', 'อัตราผิดนัด', k.noshow ?? '–', '%', k.noshow === null ? '<span class="oq-k-note">ยังไม่มีนัดที่ผ่านไปแล้ว</span>' : goal(`เป้า ≤ ${t.noshow}%`, k.noshow > t.noshow),
                 '<span class="oq-d">ไม่รวมนัดวันนี้</span>', k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
         ].join('');
@@ -115,7 +116,7 @@
         const total = `<div class="oq-sc oq-sc-total"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>`
             + `<span class="oq-pill ${t.avg !== null && t.avg > t.target ? 'bad' : 'ok'}">${t.avg !== null && t.avg > t.target ? 'เกินเป้า' : 'ทันเป้า'}</span></span>`
             + '<span class="oq-sc-desc">ลงทะเบียน → จบบริการ</span>'
-            + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>` + cmp(t.avg, t.avg_prev)
+            + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>` + (slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.avg, t.avg_prev))
             + `<span class="oq-sc-meta"><span>Median <b>${dur(t.p50)}</b></span><span>เป้า ≤ <b>${dur(t.target)}</b></span></span>`
             + band(t) + `<span class="oq-sc-foot"><span>${bandText(t, t.target)}</span></span></div>`;
         $('oq-sla').innerHTML = steps.map(card).join('') + total;        $('oq-legend').innerHTML = '<li><i class="b-ok"></i>ทันเป้า (ไม่เกินเป้า)</li><li><i class="b-mid"></i>เกินเป้า ไม่ถึง 2 เท่า</li><li><i class="b-bad"></i>เกิน 2 เท่าของเป้า</li>';
@@ -199,7 +200,7 @@
         overData = o;
         if (!o.steps.some(s => s.key === overKey)) overKey = o.steps.length ? o.steps[0].key : null;
         $('oq-over-total').innerHTML = o.visits
-            ? `<b>${fmt(o.visits)}</b> ราย มีขั้นที่รอเกิน 2 ชม. <span>(1 รายอาจเกินหลายขั้น)</span>`
+            ? `<b>${fmt(o.visits)}</b> ราย ใช้เวลาเกิน 2 ชม. ในขั้นที่บันทึกเสร็จแล้ว <span>(1 รายอาจเกินหลายขั้น)</span>`
             : '<b>0</b> ราย ไม่มีขั้นที่รอเกิน 2 ชม.';
         $('oq-over-tabs').innerHTML = o.steps.map(s =>
             `<button type="button" data-oq-over="${esc(s.key)}" aria-pressed="${s.key === overKey}">${esc(s.label)} <small>${fmt(s.n)}</small></button>`).join('');

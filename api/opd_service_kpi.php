@@ -21,7 +21,8 @@
  *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
  *    (OPD-DOCTOR), Exit/การเงิน = แผนกที่ส่งคิวถึง, รับยา = จุด OPD-RX-ENTRY, Lab = ห้อง Lab จุดเดียว
  *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × จุดบริการของขั้น (คอขวด) ทุก visit ไม่แยกกลุ่ม
- *  - เวลารวม = ลงทะเบียน → ขั้นสุดท้ายที่บันทึกเสร็จ นับเฉพาะ 1–600 นาที
+ *  - เวลารวม = ลงทะเบียน → ขั้นสุดท้ายที่บันทึกเสร็จ นับเฉพาะ 1–600 นาที และ visit ที่จบแล้ว (มี OPD-RX-DISPENSE / OPD-FINANCE
+ *    หรือการเงินกดเสร็จ) · ช่วงที่รวมวันนี้ไม่เทียบเวลารวม/จบใน 2 ชม. กับช่วงก่อน (รายที่รอนานยังไม่จบ ค่าจะต่ำกว่าจริง)
  *  - ส่งชำระเงิน = มี OPD-FINANCE หรือมีคิวส่งไปแผนกการเงิน
  *  - ผู้ป่วยนัด = มี oapp.visit_vn = vn (เหมือน opd_visit_today.php)
  * ไม่มีข้อมูลรายบุคคลในผลลัพธ์ จึงไม่ต้อง login (หน้าแรกใช้การ์ดเวลารอ)
@@ -62,6 +63,7 @@ const SK_OFFICE_SQL = "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05
 const SK_TARGET_TOTAL = 120;    // เวลารวมเฉลี่ยต่อราย (นาที)
 const SK_TARGET_DONE = 80;      // % จบบริการภายใน 2 ชม.
 const SK_TARGET_NOSHOW = 10;    // % ผิดนัด
+const SK_MIN_N = 5;             // ตารางรายแผนก: น้อยกว่านี้ไม่แสดงค่าเฉลี่ย/%
 const SK_HOUR_FROM = 6;
 const SK_HOUR_TO = 20;
 
@@ -95,7 +97,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     }
     // (ขั้น, นาที, รหัสจุดบริการ, เป้า) ต่อ visit
     $vals = implode(', ', array_map(fn($s) => "('{$s[0]}', w.m_{$s[0]}, " . (SK_STATION[$s[0]] ? 'w.' . SK_STATION[$s[0]] : 'NULL::text') . ", {$s[3]})", SK_SLA));
-    $tt = "EXTRACT(EPOCH FROM (w.fin - w.reg))/60.0";
+    // เฉพาะ visit ที่ถึงจุดจบแล้ว (จ่ายยา/การเงิน) — visit ที่ยังอยู่ระหว่างบริการวันนี้ไม่นับ (fin ยังไม่ใช่เวลาจบจริง)
+    $tt = "CASE WHEN w.ended THEN EXTRACT(EPOCH FROM (w.fin - w.reg))/60.0 END";
     $ttv = "CASE WHEN $tt BETWEEN 1 AND " . SK_MAX_TOTAL . " THEN $tt END";
     // shift มาจาก whitelist SK_SHIFTS เท่านั้น
     $shiftSql = $shift === 'in' ? 'AND ' . SK_OFFICE_SQL : ($shift === 'out' ? 'AND NOT ' . SK_OFFICE_SQL : '');
@@ -123,7 +126,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             MAX(t.service_end_datetime) FILTER (WHERE {$ty('OPD-RX-DISPENSE')}) rxout,
             MAX(t.service_end_datetime) FILTER (WHERE t.ovst_service_time_type_code IN
               ('OPD-SCREEN', 'OPD-DOCTOR', 'OPD-RX-ENTRY', 'OPD-RX-DISPENSE', 'OPD-FINANCE', 'OPD-DENTAL', 'OPD-ER')) fin,
-            BOOL_OR({$ty('OPD-FINANCE')}) fi
+            BOOL_OR({$ty('OPD-FINANCE')}) fi, BOOL_OR({$ty('OPD-RX-DISPENSE')}) rxd
           FROM ovst_service_time t CROSS JOIN p
           WHERE t.service_date BETWEEN :s1 AND :s2 AND t.vn IN (SELECT vn FROM o)
           GROUP BY t.vn
@@ -156,6 +159,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           SELECT o.*, t.scr, t.dr, t.dre, t.rxin, t.rxout, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
             t.scr_dep, t.dr_dep, t.rx_dep, q.e_dep, q.c_dep,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
+            (COALESCE(t.fi, false) OR COALESCE(t.rxd, false) OR q.cf IS NOT NULL) ended,
             (op.vn IS NOT NULL OR COALESCE(q.pq, false)) is_proc,
             (lb.vn IS NOT NULL OR xr.vn IS NOT NULL OR COALESCE(q.uq, false)) is_lab
           FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
@@ -221,7 +225,7 @@ function sk_sum(array $rows, ?callable $keep = null): array
     return ['count' => (int) $t['c'], 'scr' => (int) $t['scr'], 'seen' => (int) $t['seen'], 'rx' => (int) $t['rx'],
         'paid' => (int) $t['paid'], 'fin' => (int) $t['ttn'], 'total' => $avg($t['tts'], $t['ttn']),
         'done' => $pct($t['done'], $t['ttn']), 'd2d' => $avg($t['d2d_s'], $t['d2d_n']), 'd2d_n' => (int) $t['d2d_n'],
-        'd2d_ok' => $pct($t['d2d_k'], $t['d2d_n']), 'rx_avg' => $avg($t['rx_s'], $t['rx_n'])];
+        'd2d_ok' => $pct($t['d2d_k'], $t['d2d_n']), 'rx_avg' => $avg($t['rx_s'], $t['rx_n']), 'rx_n' => (int) $t['rx_n']];
 }
 
 /** แถบสี: % ทันเป้า / เกินไม่ถึง 2 เท่า / เกิน 2 เท่า จากจำนวนราย n, ทัน k, ไม่เกิน 2 เท่า k2 */
@@ -259,7 +263,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v8_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v9_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -284,6 +288,7 @@ try {
     $delta = fn($a, $b) => ($a === null || !$b) ? null : round(($a - $b) * 100 / $b, 1);
     $apptN = sk_sum($rows, fn($r) => !empty($r['ap']))['count'];
 
+    $partial = $d2 === $today;   // วันนี้ยังไม่จบวัน
     $sla = [];
     $slaN = [];
     $totals = [];
@@ -297,7 +302,7 @@ try {
         $slaN[$g] = (int) ($s['c'] ?? 0);
         $tn = (int) ($s['tt_n'] ?? 0);
         $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null),
-            'avg_prev' => $rnd($ps['tt_avg'] ?? null)]
+            'avg_prev' => $partial ? null : $rnd($ps['tt_avg'] ?? null)]
             + sk_bands($tn, $s['tt_k'] ?? 0, $s['tt_k2'] ?? 0);
     }
 
@@ -354,8 +359,11 @@ try {
     $depRows = [];
     foreach (array_unique(array_map($md, $rows)) as $code) {
         $s = sk_sum($rows, fn($r) => $md($r) === $code);
+        // ค่าเฉลี่ย/% จากน้อยกว่า 5 ราย แกว่งมาก (เช่น 1 ราย = ทันเป้า 100%) → ไม่แสดง
+        $few = fn($n) => $n < SK_MIN_N;
         $depRows[] = ['code' => $code, 'name' => $deps[$code]['name'] ?? ($code ?: 'ไม่ระบุแผนก'), 'count' => $s['count'],
-            'seen' => $s['seen'], 'd2d' => $s['d2d'], 'd2d_ok' => $s['d2d_ok'], 'rx' => $s['rx_avg'], 'total' => $s['total']];
+            'seen' => $s['seen'], 'd2d' => $few($s['d2d_n']) ? null : $s['d2d'], 'd2d_ok' => $few($s['d2d_n']) ? null : $s['d2d_ok'],
+            'rx' => $few($s['rx_n']) ? null : $s['rx_avg'], 'total' => $few($s['fin']) ? null : $s['total']];
     }
     usort($depRows, fn($a, $b) => $b['count'] <=> $a['count']);
 
@@ -378,18 +386,23 @@ try {
             'level' => $bad ? ($ratio >= 1.5 ? 'high' : 'mid') : 'ok', 'ratio' => $bad ? $ratio : 0];
     };
     $action = array_column(SK_SLA, 4, 0);
+    // ขั้นเวลา + เวลารวม + จบใน 2 ชม. ใช้กลุ่มผู้ป่วยทั่วไปชุดเดียวกัน (ตรงกับการ์ด SLA ค่าตั้งต้น)
     foreach ($sla['gen'] as $s) {
         if ($s['avg'] !== null) {
-            $add($s['label'], "{$s['avg']} นาที", "≤ {$s['target']} นาที", $s['avg'] > $s['target'], $s['avg'] / $s['target'], $action[$s['key']]);
+            // พบแพทย์ = เวลาที่แพทย์ตรวจ ไม่ใช่เวลารอ — เกินเป้าแค่เฝ้าระวัง ไม่ขึ้นเร่งด่วน
+            $isDr = $s['key'] === 'dr';
+            $add($isDr ? 'พบแพทย์ (เวลาตรวจ ไม่ใช่เวลารอ)' : $s['label'], "{$s['avg']} นาที", "≤ {$s['target']} นาที", $s['avg'] > $s['target'],
+                $isDr ? min(1.49, $s['avg'] / $s['target']) : $s['avg'] / $s['target'], $action[$s['key']]);
         }
     }
-    if ($cur['total'] !== null) {
-        $add('เวลารวมต่อราย', "{$cur['total']} นาที", '≤ ' . SK_TARGET_TOTAL . ' นาที', $cur['total'] > SK_TARGET_TOTAL,
-            $cur['total'] / SK_TARGET_TOTAL, 'ดูขั้นที่เกินเป้ามากสุดในตาราง SLA');
+    $tg = $totals['gen'];
+    if ($tg['avg'] !== null) {
+        $add('เวลารวมต่อราย', "{$tg['avg']} นาที", '≤ ' . SK_TARGET_TOTAL . ' นาที', $tg['avg'] > SK_TARGET_TOTAL,
+            $tg['avg'] / SK_TARGET_TOTAL, 'ดูขั้นที่เกินเป้ามากสุดในตาราง SLA');
     }
-    if ($cur['done'] !== null) {
-        $add('จบบริการภายใน 2 ชม.', "{$cur['done']}%", '≥ ' . SK_TARGET_DONE . '%', $cur['done'] < SK_TARGET_DONE,
-            $cur['done'] ? SK_TARGET_DONE / $cur['done'] : 2, 'ลดเวลารอขั้นที่เกินเป้า');
+    if ($tg['ok_pct'] !== null) {   // ok_pct ของเวลารวม = % ไม่เกิน 120 นาที = จบภายใน 2 ชม.
+        $add('จบบริการภายใน 2 ชม.', "{$tg['ok_pct']}%", '≥ ' . SK_TARGET_DONE . '%', $tg['ok_pct'] < SK_TARGET_DONE,
+            $tg['ok_pct'] ? SK_TARGET_DONE / $tg['ok_pct'] : 2, 'ลดเวลารอขั้นที่เกินเป้า');
     }
     if ($noshowRate !== null) {
         $add('อัตราผิดนัด', "$noshowRate%", '≤ ' . SK_TARGET_NOSHOW . '%', $noshowRate > SK_TARGET_NOSHOW,
@@ -409,11 +422,11 @@ try {
             'shift' => $shift, 'shift_label' => SK_SHIFTS[$shift] ?? 'ทุกช่วงเวลา'],
         'kpi' => [
             // วันนี้ยังไม่จบวัน — จำนวน visit เทียบช่วงก่อนที่ครบวันไม่ได้
-            'visits' => $cur['count'], 'visits_delta' => $d2 === $today ? null : $delta($cur['count'], $prev['count']),
+            'visits' => $cur['count'], 'visits_delta' => $partial ? null : $delta($cur['count'], $prev['count']),
             'appt' => $apptN, 'walkin' => $cur['count'] - $apptN, 'remote' => $remoteN,
-            'total' => $cur['total'], 'total_delta' => $delta($cur['total'], $prev['total']),
+            'total' => $cur['total'], 'total_delta' => $partial ? null : $delta($cur['total'], $prev['total']),
             'd2d' => $cur['d2d'], 'd2d_delta' => $delta($cur['d2d'], $prev['d2d']),
-            'done' => $cur['done'], 'done_prev' => $prev['done'], 'fin' => $cur['fin'],
+            'done' => $cur['done'], 'done_prev' => $partial ? null : $prev['done'], 'fin' => $cur['fin'], 'partial' => $partial,
             'noshow' => $noshowRate,
         ],
         // Door-to-Doctor แยกจากขั้น SLA (เป้าเดิม) — หน้าแรกใช้

@@ -473,7 +473,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-sec-no" aria-hidden="true">2</span>
                             <div><h2 class="er-h2" id="oq-sec-over">รอเกิน 2 ชั่วโมง <?= opd_info_btn('q_over', 'รอเกิน 2 ชั่วโมง') ?></h2></div>
                         </header>
-                        <a class="oq-live-link" href="opd_monitor.php"><i class="fa-solid fa-cube" aria-hidden="true"></i> ผู้ป่วยที่ยังรออยู่ขณะนี้ ดูได้ที่ 3D Monitor <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        <a class="oq-live-link" href="opd_monitor.php"><i class="fa-solid fa-cube" aria-hidden="true"></i> ตัวเลขนี้คือขั้นที่จบแล้ว · ผู้ป่วยที่ยังรออยู่ขณะนี้ ดูที่ 3D Monitor <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         <p class="oq-over-total" id="oq-over-total">—</p>
                         <div class="oq-tabs oq-over-tabs oq-tabs-row" role="group" aria-label="เลือกขั้นที่รอเกิน 2 ชั่วโมง" id="oq-over-tabs"></div>
                         <div class="table-responsive">
@@ -523,6 +523,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <tbody id="oq-alerts"></tbody>
                         </table>
                     </div>
+                    <p class="oq-note">ขั้นเวลา เวลารวม และจบภายใน 2 ชม. คิดจากผู้ป่วยทั่วไป (ไม่มีหัตถการ) ชุดเดียวกับการ์ด SLA</p>
                 </section>
 
                 <section class="er-panel" aria-labelledby="oq-sec5">
@@ -536,7 +537,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <tbody id="oq-deps"></tbody>
                         </table>
                     </div>
-                    <p class="oq-note">เวลาเป็นนาทีเฉลี่ย · ไม่รวม Admit และ Telemed/PCU · ผู้ป่วยนัด = มาตามนัดในระบบ (oapp) · เป้าหมายเป็นค่าตั้งต้น รอทีมคุณภาพยืนยัน</p>
+                    <p class="oq-note">เวลาเป็นนาทีเฉลี่ย · แผนกที่มีน้อยกว่า 5 ราย แสดง – · ไม่รวม Admit และ Telemed/PCU · ผู้ป่วยนัด = มาตามนัดในระบบ (oapp) · เป้าหมายเป็นค่าตั้งต้น รอทีมคุณภาพยืนยัน</p>
                 </section>
             </div>
 
