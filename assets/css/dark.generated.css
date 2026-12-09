@@ -834,22 +834,47 @@ html[data-theme="dark"] .oq-date:focus-within {
     background: #171a18;
 }
 html[data-theme="dark"] .oq-kpi {
-    border-top: 4px solid #198754;
+    border: 1px solid #353936;
+    border-top: 4px solid #2a3d33;
+    background: #161616;
 }
-html[data-theme="dark"] .oq-kpi.bad {
+html[data-theme="dark"] .oq-kpi.is-ok {
+    border-top-color: #198754;
+}
+html[data-theme="dark"] .oq-kpi.is-bad {
     border-top-color: #e5484d;
 }
-html[data-theme="dark"] .oq-kpi small {
-    color: #b4bccb;
+html[data-theme="dark"] .oq-k-head {
+    color: #c2cfe3;
 }
-html[data-theme="dark"] .oq-kpi b {
-    color: #ccd9ec;
+html[data-theme="dark"] .oq-k-val {
+    color: #d5dff5;
 }
-html[data-theme="dark"] .oq-kpi b span {
-    color: #b4bccb;
+html[data-theme="dark"] .oq-k-val span {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-kpi.is-bad .oq-k-val b {
+    color: #fea095;
+}
+html[data-theme="dark"] .oq-k-goal.ok {
+    background: #161c19;
+    color: #89d8a9;
+}
+html[data-theme="dark"] .oq-k-goal.bad {
+    background: #211919;
+    color: #fea095;
+}
+html[data-theme="dark"] .oq-k-note {
+    color: #bcc7d8;
+}
+html[data-theme="dark"] .oq-k-split {
+    background: #133222;
+}
+html[data-theme="dark"] .oq-k-split i {
+    background: #146c43;
 }
 html[data-theme="dark"] .oq-d {
-    color: #b4bccb;
+    color: #b3c1cd;
 }
 html[data-theme="dark"] .oq-d.up {
     color: #89d8a9;
@@ -1074,6 +1099,20 @@ html[data-theme="dark"] .oq-over-total span {
 }
 html[data-theme="dark"] .oq-over-more td {
     color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-sc-total .er-info-btn {
+    color: #d6efe2;
+}
+html[data-theme="dark"] .oq-live-link {
+    background: #171a18;
+    color: #89d8a9;
+}
+html[data-theme="dark"] .oq-live-link:hover {
+    background: #171f1b;
+    color: #9fdebe;
+}
+html[data-theme="dark"] .oq-live-link:focus-visible {
+    outline: 3px solid #198754;
 }
 
 /* ---- assets/css/opd_tabs.css ---- */

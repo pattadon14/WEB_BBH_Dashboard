@@ -9,6 +9,8 @@
 
     const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
     const today = iso(new Date());
+    // วันที่ย้อนหลัง n วันจากวันนี้ (เมื่อวาน = 1)
+    const dayBack = n => { const dt = new Date(); dt.setDate(dt.getDate() - n); return iso(dt); };
     d1.value = d2.value = today;
     d1.max = d2.max = today;
 
@@ -19,7 +21,7 @@
         $('oq-d2-text').textContent = thaiDate(d2.value);
         const days = Math.round((new Date(d2.value) - new Date(d1.value)) / 86400000) + 1;
         document.querySelectorAll('[data-oq-days]').forEach(b =>
-            b.setAttribute('aria-pressed', String(d2.value === today && Number(b.dataset.oqDays) === days)));
+            b.setAttribute('aria-pressed', String(d2.value === dayBack(Number(b.dataset.oqBack || 0)) && Number(b.dataset.oqDays) === days)));
     }
     [d1, d2].forEach(input => input.addEventListener('click', () => { try { input.showPicker(); } catch (e) { /* เบราว์เซอร์เก่า: ใช้ปฏิทินปกติ */ } }));
     syncControls();
@@ -36,22 +38,34 @@
         return `<span class="oq-d ${cls}">${arrow} ${Math.abs(v)}% เทียบช่วงก่อน</span>`;
     }
 
-    function kpis(k, t, d2dTarget) {
-        const card = (label, value, unit, sub, cls = '') =>
-            `<div class="oq-kpi card shadow-sm ${cls}"><small>${label}</small><b>${value}<span>${unit}</span></b>${sub}</div>`;
-        const lvl = (bad) => bad ? 'bad' : 'ok';
-        const goal = m => `<span class="oq-d">เป้า ≤ ${m} นาที</span>`;
+    // ปุ่ม (i) ของการ์ด → หน้าต่างที่มาของข้อมูล (assets/js/opd_info.js · er_info.js จับคลิกที่ document)
+    const infoBtn = (key, label) => `<button type="button" class="er-info-btn" data-info="${key}" aria-label="ที่มาและนิยามของข้อมูล: ${esc(label)}" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>`;
+
+    // 6 การ์ดบน: ทุกใบมี 4 ชั้นเท่ากัน (หัว / ตัวเลข / เป้าหรือรายละเอียด / เทียบช่วงก่อน) — CSS ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
+    function kpis(k, t, d2dTarget, groups) {
+        const goal = (text, bad) => `<span class="oq-k-goal ${bad ? 'bad' : 'ok'}"><i class="fa-solid ${bad ? 'fa-xmark' : 'fa-check'}" aria-hidden="true"></i> ${text}</span>`;
+        const card = (key, label, value, unit, mid, foot, state) =>
+            `<div class="oq-kpi${state ? ' is-' + state : ''}"><div class="oq-k-head"><span>${label}</span>${infoBtn(key, label)}</div>`
+            + `<div class="oq-k-val"><b>${value}</b>${unit ? `<span>${unit}</span>` : ''}</div><div class="oq-k-mid">${mid}</div><div class="oq-k-foot">${foot}</div></div>`;
+        const lvl = bad => bad ? 'bad' : 'ok';
+        const g = key => (groups.find(x => x.key === key) || {}).count;
+        const apptPct = k.visits ? Math.round(k.appt * 100 / k.visits) : 0;
         $('oq-kpis').innerHTML = [
-            card('ผู้ป่วยนอก (visit)', fmt(k.visits), 'ราย', (k.visits_delta === null ? '<span class="oq-d">ยังไม่จบวัน ไม่เทียบช่วงก่อน</span>' : delta(k.visits_delta, false))
-                + (k.remote ? `<span class="oq-d">ไม่รวม Telemed/PCU/ส่งยาไปรษณีย์ ${fmt(k.remote)} ราย</span>` : '')),
-            card('Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, '', `<span class="oq-d">นัด ${k.visits ? Math.round(k.appt * 100 / k.visits) : 0}%</span>`),
-            card('Door-to-Doctor', fmt(k.d2d), 'นาที', goal(d2dTarget) + delta(k.d2d_delta, true), k.d2d !== null ? lvl(k.d2d > d2dTarget) : ''),
-            card('เวลารวมต่อราย', fmt(k.total), 'นาที', goal(t.total) + delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
-            card('จบภายใน 2 ชม.', k.done ?? '–', '%', `<span class="oq-d">เป้า ≥ ${t.done}% · ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
-            card('อัตราผิดนัด', k.noshow ?? '–', '%', `<span class="oq-d">เป้า ≤ ${t.noshow}% · ไม่รวมนัดวันนี้</span>`, k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
+            card('q_k_visits', 'ผู้ป่วยนอก', fmt(k.visits), 'ราย', `<span class="oq-k-note">ทั่วไป ${fmt(g('gen'))} · มีหัตถการ ${fmt(g('proc'))}</span>`,
+                k.visits_delta === null ? '<span class="oq-d">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : delta(k.visits_delta, false)),
+            card('q_k_walkin', 'Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, 'ราย',
+                `<span class="oq-k-split" aria-hidden="true"><i style="width:${100 - apptPct}%"></i></span>`,
+                `<span class="oq-d">Walk-in ${100 - apptPct}% · นัด ${apptPct}%</span>`),
+            card('q_k_d2d', 'Door-to-Doctor', fmt(k.d2d), 'นาที', k.d2d === null ? '' : goal(`เป้า ≤ ${d2dTarget} นาที`, k.d2d > d2dTarget),
+                delta(k.d2d_delta, true), k.d2d !== null ? lvl(k.d2d > d2dTarget) : ''),
+            card('q_k_total', 'เวลารวมต่อราย', fmt(k.total), 'นาที', k.total === null ? '' : goal(`เป้า ≤ ${t.total} นาที`, k.total > t.total),
+                delta(k.total_delta, true), k.total !== null ? lvl(k.total > t.total) : ''),
+            card('q_k_done', 'จบภายใน 2 ชม.', k.done ?? '–', '%', k.done === null ? '' : goal(`เป้า ≥ ${t.done}%`, k.done < t.done),
+                `<span class="oq-d">ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, k.done !== null ? lvl(k.done < t.done) : ''),
+            card('q_k_noshow', 'อัตราผิดนัด', k.noshow ?? '–', '%', k.noshow === null ? '<span class="oq-k-note">ยังไม่มีนัดที่ผ่านไปแล้ว</span>' : goal(`เป้า ≤ ${t.noshow}%`, k.noshow > t.noshow),
+                '<span class="oq-d">ไม่รวมนัดวันนี้</span>', k.noshow !== null ? lvl(k.noshow > t.noshow) : ''),
         ].join('');
     }
-
     // ระยะเวลารอแต่ละขั้น (การ์ด) ตามกลุ่ม (ทั่วไป / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่ · คลิกการ์ด = Popup รายจุดบริการ
     const dur = m => m === null || m === undefined ? '–' : (m >= 60 ? `${Math.floor(m / 60)} ชม.` + (m % 60 ? ` ${m % 60} นาที` : '') : `${m} นาที`);
     const durHtml = m => m === null ? '<b>–</b>' : (m >= 60 ? `<b>${Math.floor(m / 60)}</b> ชม.` + (m % 60 ? ` <b>${m % 60}</b> นาที` : '') : `<b>${m}</b> นาที`);
@@ -81,17 +95,17 @@
                 ? '<span class="oq-pill bad"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>'
                 : '<span class="oq-pill ok"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>';
             const late = s.late ? `<span class="oq-late">ไม่นับ ${fmt(s.late)} รายที่ปิดคิวเกิน ${s.late_min} นาที (การเงินปิดคิวภายหลัง)</span>` : '';
-            return `<button type="button" class="oq-sc${bad ? ' is-bad' : ''}" data-oq-step="${esc(s.key)}" aria-haspopup="dialog">`
-                + `<span class="oq-sc-top"><span class="oq-sc-name">${esc(s.label)}</span>${pill}</span>`
+            return `<div class="oq-sc${bad ? ' is-bad' : ''}" data-oq-step="${esc(s.key)}" role="button" tabindex="0" aria-haspopup="dialog">`
+                + `<span class="oq-sc-top"><span class="oq-sc-name">${esc(s.label)}${infoBtn('q_s_' + s.key, s.label)}</span>${pill}</span>`
                 + `<span class="oq-sc-desc">${esc(s.desc)}</span>`
                 + `<span class="oq-sc-val">${durHtml(s.avg)} <small>เฉลี่ย</small></span>`
                 + `<span class="oq-sc-meta"><span>Median <b>${dur(s.p50)}</b></span><span>เป้า ≤ <b>${dur(s.target)}</b></span></span>`
                 + band(s) + `<span class="oq-sc-foot"><span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span></span>`
-                + late + '</button>';
+                + late + '</div>';
         };
         // ช่องที่ 8 = เวลารวมต่อราย (พื้นเขียวเข้ม) ทำให้ตาราง 4 คอลัมน์เต็ม 2 แถว
         const t = slaData.totals[slaGroup];
-        const total = `<div class="oq-sc oq-sc-total"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย</span>`
+        const total = `<div class="oq-sc oq-sc-total"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>`
             + `<span class="oq-pill ${t.avg !== null && t.avg > t.target ? 'bad' : 'ok'}">${t.avg !== null && t.avg > t.target ? 'เกินเป้า' : 'ทันเป้า'}</span></span>`
             + '<span class="oq-sc-desc">ลงทะเบียน → จบบริการ</span>'
             + `<span class="oq-sc-val">${durHtml(t.avg)} <small>เฉลี่ย</small></span>`
@@ -164,6 +178,12 @@
     $('oq-sla').addEventListener('click', e => {
         const b = e.target.closest('[data-oq-step]');
         if (b && slaData) openStep(b.dataset.oqStep);
+    });
+    $('oq-sla').addEventListener('keydown', e => {
+        const b = e.target.closest('[data-oq-step]');
+        if (!b || e.target !== b || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        openStep(b.dataset.oqStep);
     });
 
     // รอเกิน 2 ชม.: แท็บตามขั้น → จุดบริการที่ผู้ป่วยรออยู่ในขั้นนั้น (คอขวด) 8 อันดับ
@@ -248,7 +268,7 @@
             d2.value = j.period.d2;
             syncControls();
             $('oq-period').textContent = `${j.period.label} · ${j.period.days} วัน · ข้อมูล ณ ${j.generated} น.`;
-            kpis(j.kpi, j.targets, j.targets.d2d);
+            kpis(j.kpi, j.targets, j.targets.d2d, j.groups);
             slaData = j;
             sla();
             over2(j.over2);
@@ -266,11 +286,11 @@
 
     d1.addEventListener('change', () => { if (d1.value > d2.value) d2.value = d1.value; load(); });
     d2.addEventListener('change', () => { if (d2.value < d1.value) d1.value = d2.value; load(); });
+    // ปุ่มลัด: data-oq-days = จำนวนวัน, data-oq-back = วันสุดท้ายย้อนจากวันนี้ (เมื่อวาน = 1)
     document.querySelectorAll('[data-oq-days]').forEach(b => b.addEventListener('click', () => {
-        const dt = new Date();
-        dt.setDate(dt.getDate() - (Number(b.dataset.oqDays) - 1));
-        d1.value = iso(dt);
-        d2.value = today;
+        const back = Number(b.dataset.oqBack || 0);
+        d2.value = dayBack(back);
+        d1.value = dayBack(back + Number(b.dataset.oqDays) - 1);
         load();
     }));
     window.addEventListener('opdTabChanged', e => {

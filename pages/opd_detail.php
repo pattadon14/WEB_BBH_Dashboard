@@ -425,6 +425,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div class="oq-controls er-mast-controls">
                             <div class="oq-seg" role="group" aria-label="ช่วงวันที่ด่วน">
                                 <button type="button" data-oq-days="1" aria-pressed="false">วันนี้</button>
+                                <button type="button" data-oq-days="1" data-oq-back="1" aria-pressed="false">เมื่อวาน</button>
                                 <button type="button" data-oq-days="7" aria-pressed="false">7 วัน</button>
                                 <button type="button" data-oq-days="30" aria-pressed="false">30 วัน</button>
                             </div>
@@ -467,6 +468,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span class="er-sec-no" aria-hidden="true">2</span>
                             <div><h2 class="er-h2" id="oq-sec-over">รอเกิน 2 ชั่วโมง <?= opd_info_btn('q_over', 'รอเกิน 2 ชั่วโมง') ?></h2></div>
                         </header>
+                        <a class="oq-live-link" href="opd_monitor.php"><i class="fa-solid fa-cube" aria-hidden="true"></i> ผู้ป่วยที่ยังรออยู่ขณะนี้ ดูได้ที่ 3D Monitor <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         <p class="oq-over-total" id="oq-over-total">—</p>
                         <div class="oq-tabs oq-over-tabs oq-tabs-row" role="group" aria-label="เลือกขั้นที่รอเกิน 2 ชั่วโมง" id="oq-over-tabs"></div>
                         <div class="table-responsive">
@@ -475,7 +477,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                                 <tbody id="oq-over"></tbody>
                             </table>
                         </div>
-                        <p class="oq-note">ขั้นที่ใช้เวลาเกิน 120 นาที (แต่ไม่เกิน 6 ชม.) แยกตามจุดที่ผู้ป่วยรออยู่ในขั้นนั้น = คอขวด · 1 รายอาจเกินหลายขั้น · ผู้ป่วยที่ยังรออยู่ขณะนี้ดูได้ที่ <a href="opd_monitor.php">3D Monitor</a></p>
+                        <p class="oq-note">ขั้นที่ใช้เวลาเกิน 120 นาที (แต่ไม่เกิน 6 ชม.) แยกตามจุดที่ผู้ป่วยรออยู่ในขั้นนั้น = คอขวด · 1 รายอาจเกินหลายขั้น</p>
                     </section>
                     <section class="er-panel" aria-labelledby="oq-sec2">
                         <header class="er-sec-head">
