@@ -55,11 +55,15 @@ const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
 const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา, 061 ห้อง Treatment (พ่นยา) — คลินิก ARI คีย์หัตถการอย่างเดียว
 const SK_ER_DEPS = ['011', '040', '065'];   // ชุดเดียวกับ ER_DEPCODES (config/er.php) — หัตถการของ ER ไม่นับในกลุ่มหัตถการ OPD
 const SK_TARGET_D2D = 60;       // Door-to-Doctor (ลงทะเบียน → แพทย์เข้าชื่อครั้งแรก) ผู้ใช้กำหนด 9 ธ.ค. 2569
-// ในเวลาราชการ = จ.–ศ. ที่ไม่อยู่ในตาราง holiday และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
-// ตาราง holiday ของบ้านบึงมีแค่เสาร์-อาทิตย์ — วันหยุดนักขัตฤกษ์ที่ไม่ได้ลงไว้จะนับเป็นในเวลา
+// ในเวลาราชการ = จ.–ศ. ที่ไม่ใช่วันหยุด และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
+// วันหยุดราชการ = ตาราง holiday (ลงถึง 31 ธ.ค. 2568) หรือ emp_holiday (รายการวันหยุดของงานบุคคลใน HOSxP, มีปี 2569)
+// ปีใหม่ต้องมีคนลง emp_holiday ใน HOSxP ไม่งั้นวันหยุดปีนั้นนับเป็นในเวลา
+// 2 วันที่ไม่อยู่ในทั้งสองตาราง แต่ OPD ลดเหลือ 29-40% ของวันปกติ: 9 พ.ค. 2568 (พืชมงคล), 11 ส.ค. 2568 (วันหยุดพิเศษ)
 const SK_SHIFTS = ['in' => 'ในเวลาราชการ', 'out' => 'นอกเวลาราชการ'];
 const SK_OFFICE_SQL = "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05:00' AND o.vsttime < '16:00'
-    AND NOT EXISTS (SELECT 1 FROM holiday hd WHERE hd.holiday_date = o.vstdate))";
+    AND o.vstdate NOT IN ('2025-05-09', '2025-08-11')
+    AND NOT EXISTS (SELECT 1 FROM holiday hd WHERE hd.holiday_date = o.vstdate)
+    AND NOT EXISTS (SELECT 1 FROM emp_holiday eh WHERE eh.emp_holiday_date = o.vstdate))";
 const SK_TARGET_TOTAL = 120;    // เวลารวมเฉลี่ยต่อราย (นาที)
 const SK_TARGET_DONE = 80;      // % จบบริการภายใน 2 ชม.
 const SK_TARGET_NOSHOW = 10;    // % ผิดนัด
@@ -263,7 +267,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v9_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v10_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
