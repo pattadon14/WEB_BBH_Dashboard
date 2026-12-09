@@ -807,6 +807,9 @@ html[data-theme="dark"] .oq-seg button {
 html[data-theme="dark"] .oq-seg button:hover {
     background: #171f1b;
 }
+html[data-theme="dark"] .oq-seg button:focus-visible {
+    outline: 2px solid #198754;
+}
 html[data-theme="dark"] .oq-seg button[aria-pressed="true"] {
     background: #198754;
     color: #fff;
@@ -889,6 +892,25 @@ html[data-theme="dark"] .oq-lv-mid {
 html[data-theme="dark"] .oq-lv-ok {
     background: #161c19;
     color: #89d8a9;
+}
+html[data-theme="dark"] .oq-step {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-over-total {
+    color: #c2cfe3;
+}
+html[data-theme="dark"] .oq-over-total b {
+    color: #fc9f94;
+}
+html[data-theme="dark"] .oq-over-total span {
+    color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-over-step th,
+html[data-theme="dark"] .oq-over-step td {
+    background: #181818;
+}
+html[data-theme="dark"] .oq-over-dep {
+    color: #c2cfe3;
 }
 
 /* ---- assets/css/opd_tabs.css ---- */

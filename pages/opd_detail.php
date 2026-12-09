@@ -446,23 +446,39 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 
                 <div class="oq-kpis" id="oq-kpis"></div>
 
+                <section class="er-panel" aria-labelledby="oq-sec1">
+                    <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true">1</span>
+                        <div><h2 class="er-h2" id="oq-sec1">เวลาแต่ละขั้นเทียบเป้าหมาย (SLA) <?= opd_info_btn('q_sla', 'SLA') ?></h2></div>
+                    </header>
+                    <div class="oq-seg oq-groups" role="group" aria-label="กลุ่มผู้ป่วย" id="oq-groups"></div>
+                    <div class="table-responsive">
+                        <table class="table table-sm oq-table oq-sla">
+                            <thead><tr><th>ขั้นตอน</th><th class="text-right">Min</th><th class="text-right">ค่ากลาง</th><th class="text-right">เฉลี่ย</th><th class="text-right">Max</th><th class="text-right">เป้า</th><th class="text-right">ทันเป้า</th><th class="text-right">จำนวน</th><th class="text-center">ผล</th></tr></thead>
+                            <tbody id="oq-sla"></tbody>
+                        </table>
+                    </div>
+                    <p class="oq-note">หน่วยเป็นนาที · ค่ากลาง = มัธยฐาน (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผลทันเป้า/เกินเป้าเทียบค่าเฉลี่ย · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
+                </section>
+
                 <div class="er-split">
-                    <section class="er-panel" aria-labelledby="oq-sec1">
+                    <section class="er-panel" aria-labelledby="oq-sec-over">
                         <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">1</span>
-                            <div><h2 class="er-h2" id="oq-sec1">เวลาแต่ละขั้นเทียบเป้าหมาย (SLA) <?= opd_info_btn('q_sla', 'SLA') ?></h2></div>
+                            <span class="er-sec-no" aria-hidden="true">2</span>
+                            <div><h2 class="er-h2" id="oq-sec-over">รอเกิน 2 ชั่วโมง <?= opd_info_btn('q_over', 'รอเกิน 2 ชั่วโมง') ?></h2></div>
                         </header>
+                        <p class="oq-over-total" id="oq-over-total">—</p>
                         <div class="table-responsive">
-                            <table class="table table-sm oq-table">
-                                <thead><tr><th>ขั้นตอน</th><th class="text-right">เฉลี่ย (นาที)</th><th class="text-right">เป้าหมาย</th><th class="text-right">ทันเป้า</th><th class="text-right">จำนวน</th><th class="text-center">ผล</th></tr></thead>
-                                <tbody id="oq-sla"></tbody>
+                            <table class="table table-sm oq-table oq-over">
+                                <thead><tr><th>ค้างที่จุด / แผนกส่งคิวแรก</th><th class="text-right">ราย</th><th class="text-right">นานสุด</th><th class="text-right">ค่ากลาง</th></tr></thead>
+                                <tbody id="oq-over"></tbody>
                             </table>
                         </div>
-                        <p class="oq-note">เวลาจาก ovst_service_time · ซักประวัติ/พบแพทย์ = ครั้งแรก (ไม่นับจุด Exit) · นับเฉพาะ visit ที่บันทึกทั้งสองขั้น · ติดลบหรือเกิน 6 ชม. ไม่นับ</p>
+                        <p class="oq-note">ขั้นที่ใช้เวลาเกิน 120 นาที (แต่ไม่เกิน 6 ชม.) · ผู้ป่วยที่ยังรออยู่ขณะนี้ดูได้ที่ <a href="opd_monitor.php">3D Monitor</a></p>
                     </section>
                     <section class="er-panel" aria-labelledby="oq-sec2">
                         <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">2</span>
+                            <span class="er-sec-no" aria-hidden="true">3</span>
                             <div><h2 class="er-h2" id="oq-sec2">Patient Flow — % ที่บันทึกเวลาแต่ละขั้น <?= opd_info_btn('q_funnel', 'Patient Flow') ?></h2></div>
                         </header>
                         <div id="oq-funnel"></div>
@@ -472,7 +488,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 
                 <section class="er-panel" aria-labelledby="oq-sec3">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true">3</span>
+                        <span class="er-sec-no" aria-hidden="true">4</span>
                         <div><h2 class="er-h2" id="oq-sec3">ผู้ป่วยตามชั่วโมงที่ลงทะเบียน — Walk-in / นัด <?= opd_info_btn('q_hours', 'ผู้ป่วยตามชั่วโมง') ?></h2></div>
                     </header>
                     <div id="oq-hours" style="height:320px;"></div>
@@ -481,7 +497,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 
                 <section class="er-panel" aria-labelledby="oq-sec4">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true">4</span>
+                        <span class="er-sec-no" aria-hidden="true">5</span>
                         <div><h2 class="er-h2" id="oq-sec4">Alert &amp; Action <?= opd_info_btn('q_alerts', 'Alert and Action') ?></h2></div>
                     </header>
                     <div class="table-responsive">
@@ -494,7 +510,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 
                 <section class="er-panel" aria-labelledby="oq-sec5">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true">5</span>
+                        <span class="er-sec-no" aria-hidden="true">6</span>
                         <div><h2 class="er-h2" id="oq-sec5">รายแผนก (แผนกส่งคิวแรก) — 20 อันดับ <?= opd_info_btn('q_deps', 'รายแผนก') ?></h2></div>
                     </header>
                     <div class="table-responsive">

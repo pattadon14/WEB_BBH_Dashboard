@@ -1,7 +1,7 @@
 /*
  * หัวข้อ "คุณภาพบริการวันนี้" หน้าแรก (index.php) — ไม่มีข้อมูลรายคน ไม่ต้อง login
  * ใช้ API ชุดเดียวกับหน้ารายละเอียด ตัวเลขจึงตรงกับหน้า OPD (แท็บเวลารอ) และหน้า ER (ภาพรวม/Door-to-Doctor/สถานะตอนนี้)
- *   OPD: api/opd_service_kpi.php?d1=วันนี้&d2=วันนี้ (เป้าหมายนาทีมาจาก API — แก้ที่ SK_STEPS / SK_TARGET_*)
+ *   OPD: api/opd_service_kpi.php?d1=วันนี้&d2=วันนี้ (เป้าหมายนาทีมาจาก API — แก้ที่ SK_SLA / SK_TARGET_*)
  *   ER : api/er_los.php (now), api/er_d2d.php, api/er_today_summary.php
  * สถานะทุกช่องมีทั้งไอคอนและข้อความ ไม่สื่อด้วยสีอย่างเดียว
  */
@@ -53,13 +53,13 @@
                 sub: `เป้า ≤ ${s.target} นาที` + (s.n ? ` · ทัน ${s.ok_pct}%` : ''),
                 tip: s.n ? `ทันเป้า ${s.ok_pct}% จาก ${fmt(s.n)} ราย` : ''
             });
-            const [scr, toDr, d2d, rx] = d.steps;
+            const by = k => d.steps.find(s => s.key === k);
             const t = d.targets || {};
             box.innerHTML = [
-                step(d2d, 'Door-to-Doctor'),
-                step(scr),
-                step(toDr),
-                step(rx),
+                step(d.d2d),
+                step(by('wait_scr')),
+                step(by('wait_dr')),
+                step(by('rx')),
                 {
                     // ผ่านเมื่อทั้งค่าเฉลี่ย และ % จบใน 2 ชม. ถึงเป้า — ค่าเฉลี่ยผ่านแต่ % ไม่ถึง ต้องไม่ขึ้นเขียว
                     // ตัวหาร = visit ที่จบบริการแล้ว (คนละชุดกับแต่ละขั้น) จึงบอกจำนวนรายกำกับ

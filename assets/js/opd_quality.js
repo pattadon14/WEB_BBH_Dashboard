@@ -52,15 +52,43 @@
         ].join('');
     }
 
-    function sla(steps) {
-        $('oq-sla').innerHTML = steps.map(s => {
+    // ตาราง SLA ตามกลุ่ม (ทั้งหมด / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่
+    let slaData = null, slaGroup = 'all';
+    function sla() {
+        $('oq-groups').innerHTML = slaData.groups.map(g =>
+            `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}">${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
+        const over = (v, t) => v !== null && v > t ? ' class="text-right oq-bad"' : ' class="text-right"';
+        $('oq-sla').innerHTML = slaData.sla[slaGroup].map(s => {
             const pass = s.avg === null ? null : s.avg <= s.target;
             const badge = pass === null ? '<span class="text-muted">–</span>'
                 : pass ? '<span class="oq-ok text-nowrap"><i class="fa-solid fa-check" aria-hidden="true"></i> ทันเป้า</span>'
                     : '<span class="oq-bad text-nowrap"><i class="fa-solid fa-xmark" aria-hidden="true"></i> เกินเป้า</span>';
-            return `<tr><td>${esc(s.label)}</td><td class="text-right"><b>${fmt(s.avg)}</b></td><td class="text-right">≤ ${s.target}</td>`
-                + `<td class="text-right">${s.ok_pct ?? '–'}%</td><td class="text-right">${fmt(s.n)}</td><td class="text-center">${badge}</td></tr>`;
+            return `<tr><td>${esc(s.label)}<small class="oq-step">${esc(s.desc)}</small></td>`
+                + `<td class="text-right">${fmt(s.min)}</td><td${over(s.p50, s.target)}><b>${fmt(s.p50)}</b></td>`
+                + `<td${over(s.avg, s.target)}>${fmt(s.avg)}</td><td class="text-right">${fmt(s.max)}</td><td class="text-right text-nowrap">≤ ${s.target}</td>`
+                + `<td class="text-right">${s.ok_pct ?? '–'}${s.ok_pct === null ? '' : '%'}</td><td class="text-right">${fmt(s.n)}</td><td class="text-center">${badge}</td></tr>`;
         }).join('');
+    }
+    $('oq-groups').addEventListener('click', e => {
+        const b = e.target.closest('[data-oq-group]');
+        if (!b || !slaData) return;
+        slaGroup = b.dataset.oqGroup;
+        sla();
+    });
+
+    // รอเกิน 2 ชม.: แถวขั้น (ตัวหนา) ตามด้วยแผนกที่มีรายเกินในขั้นนั้น
+    const dur = m => m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} น.` : `${m} น.`;
+    function over2(o) {
+        $('oq-over-total').innerHTML = o.visits
+            ? `<b>${fmt(o.visits)}</b> ราย มีขั้นที่รอเกิน 2 ชม. <span>(1 รายอาจเกินหลายขั้น)</span>`
+            : '<b>0</b> ราย ไม่มีขั้นที่รอเกิน 2 ชม.';
+        $('oq-over').innerHTML = o.steps.map(s => {
+            const deps = o.rows.filter(r => r.key === s.key).slice(0, 5);
+            return `<tr class="oq-over-step"><th scope="row">${esc(s.label)}</th><td class="text-right">${fmt(s.n)}</td>`
+                + `<td class="text-right text-nowrap">${dur(s.max)}</td><td class="text-right text-nowrap">${dur(s.p50)}</td></tr>`
+                + deps.map(r => `<tr><td class="oq-over-dep">${esc(r.name)}</td><td class="text-right">${fmt(r.n)}</td>`
+                    + `<td class="text-right text-nowrap">${dur(r.max)}</td><td class="text-right text-nowrap">${dur(r.p50)}</td></tr>`).join('');
+        }).join('') || '<tr><td colspan="4" class="text-center text-muted">ไม่มี</td></tr>';
     }
 
     function funnel(rows) {
@@ -121,12 +149,14 @@
             d2.value = j.period.d2;
             syncControls();
             $('oq-period').textContent = `${j.period.label} · ${j.period.days} วัน · ข้อมูล ณ ${j.generated} น.`;
-            kpis(j.kpi, j.targets, (j.steps[2] || {}).target);
-            sla(j.steps);
+            kpis(j.kpi, j.targets, j.targets.d2d);
+            slaData = j;
+            sla();
+            over2(j.over2);
             funnel(j.funnel);
             hours(j.hours, j.off_hours);
             alerts(j.alerts);
-            deps(j.deps, (j.steps[2] || {}).target);
+            deps(j.deps, j.targets.d2d);
             loaded = true;
         } catch (e) {
             $('oq-period').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + e.message;
