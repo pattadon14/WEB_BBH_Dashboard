@@ -856,6 +856,9 @@ html[data-theme="dark"] .oq-k-val span {
 html[data-theme="dark"] .oq-kpi.is-bad .oq-k-val b {
     color: #fea095;
 }
+html[data-theme="dark"] .oq-kpi.is-warn .oq-k-val b {
+    color: #fba481;
+}
 html[data-theme="dark"] .oq-k-goal.ok {
     background: #161c19;
     color: #89d8a9;
@@ -863,6 +866,10 @@ html[data-theme="dark"] .oq-k-goal.ok {
 html[data-theme="dark"] .oq-k-goal.bad {
     background: #211919;
     color: #ffa698;
+}
+html[data-theme="dark"] .oq-k-goal.warn {
+    background: #201a09;
+    color: #fcb094;
 }
 html[data-theme="dark"] .oq-k-note {
     color: #bcc7d8;
@@ -977,6 +984,9 @@ html[data-theme="dark"] .oq-journey em.ok {
 html[data-theme="dark"] .oq-journey em.bad {
     color: #fea095;
 }
+html[data-theme="dark"] .oq-journey em.warn {
+    color: #fba481;
+}
 html[data-theme="dark"] .oq-sc {
     border: 1px solid #353936;
     background: #161616;
@@ -1002,6 +1012,9 @@ html[data-theme="dark"] .oq-sc-val small {
 }
 html[data-theme="dark"] .oq-sc.is-bad .oq-sc-val b {
     color: #fea095;
+}
+html[data-theme="dark"] .oq-sc.is-warn .oq-sc-val b {
+    color: #fba481;
 }
 html[data-theme="dark"] .oq-sc-meta {
     color: #bcc7d8;
@@ -1040,6 +1053,10 @@ html[data-theme="dark"] .oq-pill.ok {
 html[data-theme="dark"] .oq-pill.bad {
     background: #211919;
     color: #fea095;
+}
+html[data-theme="dark"] .oq-pill.warn {
+    background: #201a09;
+    color: #fcb094;
 }
 html[data-theme="dark"] .oq-sc-total,
 html[data-theme="dark"] .oq-sc-total:hover {
@@ -1635,11 +1652,14 @@ html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-ok {
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-bad {
     border-top-color: #e5484d;
 }
-html[data-theme="dark"] body .er-theme.opd-theme .oq-overview .oq-kpi:is(.is-ok, .is-bad)::before {
+html[data-theme="dark"] body .er-theme.opd-theme .oq-overview .oq-kpi:is(.is-ok, .is-warn, .is-bad)::before {
     background: #198754;
 }
 html[data-theme="dark"] body .er-theme.opd-theme .oq-overview .oq-kpi.is-bad::before {
     background: #e5484d;
+}
+html[data-theme="dark"] body .er-theme.opd-theme .oq-overview .oq-kpi.is-warn::before {
+    background: #f79009;
 }
 
 /* ---- assets/css/theme.css ---- */
