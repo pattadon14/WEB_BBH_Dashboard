@@ -416,10 +416,12 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
             ====================================================== -->
             <div class="opd-tab-panel" id="opd-tab-quality" role="tabpanel" hidden>
                 <!-- ตัวกรองช่วงวันที่: ปุ่มลัด + ช่องวันที่แสดงแบบ พ.ศ. (input date จริงซ้อนอยู่ใต้ข้อความ กดแล้วเปิดปฏิทิน) -->
+                <!-- หัวเขียว + 6 ตัวเลข = การ์ดใหญ่ใบเดียว (ภาพรวมของช่วงที่เลือก) -->
+                <section class="oq-overview" aria-labelledby="oq-overview-title">
                 <header class="er-mast">
                     <div class="er-mast-top">
                         <div class="er-mast-heading">
-                            <div class="er-mast-title-row"><h1 class="er-mast-title">เวลารอและคุณภาพบริการผู้ป่วยนอก</h1><?= opd_info_btn('q_kpi', 'เวลารอและคุณภาพบริการ', true) ?></div>
+                            <div class="er-mast-title-row"><h1 class="er-mast-title" id="oq-overview-title">เวลารอและคุณภาพบริการผู้ป่วยนอก</h1><?= opd_info_btn('q_kpi', 'เวลารอและคุณภาพบริการ', true) ?></div>
                             <p class="er-mast-sub" id="oq-period">—</p>
                         </div>
                         <div class="oq-controls er-mast-controls">
@@ -451,6 +453,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                 </header>
 
                 <div class="oq-kpis" id="oq-kpis"></div>
+                </section>
 
                 <section class="er-panel" aria-labelledby="oq-sec1">
                     <header class="er-sec-head">

@@ -1635,6 +1635,12 @@ html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-ok {
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi.is-bad {
     border-top-color: #e5484d;
 }
+html[data-theme="dark"] body .er-theme.opd-theme .oq-overview .oq-kpi:is(.is-ok, .is-bad)::before {
+    background: #198754;
+}
+html[data-theme="dark"] body .er-theme.opd-theme .oq-overview .oq-kpi.is-bad::before {
+    background: #e5484d;
+}
 
 /* ---- assets/css/theme.css ---- */
 html[data-theme="dark"] {

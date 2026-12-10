@@ -214,6 +214,37 @@
 
 /* แท็บเวลารอ: หัวตารางเขียว */
 .er-theme.opd-theme #opd-tab-quality .oq-kpis { margin-bottom: 16px; }
+/* แท็บเวลารอ: หัวเขียว + 6 ตัวเลขอยู่ในการ์ดใหญ่ใบเดียว = ภาพรวมของช่วงที่เลือก · ตัวเลขเป็นช่องคั่นเส้น (ไม่ซ้อนการ์ดในการ์ด) · ขีดสั้นบนช่อง = ทันเป้า (เขียว) / เกินเป้า (แดง) */
+:root body .er-theme.opd-theme .oq-overview {
+    margin-bottom: 16px; padding: 8px; border: 1px solid var(--g-rim); border-radius: 24px;
+    background-color: var(--g-glass); background-image: var(--g-sheen);
+    box-shadow: inset 0 1px 0 var(--g-rim), inset 0 -1px 0 var(--g-line), var(--g-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+}
+:root body .er-theme.opd-theme .oq-overview > .er-mast { margin-bottom: 0; border-radius: 18px; }
+:root body .er-theme.opd-theme .oq-overview .oq-kpis { gap: 0; margin: 0; padding: 4px 0 0; }
+:root body .er-theme.opd-theme .oq-overview .oq-kpi {
+    position: relative; padding: 14px 18px 12px; border: 0; border-left: 1px solid var(--g-line); border-radius: 0;
+    background: none; box-shadow: none;
+}
+:root body .er-theme.opd-theme .oq-overview .oq-kpi:first-child { border-left: 0; }
+:root body .er-theme.opd-theme .oq-overview .oq-kpi:is(.is-ok, .is-bad)::before {
+    content: ''; position: absolute; top: 0; left: 18px; width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: #198754;
+}
+:root body .er-theme.opd-theme .oq-overview .oq-kpi.is-bad::before { background: #e5484d; }
+@media (max-width: 1399.98px) {
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(3n+1) { border-left: 0; }
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(n+4) { border-top: 1px solid var(--g-line); }
+}
+@media (max-width: 767.98px) {
+    :root body .er-theme.opd-theme .oq-overview { padding: 6px; border-radius: 18px; }
+    :root body .er-theme.opd-theme .oq-overview > .er-mast { border-radius: 13px; }
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi { padding: 12px 12px 10px; }
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(2n) { border-left: 1px solid var(--g-line); }
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(2n+1) { border-left: 0; }
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(n+3) { border-top: 1px solid var(--g-line); }
+    :root body .er-theme.opd-theme .oq-overview .oq-kpi:is(.is-ok, .is-bad)::before { left: 12px; }
+}
 :root .er-theme.opd-theme .oq-table thead th { background: var(--er-wash); color: var(--er-text); border-color: var(--er-line); }
 .er-theme.opd-theme .er-split .er-panel { min-width: 0; }
 
