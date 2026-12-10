@@ -90,6 +90,9 @@
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
+        const lab = slaData.groups.find(g => g.key === 'lab');
+        if (lab && lab.from_gen !== undefined) $('oq-groups-note').textContent =
+            `ทั่วไป + มีหัตถการ = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + มีหัตถการ ${fmt(lab.from_proc)} ราย ใช้ดูว่าการรอผลตรวจทำให้เวลานานขึ้นเท่าไร`;
         const steps = slaData.sla[slaGroup];
         // เส้นทาง: จุด i → i+1 = ขั้น steps[i] (ลำดับเดียวกับ SK_SLA) · ป้ายบนเส้น = Mean ของขั้นนั้น
         $('oq-journey').innerHTML = JOURNEY.map(([name, icon], i) => {

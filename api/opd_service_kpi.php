@@ -183,7 +183,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
               COUNT(*) FILTER (WHERE $tt BETWEEN 1 AND 120) done
             FROM w GROUP BY w.md, w.h, w.ap) r) rows_json,
           (SELECT json_agg(r) FROM (
-            SELECT g.g, COUNT(*) c, COUNT(*) FILTER (WHERE w.cash_late) cash_late, " . implode(', ', $stat) . ",
+            SELECT g.g, COUNT(*) c, COUNT(*) FILTER (WHERE w.is_proc) c_proc, COUNT(*) FILTER (WHERE w.cash_late) cash_late, " . implode(', ', $stat) . ",
               AVG($ttv) tt_avg, percentile_cont(0.5) WITHIN GROUP (ORDER BY $ttv) tt_p50, COUNT($ttv) tt_n,
               COUNT(*) FILTER (WHERE $ttv <= " . SK_TARGET_TOTAL . ") tt_k, COUNT(*) FILTER (WHERE $ttv <= 2 * " . SK_TARGET_TOTAL . ") tt_k2
             FROM w CROSS JOIN LATERAL $grp
@@ -267,7 +267,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 // scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
 $scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v10_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v11_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
@@ -295,6 +295,7 @@ try {
     $partial = $d2 === $today;   // วันนี้ยังไม่จบวัน
     $sla = [];
     $slaN = [];
+    $labProc = 0;
     $totals = [];
     $rnd = fn($v) => $v === null ? null : (int) round((float) $v);
     foreach (SK_GROUPS as $g => $_) {
@@ -304,6 +305,7 @@ try {
         $prevAvg = array_column(sk_steps($ps), 'avg', 'key');
         $sla[$g] = array_map(fn($x) => $x + ['avg_prev' => $prevAvg[$x['key']] ?? null], sk_steps($s));
         $slaN[$g] = (int) ($s['c'] ?? 0);
+        if ($g === 'lab') $labProc = (int) ($s['c_proc'] ?? 0);
         $tn = (int) ($s['tt_n'] ?? 0);
         $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null),
             'avg_prev' => $partial ? null : $rnd($ps['tt_avg'] ?? null)]
@@ -439,7 +441,9 @@ try {
         'sla' => $sla,
         'totals' => $totals,
         'stations' => $stations,
-        'groups' => array_map(fn($g, $name) => ['key' => $g, 'name' => $name, 'count' => $slaN[$g]], array_keys(SK_GROUPS), SK_GROUPS),
+        // กลุ่ม lab ซ้อนกับ gen/proc → แยกยอดว่ามาจากกลุ่มไหน (proc = มีหัตถการ, ที่เหลือ = ทั่วไป)
+        'groups' => array_map(fn($g, $name) => ['key' => $g, 'name' => $name, 'count' => $slaN[$g]]
+            + ($g === 'lab' ? ['from_proc' => $labProc, 'from_gen' => $slaN[$g] - $labProc] : []), array_keys(SK_GROUPS), SK_GROUPS),
         'over2' => ['visits' => $overN, 'steps' => $overSteps, 'rows' => $overRows],
         'funnel' => [$f('ลงทะเบียน', $cur['count']), $f('ซักประวัติ', $cur['scr']), $f('พบแพทย์', $cur['seen']),
             $f('ห้องยา', $cur['rx']), $f('ส่งชำระเงิน', $cur['paid']), $f('จบบริการ', $cur['fin'])],
