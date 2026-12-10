@@ -3,7 +3,8 @@
  * คุณภาพบริการ OPD (เวลารอ / SLA / Patient Flow / รอเกิน 2 ชม. / Alert) — GET api/opd_service_kpi.php?d1=YYYY-MM-DD&d2=YYYY-MM-DD
  *
  * นิยาม (ตามการบันทึกของบ้านบึง · เป้า SLA จากหัวหน้าทีมนำคุณภาพ 9 ธ.ค. 2569):
- *  - นับเป็น visit (ovst.vn) · ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 และแผนก Telemed/PCU/ส่งยาไปรษณีย์
+ *  - นับเป็น visit (ovst.vn) เฉพาะแผนก OPD (config/opd.php OPD_MAIN_DEPS ตาม main_dep — ไม่รวม ER ทันตกรรม แผนไทย กายภาพ ฯลฯ ผู้ใช้สั่ง 10 ธ.ค. 2569)
+ *    ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 และแผนก Telemed/PCU/ส่งยาไปรษณีย์
  *    (flow_remote_deps) — ชุดเดียวกับ 3D Monitor
  *  - ขั้น SLA (SK_SLA) — ช่วงที่ติดลบหรือเกิน 360 นาที = กดผิด/ลืมกด ไม่นับ · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้นนั้น
  *    รอซักประวัติ = ลงทะเบียน → OPD-SCREEN ครั้งแรก (ไม่นับที่จุด Exit)
@@ -281,10 +282,11 @@ $days = (int) round((strtotime($d2) - strtotime($d1)) / 86400) + 1;
 $p2 = date('Y-m-d', strtotime("$d1 -1 day"));
 $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 
-// scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = ทุกแผนก (แท็บเวลารอ)
-$scopeDeps = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? opd_dep_list($_GET['scope']) : null;
+// scope=general|special = เฉพาะ visit ของแท็บนั้น (config/opd.php) · ไม่ส่ง = แผนก OPD ทั้งหมด (แท็บเวลารอ, หน้าแรก)
+$scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['scope'] : 'all';
+$scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v12_{$d1}_{$d2}" . ($scopeDeps ? '_' . $_GET['scope'] : '') . ($shift ? "_$shift" : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v13_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
