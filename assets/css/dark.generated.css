@@ -853,6 +853,9 @@ html[data-theme="dark"] .oq-k-val {
 html[data-theme="dark"] .oq-k-val span {
     color: #b3c1cd;
 }
+html[data-theme="dark"] .oq-kpi.is-ok .oq-k-val b {
+    color: #89d8a9;
+}
 html[data-theme="dark"] .oq-kpi.is-bad .oq-k-val b {
     color: #fea095;
 }
@@ -1009,6 +1012,9 @@ html[data-theme="dark"] .oq-sc-val b {
 }
 html[data-theme="dark"] .oq-sc-val small {
     color: #b3c1cd;
+}
+html[data-theme="dark"] .oq-sc.is-ok:not(.oq-sc-total) .oq-sc-val b {
+    color: #89d8a9;
 }
 html[data-theme="dark"] .oq-sc.is-bad .oq-sc-val b {
     color: #fea095;
