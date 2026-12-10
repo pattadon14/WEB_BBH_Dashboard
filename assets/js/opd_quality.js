@@ -44,7 +44,7 @@
     // 6 การ์ดบน: 3 ชั้นเท่ากัน (หัว / ตัวเลข + ป้ายเป้าหรือรายละเอียดด้านขวา / บรรทัดล่าง) — CSS ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
     // สถานะเทียบเป้า 3 ระดับ: ok = ทันเป้า · warn = ใกล้เกิน (ใช้ไป ≥ 90% ของเป้า หรือ % สำเร็จต่ำกว่าเป้า/0.9) · bad = เกินเป้า
     const NEAR = 0.9;
-    const level = (v, t, atLeast) => v === null || v === undefined ? ''
+    const level = (v, t, atLeast) => v === null || v === undefined || t === null || t === undefined ? ''
         : atLeast ? (v < t ? 'bad' : v < t / NEAR ? 'warn' : 'ok') : (v > t ? 'bad' : v >= t * NEAR ? 'warn' : 'ok');
     const LV_ICON = { ok: 'fa-check', warn: 'fa-triangle-exclamation', bad: 'fa-xmark' };
     const LV_TEXT = { ok: 'ทันเป้า', warn: 'ใกล้เกินเป้า', bad: 'เกินเป้า' };
@@ -87,29 +87,36 @@
         if (!d) return `<span class="oq-sc-cmp">• เท่าช่วงก่อน (${dur(prev)})</span>`;
         return `<span class="oq-sc-cmp ${d < 0 ? 'up' : 'down'}">${d < 0 ? '▼' : '▲'} ${dur(Math.abs(d))} จากช่วงก่อน (${dur(prev)})</span>`;
     };
-    const bandText = (b, t) => b.ok_pct === null ? 'ไม่มีข้อมูล'
+    const bandText = (b, t) => t === null ? 'ยังไม่กำหนดเป้า' : b.ok_pct === null ? 'ไม่มีข้อมูล'
         : `ไม่เกิน ${dur(t)} ${b.ok_pct}% · ถึง ${dur(t * 2)} ${b.mid_pct}% · เกิน ${dur(t * 2)} ${b.bad_pct}%`;
-    const JOURNEY = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse'], ['แพทย์เข้าชื่อ', 'fa-stethoscope'], ['ตรวจเสร็จ', 'fa-file-signature'],
-        ['ผล Lab', 'fa-flask'], ['Exit/ใบนัด', 'fa-calendar-check'], ['การเงิน', 'fa-money-bill-wave'], ['รับยา/กลับบ้าน', 'fa-house']];
+    // เส้นทางของแต่ละกลุ่ม: [ชื่อจุด, ไอคอน, ขั้นที่นำมาถึงจุดนี้ (ป้ายนาทีบนเส้น) หรือข้อความคงที่]
+    const J_HEAD = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse', 'wait_scr'], ['แพทย์เข้าชื่อ', 'fa-stethoscope', 'wait_dr'], ['ตรวจเสร็จ', 'fa-file-signature', 'dr']];
+    const JOURNEY = [...J_HEAD, ['ผล Lab', 'fa-flask', 'lab'], ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา/กลับบ้าน', 'fa-house', 'rx']];
+    // หัตถการ: บางรายไปห้อง 078 ก่อนการเงิน/รับยา · Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP (ปกติ = กลับบ้าน, ผิดปกติ = กลับพบแพทย์)
+    const JOURNEY_PROC = [...J_HEAD, ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา', 'fa-pills', 'rx'],
+        ['ทำหัตถการ (078)', 'fa-syringe', 'proc'], ['Observe/กลับบ้าน', 'fa-eye', { text: '5–10 นาที', title: 'Observe หลังฉีดยา 5–10 นาที (ไม่มีบันทึกเวลาใน HOSxP) อาการปกติกลับบ้าน ผิดปกติกลับพบแพทย์' }]];
     let slaData = null, slaGroup = 'gen';
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
         const lab = slaData.groups.find(g => g.key === 'lab');
         if (lab && lab.from_gen !== undefined) $('oq-groups-note').textContent =
-            `ทั่วไป + มีหัตถการ = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + มีหัตถการ ${fmt(lab.from_proc)} ราย ใช้ดูว่าการรอผลตรวจทำให้เวลานานขึ้นเท่าไร`;
+            `ทั่วไป + พบแพทย์แล้วส่งทำหัตถการ (ห้อง 078) = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + หัตถการ ${fmt(lab.from_proc)} ราย`
+            + (slaData.wound_walkin ? ` · ไม่นับผู้มาห้องทำแผลโดยไม่พบแพทย์ ${fmt(slaData.wound_walkin)} ราย (งานห้องทำแผล ไม่ใช่ OPD)` : '');
         const steps = slaData.sla[slaGroup];
-        // เส้นทาง: จุด i → i+1 = ขั้น steps[i] (ลำดับเดียวกับ SK_SLA) · ป้ายบนเส้น = Mean ของขั้นนั้น
-        $('oq-journey').innerHTML = JOURNEY.map(([name, icon], i) => {
-            const s = i ? steps[i - 1] : null;
-            const lbl = s ? `<em class="${level(s.avg, s.target) || 'ok'}" title="${esc(s.label)}: Mean ${dur(s.avg)} (เป้า ≤ ${dur(s.target)})">`
-                + `${esc(dur(s.avg))}<span class="sr-only"> ${esc(s.label)}</span></em>` : '';
+        // เส้นทาง: ป้ายบนเส้นก่อนจุด = Mean ของขั้นที่นำมาถึงจุดนั้น (สีตามเป้า · ไม่มีเป้า = สีกลาง)
+        $('oq-journey').innerHTML = (slaGroup === 'proc' ? JOURNEY_PROC : JOURNEY).map(([name, icon, key]) => {
+            const s = typeof key === 'string' ? steps.find(x => x.key === key) : null;
+            const goalTxt = x => x.target === null ? 'ยังไม่กำหนดเป้า' : `เป้า ≤ ${dur(x.target)}`;
+            const lbl = s ? `<em class="${s.target === null ? 'none' : level(s.avg, s.target) || 'ok'}" title="${esc(s.label)}: Mean ${dur(s.avg)} (${goalTxt(s)})">`
+                + `${esc(dur(s.avg))}<span class="sr-only"> ${esc(s.label)}</span></em>`
+                : key ? `<em class="none" title="${esc(key.title)}">${esc(key.text)}<span class="sr-only"> ${esc(key.title)}</span></em>` : '';
             return `<li>${lbl}<span aria-hidden="true"><i class="fa-solid ${icon}"></i></span>${esc(name)}</li>`;
         }).join('');
         const pill = lv => lv ? `<span class="oq-pill ${lv}"><i class="fa-solid ${LV_ICON[lv]}" aria-hidden="true"></i> ${LV_TEXT[lv]}</span>` : '';
         // การ์ดขั้น (กระชับ): หัว + สถานะ / คำอธิบาย / ตัวเลขเฉลี่ย ซ้าย · Median + เป้า ขวา / เทียบช่วงก่อน / แถบสี + % ทันเป้า
         const body = (x, cmpHtml, foot) => `<span class="oq-sc-mid"><span class="oq-sc-val">${durHtml(x.avg)} <small>เฉลี่ย</small></span>`
-            + `<span class="oq-sc-meta"><span>Median <b>${dur(x.p50)}</b></span><span>เป้า ≤ <b>${dur(x.target)}</b></span></span></span>`
+            + `<span class="oq-sc-meta"><span>Median <b>${dur(x.p50)}</b></span><span>${x.target === null ? 'ยังไม่กำหนดเป้า' : `เป้า ≤ <b>${dur(x.target)}</b>`}</span></span></span>`
             + cmpHtml + band(x) + `<span class="oq-sc-foot">${foot}</span>`;
         const card = s => {
             const lv = level(s.avg, s.target);
@@ -117,7 +124,7 @@
             return `<div class="oq-sc${lv ? ' is-' + lv : ''}" data-oq-step="${esc(s.key)}" role="button" tabindex="0" aria-haspopup="dialog">`
                 + `<span class="oq-sc-top"><span class="oq-sc-name">${esc(s.label)}${infoBtn('q_s_' + s.key, s.label)}</span>${pill(lv)}</span>`
                 + `<span class="oq-sc-desc">${esc(s.desc)}</span>`
-                + body(s, cmp(s.avg, s.avg_prev), `<span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span>`)
+                + body(s, cmp(s.avg, s.avg_prev), s.target === null ? `<span>${fmt(s.n)} ราย · Max ${dur(s.max)}</span>` : `<span>ทันเป้า <b>${s.ok_pct ?? '–'}%</b> จาก ${fmt(s.n)} ราย</span>`)
                 + late + '</div>';
         };
         // ช่องที่ 8 = เวลารวมต่อราย (พื้นเขียวเข้ม) ทำให้ตาราง 4 คอลัมน์เต็ม 2 แถว
@@ -162,14 +169,14 @@
             return sortDesc ? -c : c;
         });
         const row = r => `<tr><td>${esc(r.name)}</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.p50)}</td>`
-            + `<td class="num${r.avg !== null && r.avg > s.target ? ' oq-bad' : ''}">${fmt(r.avg)}</td><td class="num">${fmt(r.max)}</td>`
+            + `<td class="num${r.avg !== null && s.target !== null && r.avg > s.target ? ' oq-bad' : ''}">${fmt(r.avg)}</td><td class="num">${fmt(r.max)}</td>`
             + `<td class="num">${r.ok_pct ?? '–'}%</td><td class="num">${fmt(r.over2)}</td></tr>`;
         pop.innerHTML = `<header class="opd-drill-head"><div><h3 id="oq-pop-title">${esc(s.label)} — ${esc(g.name)}</h3>`
             + `<p>${esc(s.desc)} · ${esc($('oq-period').textContent.split(' · ')[0])}</p></div>`
             + '<button type="button" class="opd-drill-close" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>'
             + '<div class="opd-drill-body"><div class="oq-pop-stats">'
-            + cell('เป้า ไม่เกิน', `${s.target} นาที`) + cell('Median', `${fmt(s.p50)} นาที`, s.p50 > s.target)
-            + cell('Mean', `${fmt(s.avg)} นาที`, s.avg > s.target) + cell('Max', `${fmt(s.max)} นาที`)
+            + cell('เป้า ไม่เกิน', s.target === null ? 'ยังไม่กำหนด' : `${s.target} นาที`) + cell('Median', `${fmt(s.p50)} นาที`, s.target !== null && s.p50 > s.target)
+            + cell('Mean', `${fmt(s.avg)} นาที`, s.target !== null && s.avg > s.target) + cell('Max', `${fmt(s.max)} นาที`)
             + cell('ทันเป้า', `${s.ok_pct ?? '–'}%`) + cell('จำนวน', `${fmt(s.n)} ราย`) + '</div>'
             + `<div class="oq-pop-band">${band(s)}<p>${bandText(s, s.target)}</p></div>`
             + (s.late ? `<p class="oq-late">ไม่นับ ${fmt(s.late)} รายที่การเงินปิดคิวเกิน ${s.late_min} นาที (ผู้ป่วยกลับแล้ว ปิดคิวภายหลัง)</p>` : '')

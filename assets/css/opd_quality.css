@@ -94,6 +94,7 @@
 .oq-journey em.ok { color: #146c43; }
 .oq-journey em.bad { color: #c62828; }
 .oq-journey em.warn { color: #b54708; }
+.oq-journey em.none { color: #475467; border-style: dashed; }
 
 /* การ์ด 4 คอลัมน์ × 2 แถว (7 ขั้น + เวลารวม) · คลิกเปิด Popup */
 .oq-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

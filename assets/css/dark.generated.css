@@ -990,6 +990,9 @@ html[data-theme="dark"] .oq-journey em.bad {
 html[data-theme="dark"] .oq-journey em.warn {
     color: #fba481;
 }
+html[data-theme="dark"] .oq-journey em.none {
+    color: #b9c8de;
+}
 html[data-theme="dark"] .oq-sc {
     border: 1px solid #353936;
     background: #161616;
