@@ -163,6 +163,11 @@ check('walk-in at 115 and room 7', [$s[1][1], $s[2][1], $s[3][1]], ['SCRW', 'W7'
 check('room 11 waits at its door, skip dep', $s, [[480.0, 'REG'], [483.0, 'SCRA'], [520.0, 'W11'], [525.0, 'R11'], [530.0, 'DRWA']]);
 
 // ---- รอรับใบนัด: อยู่ฝั่งของ station เสมอ ไม่ขึ้นกับว่าเป็นผู้ป่วยนัดหรือไม่
+// ---- อาคารคลินิกพิเศษ: ห้องตรวจพิเศษ/สุขภาพจิต รอหน้าห้อง · สูติรอที่โถง · ยา/การเงินจุดของอาคาร (ไม่ขึ้นกับฝั่งนัด)
+check('special clinic places', array_map(fn($c) => flow_place($deps, $c, true, null), ['035', '007', '059', '204', '225']),
+    [['WS1', 'RS1'], ['WMH', 'RMH'], ['SPC', 'ROB'], ['SRX', 'SRX'], ['SCASH', 'SCASH']]);
+check('special clinic doctor room', array_keys(flow_room_doctors([['035', 'A', 'ก', 480.0, 490.0]], $deps)), ['RS1']);
+
 check('exit stations', [flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['DRWA', 'DRWW']);
 
 // ---- แพทย์ประจำห้อง: ตรวจต่อเนื่อง = ช่วงเดียว · แพทย์คนใหม่ใช้เครื่องเดียวกัน = คนเดิมออก · คนละเครื่อง = อยู่พร้อมกัน · หายเกิน 30 นาที = ช่วงใหม่
