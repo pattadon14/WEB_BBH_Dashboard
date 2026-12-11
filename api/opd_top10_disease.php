@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/database.php';
 require_once '../config/period.php';
+require_once '../config/cache.php';
 require_once '../config/opd.php';
 
 try {
@@ -21,17 +22,7 @@ try {
     ==========================
     */
 
-    $cacheDir  = __DIR__ . '/../storage/cache/';
-    $cacheFile = $cacheDir . 'opd_top10_dx_' . $p['key'] . '.json';
-    $cacheTTL  = $endDate >= date('Y-m-d') ? 5 * 60 : 30 * 60;
-
-    if (
-        !bbh_sql_view() && file_exists($cacheFile) &&
-        (time() - filemtime($cacheFile)) < $cacheTTL
-    ) {
-        echo file_get_contents($cacheFile);
-        exit;
-    }
+    api_cache('opd_top10_dx_' . $p['key'], $endDate >= date('Y-m-d') ? 5 * 60 : 30 * 60);
 
     /*
     ==========================
@@ -103,11 +94,6 @@ try {
     */
 
     $json = json_encode($data, JSON_UNESCAPED_UNICODE);
-
-    if (!is_dir($cacheDir)) {
-        mkdir($cacheDir, 0755, true);
-    }
-    file_put_contents($cacheFile, $json);
 
     echo $json;
 

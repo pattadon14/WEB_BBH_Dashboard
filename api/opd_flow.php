@@ -15,19 +15,14 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/opd_flow_lib.php';
+require_once __DIR__ . '/../config/cache.php';
 
 $d = flow_date();
 $today = date('Y-m-d');
 $isToday = $d === $today;
 
-$cacheFile = __DIR__ . '/../storage/cache/opd_flow_v21_' . $d . '.json';
-$ttl = $isToday ? 45 : 3600;
-if (is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    readfile($cacheFile);
-    exit;
-}
+header('Cache-Control: no-store');
+api_cache('opd_flow_v21_' . $d, $isToday ? 45 : 3600);
 
 $AREA_IDX = [];
 foreach (FLOW_AREAS as $i => $a) {
@@ -176,7 +171,6 @@ try {
         'generated' => date('H:i:s'),
     ];
     $json = json_encode($data, JSON_UNESCAPED_UNICODE);
-    @file_put_contents($cacheFile, $json, LOCK_EX);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     echo $json;

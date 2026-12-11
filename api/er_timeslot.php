@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/database.php';
 require_once '../config/period.php';
+require_once '../config/cache.php';
 
 try {
 
@@ -14,23 +15,7 @@ try {
     $startDate = $p['start'];
     $endDate   = $p['end'];
 
-    /*
-    ==========================
-    Cache Settings
-    ==========================
-    */
-
-    $cacheDir  = __DIR__ . '/../storage/cache/';
-    $cacheFile = $cacheDir . 'er_timeslot_v2_' . $p['key'] . '.json';
-    $cacheTTL  = 5 * 60;
-
-    if (
-        !bbh_sql_view() && file_exists($cacheFile) &&
-        (time() - filemtime($cacheFile)) < $cacheTTL
-    ) {
-        echo file_get_contents($cacheFile);
-        exit;
-    }
+    api_cache('er_timeslot_v2_' . $p['key'], 5 * 60);
 
     /*
     ==========================
@@ -116,11 +101,6 @@ try {
     */
 
     $json = json_encode($data, JSON_UNESCAPED_UNICODE);
-
-    if (!is_dir($cacheDir)) {
-        mkdir($cacheDir, 0755, true);
-    }
-    file_put_contents($cacheFile, $json);
 
     echo $json;
 

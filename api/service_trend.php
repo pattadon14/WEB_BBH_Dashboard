@@ -4,6 +4,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/database.php';
 require_once '../config/period.php';
+require_once '../config/cache.php';
 require_once '../config/opd.php';
 
 try {
@@ -11,15 +12,7 @@ try {
     // ช่วงเวลา: ?d1&d2 (เดือนนี้ / กำหนดเอง) หรือ ?year (ปีงบ) — config/period.php
     $p = bbh_period();
 
-    // ช่วงที่รวมวันนี้ cache 5 นาที, ช่วงที่จบแล้ว 30 นาที
-    $cacheDir  = __DIR__ . '/../storage/cache/';
-    $cacheFile = $cacheDir . 'opd_trend_v2_' . $p['key'] . '.json';
-    $cacheTTL  = $p['end'] >= date('Y-m-d') ? 5 * 60 : 30 * 60;
-
-    if (!bbh_sql_view() && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTTL) {
-        echo file_get_contents($cacheFile);
-        exit;
-    }
+    api_cache('opd_trend_v2_' . $p['key'], $p['end'] >= date('Y-m-d') ? 5 * 60 : 30 * 60);
 
     // ผู้ป่วยนอกรายวัน/รายเดือน (นับ visit ทุกแผนก OPD — ตรวจโรคทั่วไป + คลินิคพิเศษ)
     $sql = "SELECT
@@ -48,11 +41,6 @@ try {
     }
 
     $json = json_encode(['unit' => $p['unit'], 'trend' => $trend], JSON_UNESCAPED_UNICODE);
-
-    if (!is_dir($cacheDir)) {
-        mkdir($cacheDir, 0755, true);
-    }
-    file_put_contents($cacheFile, $json);
 
     echo $json;
 

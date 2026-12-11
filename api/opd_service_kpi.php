@@ -37,6 +37,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/opd_flow_lib.php';
 require_once __DIR__ . '/../config/opd.php';
+require_once __DIR__ . '/../config/cache.php';
 
 const SK_MAX_GAP = 360;
 // การเงินบ้านบึงปิดคิวที่ค้างตอนเย็น (ห้องทำแผลส่งบัตรตอนปิดห้อง) — 1–5 ธ.ค. 2569: เวลาคิวลดลงเรื่อย ๆ ถึง ~45 นาที แล้วกลับเพิ่ม
@@ -286,14 +287,8 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['scope'] : 'all';
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v15_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ".json";
-$ttl = $d2 === $today ? 300 : 3600;
-if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    readfile($cacheFile);
-    exit;
-}
+header('Cache-Control: no-store');
+api_cache("opd_service_kpi_v15_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 
 try {
     $deps = flow_deps($conn);
@@ -479,7 +474,6 @@ try {
         'generated' => date('H:i'),
     ];
     $json = json_encode($data, JSON_UNESCAPED_UNICODE);
-    @file_put_contents($cacheFile, $json, LOCK_EX);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     echo $json;

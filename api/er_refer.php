@@ -17,18 +17,14 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/database.php';
 require_once '../config/period.php';
+require_once '../config/cache.php';
 require_once '../config/er.php';
 
 try {
 
     $p = bbh_period();
 
-    $cacheDir  = __DIR__ . '/../storage/cache/';
-    $cacheFile = $cacheDir . 'er_refer_v2_' . $p['key'] . '.json';
-    if (!bbh_sql_view() && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 5 * 60) {
-        echo file_get_contents($cacheFile);
-        exit;
-    }
+    api_cache('er_refer_v2_' . $p['key'], 5 * 60);
 
     $level = ER_LEVEL_SQL;
     $args  = [':d1' => $p['start'], ':d2' => $p['end']];
@@ -63,10 +59,6 @@ try {
     ];
 
     $json = json_encode($result, JSON_UNESCAPED_UNICODE);
-    if (!is_dir($cacheDir)) {
-        mkdir($cacheDir, 0755, true);
-    }
-    file_put_contents($cacheFile, $json);
     echo $json;
 
 } catch (InvalidArgumentException $e) {
