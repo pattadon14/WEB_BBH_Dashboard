@@ -21,7 +21,7 @@ $today = date('Y-m-d');
 $isToday = $d === $today;
 
 header('Cache-Control: no-store');
-api_cache('opd_flow_v21_' . $d, $isToday ? 45 : 3600);
+api_cache('opd_flow_v22_' . $d, $isToday ? 45 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 $AREA_IDX = [];
