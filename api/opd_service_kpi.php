@@ -53,7 +53,7 @@ const SK_SLA = [
     ['exit', 'Exit (รอใบนัด)', 'ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ', 10, 'เพิ่มเจ้าหน้าที่จุดออกใบนัดช่วงพีค'],
     ['cash', 'การเงิน', 'ส่งคิวถึงการเงิน → การเงินกดเสร็จ', 10, 'เปิดช่องรับเงินเพิ่มช่วงพีค'],
     ['rx', 'รับยา', 'รับใบสั่งยา → จ่ายยาเสร็จ', 20, 'เพิ่มเภสัชกร/ช่องจ่ายยาช่วงพีค'],
-    ['proc', 'รอทำหัตถการ', 'ส่งคิวถึงห้องทำแผล/ฉีดยา (078) → ห้อง 078 รับผู้ป่วย', null, 'เพิ่มพยาบาลห้องทำแผล/ฉีดยาช่วงพีค'],
+    ['proc', 'รอทำหัตถการ', 'ส่งคิวถึงห้องทำแผล/ฉีดยา (078) → ห้อง 078 รับผู้ป่วย', 15, 'เพิ่มพยาบาลห้องทำแผล/ฉีดยาช่วงพีค'],
 ];
 // ขั้นที่แสดงของแต่ละกลุ่ม (การ์ด 4 คอลัมน์ × 2 แถว รวมการ์ดเวลารวม) · กลุ่มหัตถการแสดงรอทำหัตถการแทนรอผล Lab (ดูได้ที่กลุ่ม Lab)
 const SK_GROUP_STEPS = ['gen' => ['wait_scr', 'wait_dr', 'dr', 'lab', 'exit', 'cash', 'rx'], 'proc' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx', 'proc'],
@@ -286,7 +286,7 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['scope'] : 'all';
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
-$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v13_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ".json";
+$cacheFile = __DIR__ . "/../storage/cache/opd_service_kpi_v14_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ".json";
 $ttl = $d2 === $today ? 300 : 3600;
 if (!bbh_sql_view() && is_file($cacheFile) && time() - filemtime($cacheFile) < $ttl) {
     header('Content-Type: application/json; charset=utf-8');
