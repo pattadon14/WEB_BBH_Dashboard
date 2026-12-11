@@ -14,14 +14,14 @@
  *    Exit        = opd_dep_queue ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ (ออกใบนัด)
  *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน → การเงินกดเสร็จ · เกิน 60 นาที (SK_CASH_MAX) = ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง ไม่นับ
  *    รับยา       = OPD-RX-ENTRY ครั้งแรก → OPD-RX-DISPENSE เสร็จครั้งสุดท้าย
- *    รอทำหัตถการ = คิวห้องหัตถการ (SK_PROC_DEPS: 078 ทำแผล/ฉีดยา, 061 พ่นยา Treatment) แถวแรกหลังแพทย์เข้าชื่อ: ส่งคิวถึง (queue_datetime) → ห้องรับผู้ป่วย (accept_datetime) แถวเดียวกัน
+ *    รอทำหัตถการ = คิวห้องหัตถการ (SK_PROC_DEPS: 078 ทำแผล/ฉีดยา, 061 พ่นยา Treatment) แถวแรกหลังแพทย์เข้าชื่อ (061 นับแถวแรกแม้ก่อน/ไม่พบแพทย์): ส่งคิวถึง (queue_datetime) → ห้องรับผู้ป่วย (accept_datetime) แถวเดียวกัน
  *                  (ไม่ใช้ finish: ห้องทำแผลปิดคิวรวมตอนปิดห้อง · 1–9 ธ.ค. 2569: 078 accept ครบ 99.6% Median 3 นาที, 061 มี 34 ราย accept ก่อนส่งคิว 15 ราย → ไม่นับในขั้นนี้) · เป้า 15 นาที
  *                  Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP
  *  - แต่ละขั้นคืน Median / Mean / Max · ทันเป้า/เกินเป้า เทียบ Mean (Min ไม่ส่ง: เป็น 0 แทบทุกขั้น เพราะมีรายที่กดสองจุดพร้อมกัน)
  *  - แถบสีแต่ละขั้น: ทันเป้า (≤ เป้า) / เกินเป้าไม่ถึง 2 เท่า / เกิน 2 เท่าของเป้า — นับราย
- *  - walk-in ห้องหัตถการ (มีคิว 078/061 แต่ไม่พบแพทย์ OPD-DOCTOR) = งานของห้องนั้น ไม่ใช่ OPD (ผู้ใช้ยืนยัน 078 10 ธ.ค. · 061 เพิ่ม 11 ธ.ค. 2569) → ไม่นับทุกส่วนของ API นี้
+ *  - walk-in ห้องทำแผล (มีคิว 078 แต่ไม่พบแพทย์ OPD-DOCTOR และไม่มีคิว 061) = งานของห้องนั้น ไม่ใช่ OPD (ผู้ใช้ยืนยัน 10 ธ.ค. 2569 · 061 นับทุกกรณี 11 ธ.ค.) → ไม่นับทุกส่วนของ API นี้
  *  - กลุ่ม (ทีมคุณภาพให้ประเมินผู้ป่วยหัตถการแยก): gen = ผู้ป่วยทั่วไป · proc = ผู้ป่วยแผนก OPD (OPD_MAIN_DEPS) ที่พบแพทย์แล้ว
- *          ส่งคิวไปห้องหัตถการ 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา Treatment (ผู้ใช้เพิ่ม 061 วันที่ 11 ธ.ค. 2569) · ไปห้องหัตถการก่อนพบแพทย์ไม่นับเป็นกลุ่มนี้
+ *          ส่งคิวไปห้องหัตถการ 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา Treatment (ผู้ใช้เพิ่ม 061 วันที่ 11 ธ.ค. 2569) · 078 ต้องส่งหลังพบแพทย์ · 061 นับทุกกรณี (ก่อน/หลัง/ไม่พบแพทย์)
  *          gen + proc = ทุก visit ที่นับ · lab = มี Lab / X-ray / Ultrasound
  *          (lab_head, xray_report หรือส่งคิวไปแผนก Ultrasound) ทับกับ gen/proc ได้
  *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
@@ -63,6 +63,7 @@ const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่�
 const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep'];
 const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
 const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา · 061 ห้องพ่นยา Treatment
+const SK_PROC_ANYTIME = ['061'];        // นับเข้ากลุ่มหัตถการทุกกรณี: ก่อน/หลัง/ไม่พบแพทย์ (เช่น คลินิก ARI พ่นยาก่อนพบแพทย์) — ผู้ใช้ยืนยัน 11 ธ.ค. 2569
 const SK_TARGET_D2D = 60;       // Door-to-Doctor (ลงทะเบียน → แพทย์เข้าชื่อครั้งแรก) ผู้ใช้กำหนด 9 ธ.ค. 2569
 // ในเวลาราชการ = จ.–ศ. ที่ไม่ใช่วันหยุด และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
 // วันหยุดราชการ = ตาราง holiday (ลงถึง 31 ธ.ค. 2568) หรือ emp_holiday (รายการวันหยุดของงานบุคคลใน HOSxP, มีปี 2569)
@@ -120,7 +121,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $sql = "
         WITH p AS (
           SELECT CAST(:exits AS text[]) exits, CAST(:cash AS text[]) cash, CAST(:us AS text[]) us,
-            CAST(:proc AS text[]) proc, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
+            CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
             EXISTS (SELECT 1 FROM oapp a WHERE a.visit_vn = o.vn) ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd
@@ -162,13 +163,13 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cq, MIN(q.finish_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cf,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.exits)))[1] e_dep,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)))[1] c_dep,
-            BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.us)) uq
+            BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.anyt)) aq, BOOL_OR(q.depcode = ANY(p.us)) uq
           FROM opd_dep_queue q CROSS JOIN p WHERE q.vn IN (SELECT vn FROM o) GROUP BY q.vn
         ), pr AS (
-          -- คิวห้องหัตถการแถวแรกหลังแพทย์เข้าชื่อ: เวลาส่งคิวและเวลารับจากแถวเดียวกัน
+          -- คิวห้องหัตถการแถวแรกหลังแพทย์เข้าชื่อ (SK_PROC_ANYTIME นับทุกแถว ไม่ต้องพบแพทย์): เวลาส่งคิวและเวลารับจากแถวเดียวกัน
           SELECT DISTINCT ON (z.vn) z.vn, z.depcode p_dep, z.queue_datetime pq0, z.accept_datetime pa
-          FROM opd_dep_queue z JOIN t ON t.vn = z.vn CROSS JOIN p
-          WHERE z.vn IN (SELECT vn FROM o) AND z.depcode = ANY(p.proc) AND z.queue_datetime >= t.dr
+          FROM opd_dep_queue z CROSS JOIN p LEFT JOIN t ON t.vn = z.vn
+          WHERE z.vn IN (SELECT vn FROM o) AND z.depcode = ANY(p.proc) AND (z.depcode = ANY(p.anyt) OR z.queue_datetime >= t.dr)
           ORDER BY z.vn, z.queue_datetime
         ), xr AS (
           SELECT DISTINCT vn FROM xray_report WHERE vn IN (SELECT vn FROM o)
@@ -178,7 +179,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
             (COALESCE(t.fi, false) OR COALESCE(t.rxd, false) OR q.cf IS NOT NULL) ended,
             (o.opd AND pr.vn IS NOT NULL) is_proc,
-            (COALESCE(q.pq, false) AND t.dr IS NULL) wound,   -- walk-in ห้องหัตถการ (078/061) ไม่พบแพทย์ = ไม่ใช่ OPD
+            (COALESCE(q.pq, false) AND NOT COALESCE(q.aq, false) AND t.dr IS NULL) wound,   -- walk-in ห้องทำแผล 078 ไม่พบแพทย์ = ไม่ใช่ OPD (061 นับเสมอ)
             (lb.vn IS NOT NULL OR xr.vn IS NOT NULL OR COALESCE(q.uq, false)) is_lab
           FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
             LEFT JOIN q ON q.vn = o.vn LEFT JOIN pr ON pr.vn = o.vn LEFT JOIN xr ON xr.vn = o.vn
@@ -221,7 +222,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
         ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $codes(FLOW_CASH_RX), ':us' => $codes('/ultrasound|อัลตร้า/iu'),
-        ':proc' => $lit(SK_PROC_DEPS), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
+        ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
     return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'skip' => (int) $r['skip_n']];
@@ -287,7 +288,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v16_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v17_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {

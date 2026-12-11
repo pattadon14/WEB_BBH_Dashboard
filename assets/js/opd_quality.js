@@ -102,7 +102,7 @@
         const lab = slaData.groups.find(g => g.key === 'lab');
         if (lab && lab.from_gen !== undefined) $('oq-groups-note').textContent =
             `ทั่วไป + กลุ่มที่มีทำหัตถการ (ห้อง 078 ทำแผล/ฉีดยา, 061 พ่นยา) = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + หัตถการ ${fmt(lab.from_proc)} ราย`
-            + (slaData.wound_walkin ? ` · ไม่นับผู้มาห้องหัตถการโดยไม่พบแพทย์ ${fmt(slaData.wound_walkin)} ราย (งานของห้องนั้น ไม่ใช่ OPD)` : '');
+            + (slaData.wound_walkin ? ` · ไม่นับผู้มาห้องทำแผล/ฉีดยา 078 โดยไม่พบแพทย์ ${fmt(slaData.wound_walkin)} ราย (งานของห้องนั้น ไม่ใช่ OPD)` : '');
         const steps = slaData.sla[slaGroup];
         // เส้นทาง: ป้ายบนเส้นก่อนจุด = Mean ของขั้นที่นำมาถึงจุดนั้น (สีตามเป้า · ไม่มีเป้า = สีกลาง)
         $('oq-journey').innerHTML = (slaGroup === 'proc' ? JOURNEY_PROC : JOURNEY).map(([name, icon, key]) => {
