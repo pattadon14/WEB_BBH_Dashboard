@@ -20,8 +20,7 @@ header('Content-Type: application/json; charset=utf-8');
 try {
     $today = date('Y-m-d');
     $date  = $_GET['date'] ?? $today;
-    $d     = DateTime::createFromFormat('!Y-m-d', (string)$date);
-    if (!$d || $d->format('Y-m-d') !== $date || $date > $today) {
+    if (!bbh_is_date($date) || $date > $today) {
         throw new InvalidArgumentException('วันที่ไม่ถูกต้อง');
     }
 
@@ -108,11 +107,6 @@ try {
 
     echo json_encode($out, JSON_UNESCAPED_UNICODE);
 
-} catch (InvalidArgumentException $e) {
-    http_response_code(400);
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('er_los: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'er_los');
 }

@@ -36,5 +36,5 @@ try {
     });
 
 } catch (Throwable $e) {
-    ipd_fail($e, 'ipd_top10_disease');
+    api_fail($e, 'ipd_top10_disease');
 }

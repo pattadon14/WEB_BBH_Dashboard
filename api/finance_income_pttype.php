@@ -155,8 +155,6 @@ try {
         'groups' => $groups,
     ], JSON_UNESCAPED_UNICODE);
 
-} catch (Exception $e) {
-    error_log('finance_income_pttype: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'finance_income_pttype');
 }

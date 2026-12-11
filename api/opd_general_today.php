@@ -20,8 +20,7 @@ api_cache_by_date("opd_general_today_$scope"); // คำตอบเดียว
 require_once '../config/database.php';
 
 $date = $_GET['date'] ?? date('Y-m-d');
-$d = DateTime::createFromFormat('Y-m-d', $date);
-if (!$d || $d->format('Y-m-d') !== $date) {
+if (!bbh_is_date($date)) {
     http_response_code(400);
     echo json_encode(['error' => 'วันที่ไม่ถูกต้อง'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -89,8 +88,6 @@ try {
 
     echo json_encode(['hours' => $hours, 'rooms' => $rooms, 'clinics' => $clinics], JSON_UNESCAPED_UNICODE);
 
-} catch (PDOException $e) {
-    error_log('opd_general_today: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'opd_general_today');
 }

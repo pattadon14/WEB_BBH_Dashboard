@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/anc.php';
+require_once __DIR__ . '/period.php';
 
 const ANC_DT_VACCINE_CODES = ['106'];           // dT ANC; P41 (Tdap) ยังไม่นับ — รอผู้ใช้ตัดสิน
 const ANC_HCT_LAB_IDS = [5, 6];                 // anc_lab.anc_lab_id ของผล Hct
@@ -116,7 +117,7 @@ function anc_came_in(array $vs, int $d1, int $d2): bool
 function anc_load_extra(PDO $conn, string $d1, string $d2): array
 {
     // $d2 ถูกฝังใน SQL เป็น DATE literal — ตรวจรูปแบบอีกชั้นแม้มาจาก bbh_period() แล้ว
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d1) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d2)) {
+    if (!bbh_is_date($d1) || !bbh_is_date($d2)) {
         throw new InvalidArgumentException('วันที่ไม่ถูกต้อง');
     }
     $rmin = date('Y-m-d', strtotime($d1 . ' -' . ANC_MAX_PREG_DAYS . ' days'));

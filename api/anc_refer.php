@@ -28,5 +28,5 @@ try {
             + anc_refer_summary($pregs, anc_load_refers($conn, $p['start'], $p['end']), $p['start'], $p['end'], $nat !== '');
     }, ANC_CACHE_LIVE_TTL);
 } catch (Throwable $e) {
-    ipd_fail($e, 'anc_refer');
+    api_fail($e, 'anc_refer');
 }

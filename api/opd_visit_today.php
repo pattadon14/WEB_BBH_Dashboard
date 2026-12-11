@@ -14,9 +14,8 @@ try {
 
     $targetDate = $_GET['date'] ?? date('Y-m-d');
 
-    $dateObj = DateTime::createFromFormat('Y-m-d', $targetDate);
-    if (!$dateObj || $dateObj->format('Y-m-d') !== $targetDate) {
-        throw new Exception('วันที่ไม่ถูกต้อง');
+    if (!bbh_is_date($targetDate)) {
+        throw new InvalidArgumentException('วันที่ไม่ถูกต้อง');
     }
 
     /*
@@ -300,12 +299,6 @@ try {
         'appt_times'        => $appt_times,
     ], JSON_UNESCAPED_UNICODE);
 
-} catch (Exception $e) {
-    error_log(basename(__FILE__) . ': ' . $e->getMessage());   // ไม่ส่งรายละเอียดฐานข้อมูลออกไปหน้าเว็บ
-    http_response_code(500);
-
-    echo json_encode([
-        'error' => 'โหลดข้อมูลไม่สำเร็จ'
-    ]);
-
+} catch (Throwable $e) {
+    api_fail($e, 'opd_visit_today');
 }

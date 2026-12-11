@@ -87,12 +87,5 @@ try {
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
 } catch (Throwable $e) {
-
-    error_log(basename(__FILE__) . ': ' . $e->getMessage());   // ไม่ส่งรายละเอียดฐานข้อมูลออกไปหน้าเว็บ
-    http_response_code(500);
-
-    echo json_encode([
-        'error' => 'โหลดข้อมูลไม่สำเร็จ'
-    ], JSON_UNESCAPED_UNICODE);
-
+    api_fail($e, 'ipd_ward_detail');
 }

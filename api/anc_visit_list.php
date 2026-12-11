@@ -157,5 +157,5 @@ try {
     unset($r);
     echo json_encode(['type' => $type, 'd1' => $d1s, 'd2' => $d2s, 'rows' => $rows], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
-    ipd_fail($e, 'anc_visit_list');
+    api_fail($e, 'anc_visit_list');
 }

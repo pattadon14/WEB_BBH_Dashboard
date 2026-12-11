@@ -13,7 +13,6 @@
  * ส่งออกเฉพาะเวลา (นาทีนับจากเที่ยงคืน) จุดบริการ เพศ ระดับเร่งด่วน รหัสแผนก จำนวนแพทย์ — ไม่มี vn / HN / ชื่อ
  */
 
-require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/opd_flow_lib.php';
 require_once __DIR__ . '/../config/cache.php';
 
@@ -23,6 +22,7 @@ $isToday = $d === $today;
 
 header('Cache-Control: no-store');
 api_cache('opd_flow_v21_' . $d, $isToday ? 45 : 3600);
+require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 $AREA_IDX = [];
 foreach (FLOW_AREAS as $i => $a) {
@@ -174,7 +174,6 @@ try {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     echo $json;
-} catch (PDOException $e) {
-    error_log('opd_flow: ' . $e->getMessage());
-    flow_json(['error' => 'โหลดข้อมูลไม่สำเร็จ'], 500);
+} catch (Throwable $e) {
+    api_fail($e, 'opd_flow');
 }

@@ -9,7 +9,7 @@
  */
 
 require_once __DIR__ . '/period.php';
-require_once __DIR__ . '/ipd.php';   // ipd_cached() / ipd_fail(): cache ไฟล์และ error กลางแบบเดียวกับหน้า IPD
+require_once __DIR__ . '/ipd.php';   // ipd_cached() / api_fail(): cache ไฟล์และ error กลางแบบเดียวกับหน้า IPD
 require_once __DIR__ . '/../auth/provider.php';
 
 // ทุก API ของ ANC ต้อง login (หน้าเว็บต้อง login อยู่แล้ว) — จำนวนนับบางช่องน้อยมาก เช่น HIV / ซิฟิลิส / แม่อายุ < 15 ปี

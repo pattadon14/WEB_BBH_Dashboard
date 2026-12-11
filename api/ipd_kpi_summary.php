@@ -199,5 +199,5 @@ try {
     });
 
 } catch (Throwable $e) {
-    ipd_fail($e, 'ipd_kpi_summary');
+    api_fail($e, 'ipd_kpi_summary');
 }

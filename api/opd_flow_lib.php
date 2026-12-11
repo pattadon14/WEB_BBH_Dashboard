@@ -16,6 +16,7 @@
 
 // เซิร์ฟเวอร์ตั้งเป็น UTC — วันที่/นาทีปัจจุบันต้องเป็นเวลาไทยให้ตรงกับเวลาใน HOSxP
 date_default_timezone_set('Asia/Bangkok');
+require_once __DIR__ . '/../config/period.php';   // bbh_is_date()
 
 const FLOW_MAX_TOTAL = 600;     // นาที — เวลาที่บันทึกเกินลงทะเบียน + 10 ชม. = กดผิดวัน ไม่นับ
 const FLOW_EST_SEND = 3;        // ไม่มีคิวแรกตอนลงทะเบียน → เดินไปแผนกหลักหลังลงทะเบียน 3 นาที
@@ -222,7 +223,7 @@ function flow_date(): string
 {
     $today = date('Y-m-d');
     $d = $_GET['d'] ?? $today;
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d > $today) {
+    if (!bbh_is_date($d) || $d > $today) {
         return $today;
     }
     return $d;

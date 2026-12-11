@@ -110,5 +110,5 @@ try {
     });
 
 } catch (Throwable $e) {
-    ipd_fail($e, 'bed_occupancy_trend');
+    api_fail($e, 'bed_occupancy_trend');
 }

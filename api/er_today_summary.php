@@ -18,8 +18,7 @@ header('Content-Type: application/json; charset=utf-8');
 try {
     $today = date('Y-m-d');
     $date  = $_GET['date'] ?? $today;
-    $d     = DateTime::createFromFormat('!Y-m-d', (string)$date);
-    if (!$d || $d->format('Y-m-d') !== $date || $date > $today) {
+    if (!bbh_is_date($date) || $date > $today) {
         throw new InvalidArgumentException('วันที่ไม่ถูกต้อง');
     }
     $isToday = $date === $today;
@@ -76,7 +75,7 @@ try {
     // สังเกตอาการ / เสียชีวิต / รหัสอื่น — ให้ 6 ช่องผลการจำหน่ายรวมได้ยอดทั้งหมด
     $out['other_dch'] = $out['total'] - $out['admit'] - $out['refer'] - $out['home'] - $out['gone'] - $out['no_dch'];
 
-    $prev = (clone $d)->modify('-7 days')->format('Y-m-d');
+    $prev = date('Y-m-d', strtotime("$date -7 days"));
     $st = $conn->prepare("SELECT COUNT(*) FROM er_regist WHERE vstdate = :p"
         . ($isToday ? " AND enter_er_time::time <= CAST(:t AS time)" : ''));
     $st->execute($isToday ? [':p' => $prev, ':t' => date('H:i:s')] : [':p' => $prev]);
@@ -88,11 +87,6 @@ try {
     $out['date'] = $date;
     echo json_encode($out, JSON_UNESCAPED_UNICODE);
 
-} catch (InvalidArgumentException $e) {
-    http_response_code(400);
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('er_today_summary: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'er_today_summary');
 }

@@ -4,7 +4,6 @@ provider_require_login_api();   // ข้อมูลของหน้าที
 
 header('Content-Type: application/json; charset=utf-8');
 
-require_once '../config/database.php';
 require_once '../config/period.php';
 require_once '../config/cache.php';
 require_once '../config/opd.php';
@@ -23,6 +22,7 @@ try {
     */
 
     api_cache('opd_age_group_' . $p['key'], $endDate >= date('Y-m-d') ? 5 * 60 : 30 * 60);
+    require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     /*
     ==========================
@@ -109,11 +109,6 @@ try {
 
     echo $json;
 
-} catch (InvalidArgumentException $e) {
-    http_response_code(400);   // ช่วงวันที่ผิด — ข้อความของเราเอง แสดงได้
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('opd_age_group: ' . $e->getMessage());   // ไม่ส่งรายละเอียดฐานข้อมูลออกไปหน้าเว็บ
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'opd_age_group');
 }

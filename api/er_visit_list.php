@@ -21,15 +21,15 @@ if (!provider_is_logged_in()) {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/er.php';
+require_once __DIR__ . '/../config/period.php';
 date_default_timezone_set('Asia/Bangkok');
 
 // วันเดียว ?date= (การ์ดสรุปรายวัน) หรือช่วง ?d1=&d2= (กราฟสถิติตามช่วงเวลา ไม่เกิน 400 วัน)
 // ปีงบที่ยังไม่จบส่ง d2 เป็นวันสิ้นปีงบ → ตัดที่วันนี้
-$okDate = fn($s) => ($x = DateTime::createFromFormat('!Y-m-d', $s)) && $x->format('Y-m-d') === $s;
 $date = (string)($_GET['date'] ?? date('Y-m-d'));
 $d1 = (string)($_GET['d1'] ?? $date);
 $d2 = (string)($_GET['d2'] ?? $date);
-$ok = $okDate($d1) && $okDate($d2);
+$ok = bbh_is_date($d1) && bbh_is_date($d2);
 $d2 = $ok ? min($d2, date('Y-m-d')) : $d2;
 if (!$ok || $d1 > $d2 || (strtotime($d2) - strtotime($d1)) / 86400 > 400) {
     http_response_code(400);

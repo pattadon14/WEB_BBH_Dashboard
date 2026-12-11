@@ -21,13 +21,13 @@ if (!provider_is_logged_in()) {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/opd.php';
+require_once __DIR__ . '/../config/period.php';
 // ?scope=general (ตรวจโรคทั่วไป) | special (คลินิกพิเศษ) | all (OPD ทั้งหมด — ส่วนปีงบประมาณ)
 $scope = ($_GET['scope'] ?? '') === 'all' ? 'all' : opd_scope();
 
 $type = $_GET['type'] ?? '';
 $key  = trim((string)($_GET['key'] ?? ''));
 
-$isDate = fn($s) => ($o = DateTime::createFromFormat('Y-m-d', (string)$s)) && $o->format('Y-m-d') === $s;
 // ช่วงวันที่ (?d1=&d2=) ใช้กับส่วนช่วงเวลา: แท่งรายวัน/รายเดือน (all), 10 อันดับโรค (pdx) — ไม่เกิน 400 วัน
 // กลุ่มอายุไม่มีรายชื่อ (ทั้งปีของวัยทำงาน ~150,000 ครั้ง หนักเกินเซิร์ฟเวอร์)
 $isRange = isset($_GET['d1']) || isset($_GET['d2']);
@@ -36,7 +36,7 @@ const OPD_LIST_MAX = 35000;
 if ($isRange) {
     $d1 = (string)($_GET['d1'] ?? '');
     $d2 = (string)($_GET['d2'] ?? '');
-    if (!$isDate($d1) || !$isDate($d2) || $d2 < $d1 || (strtotime($d2) - strtotime($d1)) / 86400 > 400
+    if (!bbh_is_date($d1) || !bbh_is_date($d2) || $d2 < $d1 || (strtotime($d2) - strtotime($d1)) / 86400 > 400
         || !in_array($type, ['all', 'pdx'], true)) {
         http_response_code(400);
         echo json_encode(['error' => 'ช่วงวันที่ไม่ถูกต้อง'], JSON_UNESCAPED_UNICODE);
@@ -45,7 +45,7 @@ if ($isRange) {
     $date = $d1;
 } else {
     $date = $_GET['date'] ?? date('Y-m-d');
-    if (!$isDate($date)) {
+    if (!bbh_is_date($date)) {
         http_response_code(400);
         echo json_encode(['error' => 'วันที่ไม่ถูกต้อง'], JSON_UNESCAPED_UNICODE);
         exit;

@@ -32,5 +32,5 @@ try {
             + anc_summary($pregs, $visits, $refers, $p['start'], $p['end'], $scope === 'area');
     }, ANC_CACHE_LIVE_TTL);
 } catch (Throwable $e) {
-    ipd_fail($e, 'anc_summary');
+    api_fail($e, 'anc_summary');
 }

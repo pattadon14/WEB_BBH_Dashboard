@@ -15,7 +15,6 @@ provider_require_login_api();   // ข้อมูลของหน้าที
 
 header('Content-Type: application/json; charset=utf-8');
 
-require_once '../config/database.php';
 require_once '../config/period.php';
 require_once '../config/cache.php';
 require_once '../config/er.php';
@@ -25,6 +24,7 @@ try {
     $p = bbh_period();
 
     api_cache('er_refer_v2_' . $p['key'], 5 * 60);
+    require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     $level = ER_LEVEL_SQL;
     $args  = [':d1' => $p['start'], ':d2' => $p['end']];
@@ -61,13 +61,8 @@ try {
     $json = json_encode($result, JSON_UNESCAPED_UNICODE);
     echo $json;
 
-} catch (InvalidArgumentException $e) {
-    http_response_code(400);
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('er_refer: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'er_refer');
 }
 
 // รวมแถวตามชื่อ รพ. (ย่อแล้ว) → {total, l12, no_doc, items:[{name,n,l12}], reasons:[{name,n}]} เรียงมากไปน้อย

@@ -9,6 +9,7 @@
 
 require_once __DIR__ . '/../auth/provider.php';
 require_once __DIR__ . '/../config/services.php';
+require_once __DIR__ . '/../config/period.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -28,8 +29,7 @@ $def = $defs[$key];
 
 $today = date('Y-m-d');
 $date  = (string) ($_GET['date'] ?? $today);
-$dt    = DateTime::createFromFormat('Y-m-d', $date);
-if (!$dt || $dt->format('Y-m-d') !== $date || $date > $today) {
+if (!bbh_is_date($date) || $date > $today) {
     $fail(400, 'วันที่ไม่ถูกต้อง');
 }
 
@@ -58,7 +58,7 @@ try {
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 
     // สัปดาห์ก่อน (วันเดียวกัน) — ถ้าเป็นวันนี้นับถึงเวลาเดียวกัน
-    $prevDate = (clone $dt)->modify('-7 days')->format('Y-m-d');
+    $prevDate = date('Y-m-d', strtotime("$date -7 days"));
     $prev = service_count($conn, $def['sql'], $prevDate, $date === $today ? date('H:i:s') : null);
 
     $hours = [];

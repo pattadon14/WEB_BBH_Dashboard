@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/sql_view.php';
+require_once __DIR__ . '/period.php';
+require_once __DIR__ . '/api.php';
 
 // cache คำตอบ API ที่หน้าเว็บรีเฟรชอัตโนมัติ ไว้ใช้ร่วมกันทุกจอ
 // เปิดกี่จอพร้อมกันก็ query ฐานข้อมูล HOSxP แค่ครั้งเดียวต่อรอบ TTL
@@ -45,7 +47,7 @@ function api_cache(string $key, int $ttl = 60): void
 function api_cache_by_date(string $key, int $ttl = 60): void
 {
     $date = $_GET['date'] ?? date('Y-m-d');
-    if (is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+    if (bbh_is_date($date)) {
         api_cache($key . '_' . $date, $ttl);
     }
 }

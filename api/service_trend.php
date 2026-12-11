@@ -2,7 +2,6 @@
 
 header('Content-Type: application/json; charset=utf-8');
 
-require_once '../config/database.php';
 require_once '../config/period.php';
 require_once '../config/cache.php';
 require_once '../config/opd.php';
@@ -13,6 +12,7 @@ try {
     $p = bbh_period();
 
     api_cache('opd_trend_v2_' . $p['key'], $p['end'] >= date('Y-m-d') ? 5 * 60 : 30 * 60);
+    require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     // ผู้ป่วยนอกรายวัน/รายเดือน (นับ visit ทุกแผนก OPD — ตรวจโรคทั่วไป + คลินิคพิเศษ)
     $sql = "SELECT
@@ -44,11 +44,6 @@ try {
 
     echo $json;
 
-} catch (InvalidArgumentException $e) {
-    http_response_code(400);   // ช่วงวันที่ผิด — ข้อความของเราเอง แสดงได้
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('service_trend: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'service_trend');
 }

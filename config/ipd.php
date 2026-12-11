@@ -88,16 +88,3 @@ function ipd_cached(string $name, array $p, callable $build, int $liveTtl = 60):
     file_put_contents($file, $json);
     echo $json;
 }
-
-// ช่วงวันที่ผิด = 400 พร้อมข้อความของเราเอง · อย่างอื่น = 500 ข้อความกลาง (รายละเอียดลง error_log เท่านั้น)
-function ipd_fail(Throwable $e, string $who): void
-{
-    if ($e instanceof InvalidArgumentException) {
-        http_response_code(400);
-        echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-        return;
-    }
-    error_log($who . ': ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
-}

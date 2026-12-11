@@ -34,7 +34,6 @@
  * ไม่มีข้อมูลรายบุคคลในผลลัพธ์ จึงไม่ต้อง login (หน้าแรกใช้การ์ดเวลารอ)
  */
 
-require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/opd_flow_lib.php';
 require_once __DIR__ . '/../config/opd.php';
 require_once __DIR__ . '/../config/cache.php';
@@ -84,7 +83,7 @@ const SK_HOUR_TO = 20;
 function sk_date(string $key, string $default): string
 {
     $d = $_GET[$key] ?? $default;
-    return (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d)) ? $d : $default;
+    return bbh_is_date($d) ? $d : $default;
 }
 
 /**
@@ -289,6 +288,7 @@ $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
 api_cache("opd_service_kpi_v15_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
     $deps = flow_deps($conn);
@@ -477,7 +477,6 @@ try {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     echo $json;
-} catch (PDOException $e) {
-    error_log('opd_service_kpi: ' . $e->getMessage());
-    flow_json(['error' => 'โหลดข้อมูลไม่สำเร็จ'], 500);
+} catch (Throwable $e) {
+    api_fail($e, 'opd_service_kpi');
 }

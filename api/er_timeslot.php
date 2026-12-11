@@ -4,7 +4,6 @@ provider_require_login_api();   // ข้อมูลของหน้าที
 
 header('Content-Type: application/json; charset=utf-8');
 
-require_once '../config/database.php';
 require_once '../config/period.php';
 require_once '../config/cache.php';
 
@@ -16,6 +15,7 @@ try {
     $endDate   = $p['end'];
 
     api_cache('er_timeslot_v2_' . $p['key'], 5 * 60);
+    require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     /*
     ==========================
@@ -104,11 +104,6 @@ try {
 
     echo $json;
 
-} catch (InvalidArgumentException $e) {
-    http_response_code(400);   // ช่วงวันที่ผิด — ข้อความของเราเอง แสดงได้
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('er_timeslot: ' . $e->getMessage());   // ไม่ส่งรายละเอียดฐานข้อมูลออกไปหน้าเว็บ
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'er_timeslot');
 }

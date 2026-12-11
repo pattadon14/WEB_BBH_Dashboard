@@ -36,5 +36,5 @@ try {
             + ['age' => $age, 'outcome' => $outcome, 'alerts' => anc_alerts($ind, $age, $outcome)];
     }, ANC_CACHE_LIVE_TTL);
 } catch (Throwable $e) {
-    ipd_fail($e, 'anc_indicators');
+    api_fail($e, 'anc_indicators');
 }

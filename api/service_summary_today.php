@@ -13,8 +13,6 @@ try {
         $out[$key . '_total'] = service_count($conn, '-- ' . $def['label'] . "\n" . $def['sql'], date('Y-m-d'));
     }
     echo json_encode($out, JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
-    error_log('service_summary_today: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'โหลดข้อมูลไม่สำเร็จ'], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    api_fail($e, 'service_summary_today');
 }

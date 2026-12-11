@@ -40,5 +40,5 @@ try {
         return ['d1' => $d1, 'd2' => $d2, 'part' => $part, 'data' => $data];
     }, ANC_CACHE_LIVE_TTL);
 } catch (Throwable $e) {
-    ipd_fail($e, 'anc_screening');
+    api_fail($e, 'anc_screening');
 }

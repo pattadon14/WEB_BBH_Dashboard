@@ -12,6 +12,12 @@
 date_default_timezone_set('Asia/Bangkok'); // เซิร์ฟเวอร์เป็น UTC — "วันนี้" และปีงบเริ่มต้นต้องเป็นเวลาไทย
 
 const BBH_PERIOD_MAX_DAYS = 400;
+// วันที่ YYYY-MM-DD ที่มีอยู่จริง — ปฏิเสธ 2026-02-31 และค่าที่ไม่ใช่ข้อความ (เช่น ?date[]=)
+function bbh_is_date($s): bool
+{
+    return is_string($s) && ($d = DateTime::createFromFormat('!Y-m-d', $s)) && $d->format('Y-m-d') === $s;
+}
+
 const BBH_THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
 function bbh_period(): array
@@ -20,11 +26,11 @@ function bbh_period(): array
     $d2 = $_GET['d2'] ?? '';
 
     if ($d1 !== '' || $d2 !== '') {
-        $a = DateTime::createFromFormat('!Y-m-d', $d1);
-        $b = DateTime::createFromFormat('!Y-m-d', $d2);
-        if (!$a || !$b || $a->format('Y-m-d') !== $d1 || $b->format('Y-m-d') !== $d2) {
+        if (!bbh_is_date($d1) || !bbh_is_date($d2)) {
             throw new InvalidArgumentException('วันที่ไม่ถูกต้อง');
         }
+        $a = new DateTime($d1);
+        $b = new DateTime($d2);
         if ($a > $b) {
             throw new InvalidArgumentException('วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด');
         }
