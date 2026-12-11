@@ -39,6 +39,8 @@
 .oq-k-goal.ok { background: #e6f5ec; color: #146c43; }
 .oq-k-goal.bad { background: #fde8e8; color: #b42318; }
 .oq-k-goal.warn { background: #fef0c7; color: #93370d; }
+/* ป้ายเป้ามี % ทันเป้า + เป้า: จอแคบให้ขึ้นบรรทัดใหม่ได้ ไม่ล้นการ์ด */
+@media (max-width: 480px) { .oq-k-goal { white-space: normal; border-radius: 10px; } }
 .oq-k-note { color: #4b5563; font-size: 1.05rem; }
 .oq-k-side { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.35; text-align: right; font-variant-numeric: tabular-nums; }
 .oq-k-mix { display: flex; align-items: center; gap: 8px; width: 100%; white-space: nowrap; }

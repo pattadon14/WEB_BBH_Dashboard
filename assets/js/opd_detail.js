@@ -686,13 +686,15 @@ function renderWaitList(data, isToday) {
         emptyBox('opd-wait-list', 'ยังไม่มีบันทึกเวลา');
         return;
     }
+    // ตัวเลข = Median · ผ่านเมื่อผู้ป่วยทันเป้า ≥ targets.pass % (เกณฑ์เดียวกับแท็บเวลารอ)
+    const pass = data.targets?.pass ?? 80;
     document.getElementById('opd-wait-list').innerHTML = steps.map(s => {
-        const over = s.avg > s.target;
+        const over = (s.ok_pct ?? 0) < pass;
         return `<div class="opd-wait-row${over ? ' over' : ''}">
             <span class="opd-wait-name">${escHtml(s.label)}</span>
-            <span class="opd-wait-val">${s.avg} <small>นาที (เป้า ≤ ${s.target})</small></span>
+            <span class="opd-wait-val">${s.p50 ?? '–'} <small>นาที Median (เป้า ≤ ${s.target})</small></span>
             <div class="opd-wait-bar" role="img" aria-label="ทันเป้า ${s.ok_pct ?? 0}%"><span style="width:${s.ok_pct ?? 0}%"></span></div>
-            <span class="opd-wait-sub">${over ? '▲ เกินเป้า · ' : '✓ ตามเป้า · '}ทันเป้า ${s.ok_pct ?? 0}% จาก ${fmtN(s.n)} ราย</span>
+            <span class="opd-wait-sub">${over ? `▲ ทันเป้าไม่ถึง ${pass}% · ` : `✓ ผ่าน (≥ ${pass}%) · `}ทันเป้า ${s.ok_pct ?? 0}% จาก ${fmtN(s.n)} ราย</span>
         </div>`;
     }).join('');
 }

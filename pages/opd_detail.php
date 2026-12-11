@@ -319,7 +319,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         </figure>
 
                         <figure class="er-chart">
-                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stopwatch"></i></span><span>เวลารอเฉลี่ย <?= opd_info_btn('wait', 'เวลารอเฉลี่ย') ?><small class="opd-cap-sub" id="wait-note">—</small></span></figcaption>
+                            <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stopwatch"></i></span><span>เวลารอ (Median) <?= opd_info_btn('wait', 'เวลารอ') ?><small class="opd-cap-sub" id="wait-note">—</small></span></figcaption>
                             <div id="opd-wait-list" class="opd-wait-list"></div>
                             <button type="button" class="opd-wait-more" data-goto-tab="quality">
                                 ดูแท็บเวลารอ &amp; คุณภาพบริการ <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
@@ -465,10 +465,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div class="oq-tabs" role="group" aria-labelledby="oq-groups-label" id="oq-groups"></div>
                         <p class="oq-note oq-groups-note" id="oq-groups-note">ทั่วไป + มีหัตถการ = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound คือผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ (นับซ้อน ไม่ได้แยกออกมา) ใช้ดูว่าการรอผลตรวจทำให้เวลานานขึ้นเท่าไร</p>
                     </div>
-                    <ol class="oq-journey" id="oq-journey" aria-label="ลำดับจุดบริการ และเวลาเฉลี่ยระหว่างจุด"></ol>
+                    <ol class="oq-journey" id="oq-journey" aria-label="ลำดับจุดบริการ และเวลา Median ระหว่างจุด"></ol>
                     <div class="oq-steps" id="oq-sla"></div>
                     <ul class="oq-legend" id="oq-legend"></ul>
-                    <p class="oq-note">คลิกการ์ดเพื่อดูรายละเอียดรายจุดบริการ · ตัวเลขใหญ่ = Mean (ค่าเฉลี่ย) ใช้ตัดสินทันเป้า/เกินเป้า · Median = ค่ากลาง (ครึ่งหนึ่งรอไม่เกินค่านี้) · ผู้ป่วยที่มีหัตถการประเมินแยกกลุ่ม · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
+                    <p class="oq-note">คลิกการ์ดเพื่อดูรายละเอียดรายจุดบริการ · ตัวเลขใหญ่ = Median (ครึ่งหนึ่งรอไม่เกินค่านี้) · <b>ผ่านเป้าเมื่อผู้ป่วยทันเป้า ≥ 80%</b> · ค่าเฉลี่ยแสดงประกอบ ไม่ใช้ตัดสิน · ผู้ป่วยที่มีหัตถการประเมินแยกกลุ่ม · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้น · ติดลบหรือเกิน 6 ชม. ถือว่ากดผิด/ลืมกด ไม่นับ</p>
                 </section>
 
                 <div class="er-split">
@@ -541,7 +541,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <tbody id="oq-deps"></tbody>
                         </table>
                     </div>
-                    <p class="oq-note">เวลาเป็นนาทีเฉลี่ย · แผนกที่มีน้อยกว่า 5 ราย แสดง – · ไม่รวม Admit และ Telemed/PCU · ผู้ป่วยนัด = มาตามนัดในระบบ (oapp) · เป้าหมายเป็นค่าตั้งต้น รอทีมคุณภาพยืนยัน</p>
+                    <p class="oq-note">เวลาเป็นนาทีเฉลี่ย (ตารางรวมรายแผนก ไม่มี Median) · % ทันเป้าต่ำกว่า 80% = สีแดง · แผนกที่มีน้อยกว่า 5 ราย แสดง – · ไม่รวม Admit และ Telemed/PCU · ผู้ป่วยนัด = มาตามนัดในระบบ (oapp) · เป้าหมายเป็นค่าตั้งต้น รอทีมคุณภาพยืนยัน</p>
                 </section>
             </div>
 

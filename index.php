@@ -150,7 +150,7 @@ $services = [
                                 <i class="bi bi-stopwatch" aria-hidden="true"></i>
                                 <div>
                                     <h6 id="q-opd-title">เวลารอ OPD วันนี้ <?= home_info_btn('q_opd', 'เวลารอ OPD') ?></h6>
-                                    <p>นาทีเฉลี่ยต่อราย เทียบเป้าหมาย · ทุกแผนกที่มา รพ. (รวม ER ไม่รวม Admit/Telemed)</p>
+                                    <p>Median นาทีต่อราย · ผ่านเมื่อผู้ป่วย ≥ 80% ทันเป้า · ทุกแผนกที่มา รพ. (รวม ER ไม่รวม Admit/Telemed)</p>
                                 </div>
                             </div>
                             <a class="q-go" href="pages/opd_detail.php">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>

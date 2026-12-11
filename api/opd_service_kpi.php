@@ -17,7 +17,8 @@
  *    รอทำหัตถการ = คิวห้องหัตถการ (SK_PROC_DEPS: 078 ทำแผล/ฉีดยา, 061 พ่นยา Treatment) แถวแรกหลังแพทย์เข้าชื่อ (061 นับแถวแรกแม้ก่อน/ไม่พบแพทย์): ส่งคิวถึง (queue_datetime) → ห้องรับผู้ป่วย (accept_datetime) แถวเดียวกัน
  *                  (ไม่ใช้ finish: ห้องทำแผลปิดคิวรวมตอนปิดห้อง · 1–9 ธ.ค. 2569: 078 accept ครบ 99.6% Median 3 นาที, 061 มี 34 ราย accept ก่อนส่งคิว 15 ราย → ไม่นับในขั้นนี้) · เป้า 15 นาที
  *                  Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP
- *  - แต่ละขั้นคืน Median / Mean / Max · ทันเป้า/เกินเป้า เทียบ Mean (Min ไม่ส่ง: เป็น 0 แทบทุกขั้น เพราะมีรายที่กดสองจุดพร้อมกัน)
+ *  - แต่ละขั้นคืน Median / Mean / Max · ตัวเลขหลัก = Median · ผ่านเป้าเมื่อผู้ป่วยทันเป้า ≥ SK_PASS % (ผู้ใช้กำหนด 11 ธ.ค. 2569 แทนการเทียบ Mean:
+ *    Mean ถูกรายรอนานผิดปกติ/ปิดคิวย้อนหลังดึงขึ้น เช่น รับยา Median 11 แต่ Mean 30 นาที) (Min ไม่ส่ง: เป็น 0 แทบทุกขั้น เพราะมีรายที่กดสองจุดพร้อมกัน)
  *  - แถบสีแต่ละขั้น: ทันเป้า (≤ เป้า) / เกินเป้าไม่ถึง 2 เท่า / เกิน 2 เท่าของเป้า — นับราย
  *  - walk-in ห้องทำแผล (มีคิว 078 แต่ไม่พบแพทย์ OPD-DOCTOR และไม่มีคิว 061) = งานของห้องนั้น ไม่ใช่ OPD (ผู้ใช้ยืนยัน 10 ธ.ค. 2569 · 061 นับทุกกรณี 11 ธ.ค.) → ไม่นับทุกส่วนของ API นี้
  *  - กลุ่ม (ทีมคุณภาพให้ประเมินผู้ป่วยหัตถการแยก): gen = ผู้ป่วยทั่วไป · proc = ผู้ป่วยแผนก OPD (OPD_MAIN_DEPS) ที่พบแพทย์แล้ว
@@ -77,6 +78,7 @@ const SK_OFFICE_SQL = "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05
 const SK_TARGET_TOTAL = 120;    // เวลารวมเฉลี่ยต่อราย (นาที)
 const SK_TARGET_DONE = 80;      // % จบบริการภายใน 2 ชม.
 const SK_TARGET_NOSHOW = 10;    // % ผิดนัด
+const SK_PASS = 80;             // ผ่านเป้าเมื่อ ≥ 80% ของผู้ป่วยทันเป้าเวลา (ทุกขั้น, Door-to-Doctor, เวลารวม)
 const SK_MIN_N = 5;             // ตารางรายแผนก: น้อยกว่านี้ไม่แสดงค่าเฉลี่ย/%
 const SK_HOUR_FROM = 6;
 const SK_HOUR_TO = 20;
@@ -215,8 +217,12 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             GROUP BY GROUPING SETS ((s.k, s.d), (s.k), ())) r) over_json,
           -- daily trend: same definition as the top cards (in-hospital visits, D2D 0-360, total 1-600 min)
           (SELECT json_agg(r ORDER BY r.d) FROM (
-            SELECT w.reg::date d, COUNT(*) c, AVG(w.m_d2d) d2d, COUNT(w.m_d2d) d2d_n, AVG($ttv) tt, COUNT($ttv) tt_n
+            SELECT w.reg::date d, COUNT(*) c, percentile_cont(0.5) WITHIN GROUP (ORDER BY w.m_d2d) d2d, COUNT(w.m_d2d) d2d_n,
+              percentile_cont(0.5) WITHIN GROUP (ORDER BY $ttv) tt, COUNT($ttv) tt_n
             FROM w WHERE NOT w.rm AND NOT w.wound GROUP BY 1) r) day_json,
+          -- Median ทั้งช่วง (ทุกกลุ่ม) ของการ์ดบน Door-to-Doctor / เวลารวม
+          (SELECT json_build_object('d2d', percentile_cont(0.5) WITHIN GROUP (ORDER BY w.m_d2d), 'tt', percentile_cont(0.5) WITHIN GROUP (ORDER BY $ttv))
+            FROM w WHERE NOT w.rm AND NOT w.wound) med_json,
           (SELECT COUNT(*) FROM w WHERE w.wound AND NOT w.rm) skip_n";
     $s2 = date('Y-m-d', strtotime("$d2 +1 day"));
     $stmt = $conn->prepare($sql);
@@ -225,7 +231,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
-    return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'skip' => (int) $r['skip_n']];
+    return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'med' => $dec($r['med_json']), 'skip' => (int) $r['skip_n']];
 }
 
 /** รวมแถว (แผนก × ชั่วโมง × นัด) ที่ผ่าน filter → ค่าเฉลี่ย/นับ */
@@ -288,7 +294,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v17_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v18_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
@@ -315,15 +321,15 @@ try {
     $rnd = fn($v) => $v === null ? null : (int) round((float) $v);
     foreach (SK_GROUPS as $g => $_) {
         $s = current(array_filter($q['stats'], fn($x) => $x['g'] === $g)) ?: null;
-        // Mean ช่วงก่อนหน้า (ยาวเท่ากัน กลุ่มเดียวกัน) → การ์ด SLA แสดงลูกศรเทียบ
+        // Median ช่วงก่อนหน้า (ยาวเท่ากัน กลุ่มเดียวกัน) → การ์ด SLA แสดงลูกศรเทียบ
         $ps = current(array_filter($pq['stats'], fn($x) => $x['g'] === $g)) ?: null;
-        $prevAvg = array_column(sk_steps($ps, $g), 'avg', 'key');
-        $sla[$g] = array_map(fn($x) => $x + ['avg_prev' => $prevAvg[$x['key']] ?? null], sk_steps($s, $g));
+        $prevP50 = array_column(sk_steps($ps, $g), 'p50', 'key');
+        $sla[$g] = array_map(fn($x) => $x + ['p50_prev' => $prevP50[$x['key']] ?? null], sk_steps($s, $g));
         $slaN[$g] = (int) ($s['c'] ?? 0);
         if ($g === 'lab') $labProc = (int) ($s['c_proc'] ?? 0);
         $tn = (int) ($s['tt_n'] ?? 0);
         $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null),
-            'avg_prev' => $partial ? null : $rnd($ps['tt_avg'] ?? null)]
+            'p50_prev' => $partial ? null : $rnd($ps['tt_p50'] ?? null)]
             + sk_bands($tn, $s['tt_k'] ?? 0, $s['tt_k2'] ?? 0);
     }
 
@@ -408,22 +414,21 @@ try {
     };
     $action = array_column(SK_SLA, 4, 0);
     // ขั้นเวลา + เวลารวม + จบใน 2 ชม. ใช้กลุ่มผู้ป่วยทั่วไปชุดเดียวกัน (ตรงกับการ์ด SLA ค่าตั้งต้น)
+    // ผ่าน = ผู้ป่วยทันเป้า ≥ SK_PASS % · ratio = SK_PASS / % ทันเป้า (ทัน 50% → 1.6 เร่งด่วน)
+    $ratio = fn($pct) => $pct ? SK_PASS / $pct : 2;
     foreach ($sla['gen'] as $s) {
-        if ($s['avg'] !== null) {
+        if ($s['ok_pct'] !== null) {
             // พบแพทย์ = เวลาที่แพทย์ตรวจ ไม่ใช่เวลารอ — เกินเป้าแค่เฝ้าระวัง ไม่ขึ้นเร่งด่วน
             $isDr = $s['key'] === 'dr';
-            $add($isDr ? 'พบแพทย์ (เวลาตรวจ ไม่ใช่เวลารอ)' : $s['label'], "{$s['avg']} นาที", "≤ {$s['target']} นาที", $s['avg'] > $s['target'],
-                $isDr ? min(1.49, $s['avg'] / $s['target']) : $s['avg'] / $s['target'], $action[$s['key']]);
+            $add($isDr ? 'พบแพทย์ (เวลาตรวจ ไม่ใช่เวลารอ)' : $s['label'], "ทันเป้า {$s['ok_pct']}% (Median {$s['p50']} นาที)",
+                '≥ ' . SK_PASS . "% ไม่เกิน {$s['target']} นาที", $s['ok_pct'] < SK_PASS,
+                $isDr ? min(1.49, $ratio($s['ok_pct'])) : $ratio($s['ok_pct']), $action[$s['key']]);
         }
     }
     $tg = $totals['gen'];
-    if ($tg['avg'] !== null) {
-        $add('เวลารวมต่อราย', "{$tg['avg']} นาที", '≤ ' . SK_TARGET_TOTAL . ' นาที', $tg['avg'] > SK_TARGET_TOTAL,
-            $tg['avg'] / SK_TARGET_TOTAL, 'ดูขั้นที่เกินเป้ามากสุดในตาราง SLA');
-    }
     if ($tg['ok_pct'] !== null) {   // ok_pct ของเวลารวม = % ไม่เกิน 120 นาที = จบภายใน 2 ชม.
         $add('จบบริการภายใน 2 ชม.', "{$tg['ok_pct']}%", '≥ ' . SK_TARGET_DONE . '%', $tg['ok_pct'] < SK_TARGET_DONE,
-            $tg['ok_pct'] ? SK_TARGET_DONE / $tg['ok_pct'] : 2, 'ลดเวลารอขั้นที่เกินเป้า');
+            SK_TARGET_DONE / max($tg['ok_pct'], 1), 'ลดเวลารอขั้นที่เกินเป้า');
     }
     if ($noshowRate !== null) {
         $add('อัตราผิดนัด', "$noshowRate%", '≤ ' . SK_TARGET_NOSHOW . '%', $noshowRate > SK_TARGET_NOSHOW,
@@ -445,13 +450,14 @@ try {
             // วันนี้ยังไม่จบวัน — จำนวน visit เทียบช่วงก่อนที่ครบวันไม่ได้
             'visits' => $cur['count'], 'visits_delta' => $partial ? null : $delta($cur['count'], $prev['count']),
             'appt' => $apptN, 'walkin' => $cur['count'] - $apptN, 'remote' => $remoteN,
-            'total' => $cur['total'], 'total_delta' => $partial ? null : $delta($cur['total'], $prev['total']),
-            'd2d' => $cur['d2d'], 'd2d_delta' => $delta($cur['d2d'], $prev['d2d']),
+            // Median ทั้งช่วง · เทียบช่วงก่อนด้วย Median · d2d_ok = % ทันเป้า Door-to-Doctor
+            'total' => $rnd($q['med']['tt'] ?? null), 'total_delta' => $partial ? null : $delta($rnd($q['med']['tt'] ?? null), $rnd($pq['med']['tt'] ?? null)),
+            'd2d' => $rnd($q['med']['d2d'] ?? null), 'd2d_delta' => $delta($rnd($q['med']['d2d'] ?? null), $rnd($pq['med']['d2d'] ?? null)), 'd2d_ok' => $cur['d2d_ok'],
             'done' => $cur['done'], 'done_prev' => $partial ? null : $prev['done'], 'fin' => $cur['fin'], 'partial' => $partial,
             'noshow' => $noshowRate,
         ],
         // Door-to-Doctor แยกจากขั้น SLA (เป้าเดิม) — หน้าแรกใช้
-        'd2d' => ['label' => 'Door-to-Doctor', 'target' => SK_TARGET_D2D, 'avg' => $cur['d2d'], 'n' => $cur['d2d_n'], 'ok_pct' => $cur['d2d_ok']],
+        'd2d' => ['label' => 'Door-to-Doctor', 'target' => SK_TARGET_D2D, 'avg' => $cur['d2d'], 'p50' => $rnd($q['med']['d2d'] ?? null), 'n' => $cur['d2d_n'], 'ok_pct' => $cur['d2d_ok']],
         'steps' => $sla['gen'],   // หน้าแรก: ผู้ป่วยทั่วไป
         'sla' => $sla,
         'totals' => $totals,
@@ -471,7 +477,7 @@ try {
         'appt' => ['booked' => $a['booked'], 'came' => $a['came'], 'noshow' => $a['booked'] - $a['came'],
             'today_booked' => $a['tb'], 'today_came' => $a['tc']],
         'alerts' => array_slice($alerts, 0, 10),
-        'targets' => ['total' => SK_TARGET_TOTAL, 'done' => SK_TARGET_DONE, 'noshow' => SK_TARGET_NOSHOW, 'd2d' => SK_TARGET_D2D],
+        'targets' => ['total' => SK_TARGET_TOTAL, 'done' => SK_TARGET_DONE, 'noshow' => SK_TARGET_NOSHOW, 'd2d' => SK_TARGET_D2D, 'pass' => SK_PASS],
         'generated' => date('H:i'),
     ];
     $json = json_encode($data, JSON_UNESCAPED_UNICODE);
