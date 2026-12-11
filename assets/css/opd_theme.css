@@ -51,11 +51,43 @@
 /* 5 ช่องภาพรวม */
 .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
-/* แท็บประเภทผู้รับบริการ: ปุ่มเขียว */
-:root .er-theme.opd-theme .opd-page-tabs { background: var(--er-page-bg); border-color: var(--er-card-line); }
-:root .er-theme.opd-theme .opd-page-tab:hover { color: var(--er-text); border-color: var(--er-solid); }
-:root .er-theme.opd-theme .opd-page-tab.active { background: var(--er-solid); border-color: var(--er-solid); color: var(--er-on-solid); }
-:root .er-theme.opd-theme .opd-page-tab:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+/* แท็บประเภทผู้รับบริการ: รางกระจกใส + ปุ่มใส (glassy) · แท็บที่เลือก = กระจกเขียวมีแสงสะท้อนขอบบน
+   ไอคอนอยู่ในเม็ดกลมเล็ก · ไม่ขยับตำแหน่งตอนชี้ (เดิม translateY) */
+:root body .er-theme.opd-theme .opd-page-tabs {
+    gap: 4px; padding: 5px; border-radius: 16px;
+    background: color-mix(in srgb, var(--g-glass-2) 72%, transparent);
+    border: 1px solid var(--g-rim);
+    box-shadow: inset 0 1px 0 var(--g-rim), 0 14px 30px -22px rgba(19, 32, 26, .55);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+}
+:root body .er-theme.opd-theme .opd-page-tab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 5px 18px 5px 6px; border-radius: 12px;
+    border: 1px solid transparent; background: transparent; box-shadow: none;
+    color: var(--er-muted-text);
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+:root body .er-theme.opd-theme .opd-page-tab i {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: 10px;
+    background: color-mix(in srgb, var(--er-solid) 10%, transparent); color: var(--er-text); font-size: .95em;
+    transition: background-color .2s ease, color .2s ease;
+}
+:root body .er-theme.opd-theme .opd-page-tab:hover {
+    transform: none; color: var(--er-text);
+    background: color-mix(in srgb, var(--g-glass-2) 85%, transparent); border-color: var(--g-rim);
+    box-shadow: inset 0 1px 0 var(--g-rim), 0 6px 14px -10px rgba(19, 32, 26, .5);
+}
+:root body .er-theme.opd-theme .opd-page-tab.active {
+    color: var(--er-on-solid);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
+    border-color: color-mix(in srgb, var(--er-solid) 70%, #fff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 10px 20px -10px var(--er-solid);
+}
+:root body .er-theme.opd-theme .opd-page-tab.active i { background: rgba(255, 255, 255, .2); color: var(--er-on-solid); }
+:root body .er-theme.opd-theme .opd-page-tab:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    :root body .er-theme.opd-theme :is(.opd-page-tab, .opd-page-tab i) { transition: none; }
+}
 
 /* สัดส่วน Walk-in / มาตามนัด และแถบมาตามนัด */
 .er-theme.opd-theme .mix-walkin { background: var(--opd-walkin-fill); }
@@ -149,8 +181,19 @@
     .er-theme.opd-theme .opd-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-more .er-stat:nth-child(2) { border-top: 0; }
 }
+/* ช่องที่ 5 ส่งกลับบ้าน (นับซ้อน): เต็มแถวบนจอแคบ · กรอบเส้นประแยกจาก 4 ช่องที่รวมกันได้ยอดทั้งหมด */
+.er-theme.opd-theme .opd-state.is-home {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+    background: transparent; outline: 1.5px dashed color-mix(in srgb, var(--er-solid) 45%, transparent); outline-offset: -1.5px;
+}
+.er-theme.opd-theme .opd-state.is-home small { margin-left: auto; }
 @container opd-states (min-width: 600px) {
     .er-theme.opd-theme .opd-states { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container opd-states (min-width: 760px) {
+    .er-theme.opd-theme .opd-states { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .er-theme.opd-theme .opd-state.is-home { grid-column: auto; display: grid; }
+    .er-theme.opd-theme .opd-state.is-home small { margin-left: 0; }
 }
 :root .er-theme.opd-theme #opd-tab-general :is(.opd-gauge, .opd-state):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -160,9 +203,14 @@
 /* การ์ด 6: กราฟตามเวลา 2 ช่องบน · รายการ 6 ช่อง สูงเท่ากันทุกช่อง รายการยาวเลื่อนในช่อง */
 .er-theme.opd-theme .opd-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .er-theme.opd-theme .opd-day .er-chart { display: flex; flex-direction: column; }
-.er-theme.opd-theme .opd-day .opd-wait-list { flex: 1; justify-content: space-between; }
+.er-theme.opd-theme .opd-day .opd-wait-list { flex: 1; }
 .er-theme.opd-theme .opd-day .opd-wait-bar { background: var(--er-tint); }
-.er-theme.opd-theme .opd-day .opd-wait-bar span { background: var(--er-solid); }
+.er-theme.opd-theme .opd-day .opd-wait-row:not(.over) .opd-wait-bar span { background: var(--er-solid); }
+.er-theme.opd-theme .opd-wait-row + .opd-wait-row { border-top-color: var(--er-card-line); }
+.er-theme.opd-theme .opd-wait-name { color: var(--er-ink-text); }
+.er-theme.opd-theme .opd-wait-row:not(.over) .opd-wait-val b { color: var(--er-text); }
+.er-theme.opd-theme .opd-wait-row:not(.over) .opd-wait-tag { background: var(--er-tint); color: var(--er-text); }
+.er-theme.opd-theme .opd-wait-bar i { background: var(--er-ink-text); }
 .er-theme.opd-theme .opd-share .opd-bar { display: flex; gap: 2px; height: 10px; background: none; }
 .er-theme.opd-theme .opd-share:hover .opd-bar { background: none; }
 .er-theme.opd-theme .opd-bar span { flex: none; min-width: 4px; border-radius: 4px; }

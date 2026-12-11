@@ -30,13 +30,15 @@ try {
             opd.total                   AS opd_total_today,
             opd.total - opd.walkin      AS oapp_success,
             appt.not_came               AS miss_today,
+            appt.rebooked               AS miss_rebooked,
             opd.walkin                  AS walkin_total,
             opd.night                   AS before_time,
             opd.morning                 AS worktime,
             opd.evening                 AS after_time
         FROM
             (
-                SELECT COUNT(DISTINCT oa.hn) AS not_came
+                SELECT COUNT(DISTINCT oa.hn) AS not_came,
+                       COUNT(DISTINCT oa.hn) FILTER (WHERE " . opd_appt_rebooked_sql() . ") AS rebooked
                 FROM oapp oa
                 WHERE " . opd_appt_miss_sql(':targetDate', $scope) . "
             ) appt,
@@ -121,6 +123,14 @@ try {
     $stmt = $conn->prepare($sql_status);
     $stmt->execute([':targetDate' => $targetDate]);
     $status = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    // นัดของวันนี้ที่เลื่อนไปวันอื่น / ยกเลิก (ไม่อยู่ในยอดนัดทั้งหมด) — นิยามใน config/opd.php
+    $stmt = $conn->prepare("SELECT
+            (SELECT COUNT(DISTINCT l.oapp_id) FROM oapp_pending_log l JOIN oapp oa ON oa.oapp_id = l.oapp_id
+              WHERE " . opd_appt_moved_sql(':d1', $scope) . ") AS moved,
+            (SELECT COUNT(*) FROM oapp oa WHERE " . opd_appt_cancel_sql(':d2', $scope) . ") AS cancelled");
+    $stmt->execute([':d1' => $targetDate, ':d2' => $targetDate]);
+    $apptChange = array_map('intval', $stmt->fetch(PDO::FETCH_ASSOC));
 
     /*
     ==========================
@@ -279,6 +289,9 @@ try {
         'appoint_today'     => (int)$result['oapp_success'] + (int)$result['miss_today'],
         'oapp_success'      => (int)$result['oapp_success'],
         'miss_today'        => (int)$result['miss_today'],
+        'miss_rebooked'     => (int)$result['miss_rebooked'],
+        'appt_moved'        => $apptChange['moved'],
+        'appt_cancel'       => $apptChange['cancelled'],
         'walkin'            => (int)$result['walkin_total'],
         'before_time'       => (int)$result['before_time'],
         'worktime'          => (int)$result['worktime'],

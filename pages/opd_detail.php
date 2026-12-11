@@ -188,6 +188,20 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span data-drill="appt_came"><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="oapp_success">–</b> <span id="oapp_success_pct"></span></span>
                             <span data-drill="appt_miss"><i class="er-dot mix-miss" aria-hidden="true"></i><span id="miss_label">ไม่มาตามนัด</span> <b id="miss_today">–</b> <span id="miss_pct"></span></span>
                         </div>
+                        <!-- นัดของวันนี้ที่เลื่อน/ยกเลิก ไม่อยู่ใน "นัดทั้งหมด" · ไม่มาแต่มีนัดใหม่ = ส่วนหนึ่งของยังไม่มา (config/opd.php) -->
+                        <h3 class="er-h3 er-h3-gap">เลื่อน / ยกเลิกนัด <small class="opd-cap-sub">ไม่นับในนัดทั้งหมด</small></h3>
+                        <div class="er-stat" data-drill="appt_moved">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-week"></i></span>เลื่อนนัดไปวันอื่น <small>แจ้งเลื่อนก่อนถึงวันนัด</small></span>
+                            <span class="er-stat-value"><b id="appt_moved">—</b> นัด</span>
+                        </div>
+                        <div class="er-stat" data-drill="appt_cancel">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span>ยกเลิกนัด</span>
+                            <span class="er-stat-value"><b id="appt_cancel">—</b> นัด</span>
+                        </div>
+                        <div class="er-stat" data-drill="appt_miss">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-plus"></i></span><span id="rebook_label">ยังไม่มา แต่มีนัดใหม่แล้ว</span> <small id="rebook_sub">—</small></span>
+                            <span class="er-stat-value"><b id="miss_rebooked">—</b> ราย</span>
+                        </div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (ที่มาตามนัด)</h3>
                         <div class="er-stat" data-drill="appt_wheel">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-wheelchair"></i></span>รถนั่ง</span>
@@ -243,7 +257,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="opd-sec5">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">5</span>
-                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 ช่องบนรวมได้ยอดทั้งหมด</p></div>
+                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 ช่องแรกรวมได้ยอดทั้งหมด · ช่องส่งกลับบ้านนับซ้อน</p></div>
                         </header>
                         <div class="opd-states-box">
                             <div class="opd-states">
@@ -263,7 +277,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                                     <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
                                     <span class="opd-state-name">ตรวจเสร็จแล้ว</span>
                                     <span class="er-stat-value"><b id="finish_exam">—</b> ราย</span>
-                                    <small>พบแพทย์แล้ว</small>
+                                    <small>พบแพทย์แล้ว <span id="finish_pct"></span></small>
                                 </div>
                                 <div class="opd-state" data-drill="no_doctor"
                                     title="กลับบ้าน / Admit / อยู่ห้องยา–การเงิน โดยไม่มีบันทึกเวลาพบแพทย์ (เช่น รับยาเดิม ตรวจแล็บ หรือลืมกดเวลา)">
@@ -271,6 +285,13 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                                     <span class="opd-state-name">ไม่มีบันทึกพบแพทย์</span>
                                     <span class="er-stat-value"><b id="no_doctor">—</b> ราย</span>
                                     <small>เช่น รับยาเดิม ตรวจแล็บ</small>
+                                </div>
+                                <!-- ช่องที่ 5: ปิด visit กลับบ้านแล้ว (ไม่รวม Admit) — นับซ้อนกับตรวจเสร็จ/ไม่มีบันทึกพบแพทย์ -->
+                                <div class="opd-state is-home" data-drill="home">
+                                    <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-house-circle-check"></i></span>
+                                    <span class="opd-state-name">ส่งกลับบ้านแล้ว</span>
+                                    <span class="er-stat-value"><b id="fl_home">—</b> ราย</span>
+                                    <small id="home_sub">—</small>
                                 </div>
                             </div>
                             <h3 class="er-h3 er-h3-gap">รายละเอียดเพิ่มเติม <small class="opd-cap-sub">นับซ้อนกับสถานะการตรวจ</small></h3>

@@ -10,6 +10,8 @@
  *           { short: true }    ตัดรหัสนำหน้าออก เช่น "115 จุดซักประวัติ" → "จุดซักประวัติ", "77- บ้านบึง UC" → "บ้านบึง UC"
  *           { max: '12em' }    ยาวเกินตัดด้วย … (ชี้ดู/แตะเพื่อดูข้อความเต็ม)
  *           { display: v => … } ย่อข้อความเฉพาะตอนแสดง เช่น 'โรงพยาบาล' → 'รพ.'
+ *           { sort: row => ค่า } ค่าที่ใช้เรียงเมื่อคลิกหัวคอลัมน์ (ไม่ใส่ = ค่าดิบของคอลัมน์)
+ *         คลิกหัวคอลัมน์ทุกคอลัมน์เพื่อเรียง (Export เรียงตามที่เห็น)
  *   filters: [[key, ชื่อตัวกรอง], ...]      หรือ data => [...]
  *   mapRows: data => rows,                 (ไม่ใส่ = data.rows) เติมฟิลด์ที่คำนวณได้ เพื่อใช้กรอง/ค้นหา
  *   placeholder: 'ค้นหา …',               searchKeys: [key, ...] (ไม่ใส่ = ทุกคอลัมน์)
@@ -28,7 +30,11 @@ window.bbhDrill = (function () {
     // รหัสนำหน้าชื่อจาก HOSxP: "115 ", "77- ", "5." — ชื่อเต็มยังอยู่ใน tooltip / ค้นหา / Export
     const stripCode = v => String(v ?? '').replace(/^\s*\d+(?:\s*[-.]\s*|\s+)(?=\D)/, '');
     const colOpt = k => ((state.opts.cols || []).find(c => c[0] === k) || [])[2] || {};
-    let dlg, el = {}, state = { rows: [], opts: null, page: 1 }, seq = 0;
+    const EMPTY = '\u0000';   // ค่าของตัวเลือก "ไม่ระบุ" ในตัวกรอง (แถวที่ช่องนั้นว่าง)
+    // ค่าที่ใช้เรียง: { sort: row => ค่า } ของคอลัมน์ หรือค่าดิบ · ตัวเลขเทียบเป็นตัวเลข ข้อความเทียบแบบไทย ค่าว่างอยู่ท้ายเสมอ
+    const sortVal = (r, k) => { const o = colOpt(k); const v = o.sort ? o.sort(r) : r[k]; return v === '' ? null : v; };
+    const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'th', { numeric: true });
+    let dlg, el = {}, state = { rows: [], opts: null, page: 1, sort: null }, seq = 0;
 
     function build() {
         dlg = document.createElement('dialog');
@@ -71,6 +77,16 @@ window.bbhDrill = (function () {
             render();
         });
         el.export.addEventListener('click', exportCsv);
+        // คลิกหัวคอลัมน์: เรียงน้อยไปมาก → มากไปน้อย
+        el.body.addEventListener('click', e => {
+            const b = e.target.closest('button[data-sort]');
+            if (!b) return;
+            const k = b.dataset.sort;
+            state.sort = { k, dir: state.sort?.k === k && state.sort.dir === 1 ? -1 : 1 };
+            state.page = 1;
+            render();
+            el.body.querySelector(`button[data-sort="${CSS.escape(k)}"]`)?.focus();
+        });
         // ข้อความที่ถูกตัด (…) แตะ/คลิกเพื่อดูเต็ม — จอสัมผัสไม่มี tooltip
         el.body.addEventListener('click', e => {
             const c = e.target.closest('.bbh-clip');
@@ -81,7 +97,7 @@ window.bbhDrill = (function () {
     async function open(opts) {
         if (!dlg) build();
         const my = ++seq;
-        state = { rows: [], opts, page: 1 };
+        state = { rows: [], opts, page: 1, sort: null };
         el.title.textContent = opts.title;
         el.sub.textContent = opts.sub || '';
         el.count.textContent = '';
@@ -111,16 +127,18 @@ window.bbhDrill = (function () {
         }
     }
 
-    // ตัวเลือกสร้างจากข้อมูลจริงของรายการนั้น เรียงตามจำนวนมากไปน้อย · มีค่าเดียวไม่ต้องแสดง
+    // ตัวเลือกสร้างจากข้อมูลจริงของรายการนั้น เรียงตามจำนวนมากไปน้อย · ช่องว่างเป็นตัวเลือก "ไม่ระบุ" จึงผลรวมทุกตัวเลือก = ทั้งหมด
+    // ทุกตัวกรองแสดงเสมอ (ค่าเดียวปิดไว้) ให้ทุกหน้าต่างมีโครงเดียวกัน
     function renderFilters() {
         el.filters.innerHTML = state.opts.filters.map(([k, label]) => {
             const counts = new Map();
-            state.rows.forEach(r => { const v = String(r[k] ?? ''); if (v) counts.set(v, (counts.get(v) || 0) + 1); });
-            if (counts.size < 2) return '';
-            const opts = [...counts].sort((a, b) => b[1] - a[1])
-                .map(([v, n]) => `<option value="${esc(v)}">${esc(colOpt(k).display ? colOpt(k).display(v) : colOpt(k).short ? stripCode(v) : v)} (${fmt(n)})</option>`).join('');
+            state.rows.forEach(r => { const v = String(r[k] ?? '') || EMPTY; counts.set(v, (counts.get(v) || 0) + 1); });
+            const o = colOpt(k);
+            const name = v => v === EMPTY ? 'ไม่ระบุ' : o.display ? o.display(v) : o.short ? stripCode(v) : v;
+            const opts = [...counts].sort((a, b) => (a[0] === EMPTY) - (b[0] === EMPTY) || b[1] - a[1])
+                .map(([v, n]) => `<option value="${esc(v)}">${esc(name(v))} (${fmt(n)})</option>`).join('');
             return `<label class="opd-drill-filter"><span>${esc(label)}</span>
-                <select data-filter="${esc(k)}"><option value="">ทั้งหมด</option>${opts}</select></label>`;
+                <select data-filter="${esc(k)}"${counts.size < 2 ? ' disabled' : ''}><option value="">ทั้งหมด</option>${opts}</select></label>`;
         }).join('');
     }
 
@@ -128,9 +146,14 @@ window.bbhDrill = (function () {
         const q = el.q.value.trim().toLowerCase();
         const picks = [...el.filters.querySelectorAll('select')].filter(s => s.value).map(s => [s.dataset.filter, s.value]);
         const keys = state.opts.searchKeys || state.opts.cols.map(([k]) => k);
-        return state.rows.filter(r =>
-            picks.every(([k, v]) => String(r[k] ?? '') === v) &&
+        const rows = state.rows.filter(r =>
+            picks.every(([k, v]) => (String(r[k] ?? '') || EMPTY) === v) &&
             (!q || keys.some(k => String(r[k] ?? '').toLowerCase().includes(q))));
+        const s = state.sort;
+        if (!s) return rows;
+        return rows.map(r => [r, sortVal(r, s.k)])
+            .sort(([, a], [, b]) => (a == null) - (b == null) || (a == null ? 0 : cmp(a, b) * s.dir))
+            .map(([r]) => r);
     }
 
     // เลขหน้าแบบย่อ: 1 … 4 5 6 … 20
@@ -169,7 +192,11 @@ window.bbhDrill = (function () {
 
         el.body.innerHTML = `
             <table class="opd-drill-table">
-                <thead><tr><th>#</th>${cols.map(([, t]) => `<th>${esc(t)}</th>`).join('')}</tr></thead>
+                <thead><tr><th>#</th>${cols.map(([k, t]) => {
+                    const on = state.sort?.k === k ? state.sort.dir : 0;
+                    return `<th${on ? ` aria-sort="${on > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="opd-drill-sort" data-sort="${esc(k)}"`
+                        + ` title="เรียงตาม${esc(t)}">${esc(t)}<i class="fa-solid ${on > 0 ? 'fa-sort-up' : on < 0 ? 'fa-sort-down' : 'fa-sort'}" aria-hidden="true"></i></button></th>`;
+                }).join('')}</tr></thead>
                 <tbody>${pageRows.map((r, i) =>
                     `<tr><td>${start + i + 1}</td>${cols.map(([k, , o = {}]) => `<td${o.nowrap || o.max ? ' class="nw"' : ''}>${cellHtml(r, k, o)}</td>`).join('')}</tr>`).join('')}</tbody>
             </table>`;

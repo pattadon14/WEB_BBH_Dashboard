@@ -72,6 +72,32 @@ function opd_appt_miss_sql(string $date, string $scope = 'all', string $a = 'oa'
         AND NOT EXISTS (SELECT 1 FROM patient pd WHERE pd.hn = $a.hn AND pd.death IS NOT NULL AND pd.death <> 'N')";
 }
 
+// นัดของวันนั้นที่ถูกเลื่อนไปวันอื่น (alias l = oapp_pending_log, oa = oapp) — ไม่นับเลื่อนแค่เวลาในวันเดิม
+// ราว 0–30 นัด/วัน (ตรวจ 1–11 ธ.ค. 2569) · นับเป็นนัด (oapp_id) ไม่ใช่คน
+function opd_appt_moved_sql(string $date, string $scope = 'all'): string
+{
+    return "l.old_nextdate = $date
+        AND l.new_nextdate IS DISTINCT FROM l.old_nextdate
+        AND " . opd_appt_clinic_sql('oa') . "
+        AND oa.depcode IN (" . opd_dep_sql($scope) . ")";
+}
+
+// นัดของวันนั้นที่ยกเลิก (oapp_status_id 4) · เหตุผลอยู่ใน oapp_cancel (ประเภท + หมายเหตุ)
+function opd_appt_cancel_sql(string $date, string $scope = 'all'): string
+{
+    return "oa.nextdate = $date
+        AND oa.oapp_status_id = 4
+        AND " . opd_appt_clinic_sql('oa') . "
+        AND oa.depcode IN (" . opd_dep_sql($scope) . ")";
+}
+
+// ผู้ไม่มาตามนัดที่มีนัดครั้งใหม่หลังวันนั้นแล้ว (นัดใดก็ได้ที่ไม่ยกเลิก) — ใช้ทั้งนับและแสดงในรายชื่อ
+function opd_appt_rebooked_sql(string $a = 'oa'): string
+{
+    return "EXISTS (SELECT 1 FROM oapp oa_f WHERE oa_f.hn = $a.hn AND oa_f.nextdate > $a.nextdate
+        AND oa_f.oapp_status_id IS DISTINCT FROM 4)";
+}
+
 // จุดหลังพบแพทย์ที่พยาบาลออกใบนัด: Exit ทั่วไป/นัด/กระดูก/คลินิกพิเศษ, หลังพบแพทย์ med/NCD
 // ไม่รวม 199 Exit ARI — ผู้ป่วยที่ผ่านจุดนี้มีนัดต่อแค่ 15% (ตรวจ 23 พ.ย.–2 ธ.ค. 2569)
 const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
@@ -82,6 +108,7 @@ const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
 //  - wait_slip    : พบแพทย์แล้ว อยู่ที่จุดออกใบนัด ยังไม่มีนัดครั้งต่อไป
 //  - lab_draw     : มีใบสั่งแล็บของวันนั้นที่ห้องแล็บยังไม่รับสิ่งส่งตรวจ
 //  - lab_result   : ห้องแล็บรับครบแล้วแต่ยังรายงานผลไม่ครบ
+//  - home         : ส่งกลับบ้านแล้ว (cur_dep 999) ไม่รวม Admit
 //    ไม่นับใบสั่งแม่ที่ไม่มีรายการตรวจ (สถานะค้าง) และแล็บส่งนอก/พยาธิ (ชื่อฟอร์มลงท้าย *) ที่รอผลเป็นวัน
 function opd_visit_conditions(): array
 {
@@ -103,5 +130,7 @@ function opd_visit_conditions(): array
         'wait_slip'  => "$here AND $seen AND o.cur_dep IN ('" . implode("','", OPD_SLIP_DEPS) . "') AND NOT $next",
         'lab_draw'   => "$here AND $draw",
         'lab_result' => "$here AND NOT $draw AND " . $lab("COALESCE(h.confirm_report, 'N') <> 'Y'"),
+        // ส่งกลับบ้านแล้ว: ปิด visit ที่ 999 และไม่ Admit (นับซ้อนกับตรวจเสร็จ/ไม่มีบันทึกพบแพทย์)
+        'home'       => "o.cur_dep = '999' AND COALESCE(o.an, '') = ''",
     ];
 }

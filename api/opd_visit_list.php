@@ -5,6 +5,7 @@
  *
  * ข้อมูลส่วนบุคคล (PDPA): ต้อง login Provider ID · ไม่ cache ลงดิสก์
  * เงื่อนไขแต่ละ type ต้องตรงกับที่ใช้นับใน opd_visit_today.php (ถ้าแก้ที่หนึ่ง ให้แก้อีกที่ด้วย)
+ * kind: visit (1 แถว/visit) | appt (นัดทั้งหมด/มา/ยังไม่มา) | moved (เลื่อนออกจากวันนั้น) | cancel (ยกเลิก)
  * admit_ward = ward ของ ipt (ผ่าน ovst.an) · refer_to = รพ.ปลายทางจาก referout.refer_hospcode
  *   (บาง visit มี referout มากกว่า 1 แถว ราว 21 visit / 90 วัน → รวมชื่อในช่องเดียว ไม่เพิ่มแถว)
  */
@@ -95,9 +96,12 @@ $APPT_FILTERS = [
     'appt_came' => $APPT_CAME,
     'appt_miss' => $APPT_MISS,
 ];
+// นัดที่ถูกเลื่อน/ยกเลิกออกจากวันนั้น (ไม่อยู่ในยอดนัดทั้งหมด) — รายการละ 1 นัด
+$CHANGE_TYPES = ['appt_moved', 'appt_cancel'];
 
 $needsKey = in_array($type, ['dept', 'payer', 'nation', 'hour_in', 'hour_seen', 'room', 'pdx'], true);
-if ((!isset($VISIT_FILTERS[$type]) && !isset($APPT_FILTERS[$type])) || ($needsKey && $key === '')) {
+if ((!isset($VISIT_FILTERS[$type]) && !isset($APPT_FILTERS[$type]) && !in_array($type, $CHANGE_TYPES, true))
+    || ($needsKey && $key === '')) {
     http_response_code(400);
     echo json_encode(['error' => 'ไม่รู้จักรายการที่เลือก'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -135,12 +139,37 @@ if (isset($APPT_FILTERS[$type])) {
     }
 }
 
+// มีนัดครั้งต่อไป: นัดที่ออกจาก visit นี้ (เงื่อนไขเดียวกับ next_appt ใน config/opd.php) — นัดแรก + จำนวนนัดทั้งหมด
+$nextCols = $nextJoin = '';
+if ($type === 'next_appt') {
+    $nextCols = ",
+                TO_CHAR(nx.nextdate, 'YYYY-MM-DD') AS next_date,
+                TO_CHAR(nx.nexttime, 'HH24:MI')    AS next_time,
+                nx.clinic                          AS next_clinic,
+                nx.app_cause                       AS next_cause,
+                nx.note                            AS next_note,
+                nx.n                               AS next_n";
+    $nextJoin = "
+            LEFT JOIN LATERAL (
+                SELECT oa_n.nextdate, oa_n.nexttime, COALESCE(cl.name, oa_n.clinic) AS clinic,
+                       NULLIF(TRIM(oa_n.app_cause), '') AS app_cause, NULLIF(TRIM(oa_n.note), '') AS note,
+                       COUNT(*) OVER () AS n
+                FROM oapp oa_n LEFT JOIN clinic cl ON cl.clinic = oa_n.clinic
+                WHERE oa_n.vn = o.vn AND oa_n.nextdate > o.vstdate AND oa_n.oapp_status_id IS DISTINCT FROM 4
+                ORDER BY oa_n.nextdate, oa_n.nexttime
+                LIMIT 1
+            ) nx ON TRUE";
+}
+
 try {
     if (isset($VISIT_FILTERS[$type])) {
         /*
          * เวลาแต่ละขั้น = บันทึกแรกของ visit ใน ovst_service_time
          * รอซักประวัติ = ลงทะเบียน → ซักประวัติครั้งแรก, รอแพทย์ = ซักประวัติครั้งแรก → พบแพทย์ครั้งแรก
          * ค่าติดลบ (เช่น ซักประวัติหลังพบแพทย์ที่จุด Exit) แสดงเป็นค่าว่าง
+         * los = อยู่ใน รพ. (นาที) จากเวลามา ถึง Admit (ipt) หรือส่งกลับบ้าน (คิวไป 999 ครั้งล่าสุดใน opd_dep_queue)
+         *   ยังไม่ปิด visit: วันนี้นับถึงตอนนี้ (los_open) วันก่อนหน้าเป็นค่าว่าง
+         * ข้อความใน SQL ต้องเป็นอักษรที่ WIN874 มี (ห้าม → ·) ไม่งั้นฐานข้อมูลตอบ 22P05
          */
         $sql = "SELECT
                 o.hn,
@@ -155,15 +184,27 @@ try {
                 TO_CHAR(st.screen_at, 'HH24:MI')             AS screen_at,
                 TO_CHAR(st.doctor_at, 'HH24:MI')             AS doctor_at,
                 d.name                                       AS doctor,
+                COALESCE(kr.department, st.room_dep)         AS room,
                 (EXTRACT(EPOCH FROM st.screen_at - (o.vstdate + o.vsttime)) / 60)::int AS wait_screen,
                 (EXTRACT(EPOCH FROM st.doctor_at - st.screen_at) / 60)::int           AS wait_doctor,
+                -- รอมาแล้ว (เฉพาะวันนี้ที่ยังไม่พบแพทย์): จากเวลาซักประวัติ หรือเวลามาถ้ายังไม่ซักประวัติ
+                CASE WHEN o.vstdate = CURRENT_DATE AND st.doctor_at IS NULL
+                     THEN (EXTRACT(EPOCH FROM LOCALTIMESTAMP - COALESCE(st.screen_at, o.vstdate + o.vsttime)) / 60)::int
+                END                                          AS wait_now,
                 (p.firstday = o.vstdate)                     AS is_new,
                 COALESCE(o.an, '') <> ''                     AS is_admit,
-                (SELECT COALESCE(w.name, i.ward) FROM ipt i LEFT JOIN ward w ON w.ward = i.ward
-                  WHERE i.an = o.an LIMIT 1)                 AS admit_ward,
+                CASE WHEN " . opd_appt_came_sql() . " THEN 'มาตามนัด' ELSE 'Walk-in' END AS visit_type,
+                ia.an                                        AS an,
+                COALESCE(w.name, ia.ward)                    AS admit_ward,
+                ia.ward                                      AS admit_ward_code,
+                TO_CHAR(ia.regdate + ia.regtime, 'HH24:MI')  AS admit_at,
+                TO_CHAR(ex.out_at, 'HH24:MI')                AS out_at,
+                (EXTRACT(EPOCH FROM COALESCE(ia.regdate + ia.regtime, ex.out_at,
+                    CASE WHEN o.vstdate = CURRENT_DATE THEN LOCALTIMESTAMP END) - (o.vstdate + o.vsttime)) / 60)::int AS los,
+                (ia.an IS NULL AND ex.out_at IS NULL)         AS los_open,
                 (SELECT STRING_AGG(DISTINCT COALESCE(h.name, r.refer_hospcode), ', ')
                    FROM referout r LEFT JOIN hospcode h ON h.hospcode = r.refer_hospcode
-                  WHERE r.vn = o.vn)                         AS refer_to
+                  WHERE r.vn = o.vn)                         AS refer_to{$nextCols}
             FROM ovst o
             LEFT JOIN patient p        ON p.hn = o.hn
             LEFT JOIN kskdepartment k  ON k.depcode = o.main_dep
@@ -175,16 +216,70 @@ try {
                     MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-SCREEN') AS screen_at,
                     MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR') AS doctor_at,
                     -- แพทย์ของบันทึกพบแพทย์ครั้งแรก (บันทึกเดียวกับที่ใช้ระบุจุดตรวจ)
-                    (ARRAY_AGG(s.doctor ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS doctor_code
+                    (ARRAY_AGG(s.doctor ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS doctor_code,
+                    (ARRAY_AGG(s.depcode ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS room_dep
                 FROM ovst_service_time s
                 WHERE s.vn = o.vn
             ) st ON TRUE
-            LEFT JOIN doctor d ON d.code = st.doctor_code
+            LEFT JOIN doctor d         ON d.code = st.doctor_code
+            LEFT JOIN kskdepartment kr ON kr.depcode = st.room_dep
+            LEFT JOIN ipt ia           ON ia.an = NULLIF(o.an, '')
+            LEFT JOIN ward w           ON w.ward = ia.ward
+            LEFT JOIN LATERAL (
+                SELECT MAX(q.queue_datetime) AS out_at FROM opd_dep_queue q
+                WHERE q.vn = o.vn AND q.depcode = '999' AND o.cur_dep = '999'
+            ) ex ON TRUE{$nextJoin}
             WHERE {$visitDate}
               AND o.main_dep IN (" . opd_dep_sql($scope) . ")
               AND {$VISIT_FILTERS[$type]}
             ORDER BY o.vstdate, o.vsttime, o.hn" . ($isRange ? ' LIMIT ' . (OPD_LIST_MAX + 1) : '');
         $kind = 'visit';
+    } elseif ($type === 'appt_moved') {
+        // บันทึกเลื่อนครั้งล่าสุดของแต่ละนัดที่เคยอยู่วันนั้น
+        $sql = "SELECT * FROM (
+            SELECT DISTINCT ON (l.oapp_id)
+                oa.hn,
+                TRIM(COALESCE(p.pname, '') || COALESCE(p.fname, '') || ' ' || COALESCE(p.lname, '')) AS name,
+                TO_CHAR(l.old_nexttime, 'HH24:MI')            AS appt_time,
+                COALESCE(cl.name, oa.clinic)                  AS clinic,
+                TO_CHAR(l.new_nextdate, 'YYYY-MM-DD')         AS new_date,
+                TO_CHAR(l.new_nexttime, 'HH24:MI')            AS new_time,
+                NULLIF(TRIM(l.pending_reason), '')            AS reason,
+                TO_CHAR(l.pending_datetime, 'YYYY-MM-DD')     AS logged_on,
+                NULLIF(TRIM(oa.app_cause), '')                AS appt_cause,
+                COALESCE(n.name, 'ไม่ระบุ')                   AS nation,
+                l.old_nexttime                                AS sort_time
+            FROM oapp_pending_log l
+            JOIN oapp oa            ON oa.oapp_id = l.oapp_id
+            LEFT JOIN clinic cl     ON cl.clinic = oa.clinic
+            LEFT JOIN patient p     ON p.hn = oa.hn
+            LEFT JOIN nationality n ON n.nationality = p.nationality
+            WHERE " . opd_appt_moved_sql(':d', $scope) . "
+            ORDER BY l.oapp_id, l.pending_datetime DESC
+        ) a ORDER BY sort_time NULLS LAST, hn";
+        $kind = 'moved';
+    } elseif ($type === 'appt_cancel') {
+        $sql = "SELECT
+                oa.hn,
+                TRIM(COALESCE(p.pname, '') || COALESCE(p.fname, '') || ' ' || COALESCE(p.lname, '')) AS name,
+                TO_CHAR(oa.nexttime, 'HH24:MI')               AS appt_time,
+                COALESCE(cl.name, oa.clinic)                  AS clinic,
+                COALESCE(ct.oapp_cancel_type_name, 'ไม่ระบุ') AS cancel_type,
+                NULLIF(TRIM(c.cancel_note), '')               AS reason,
+                TO_CHAR(c.cancel_datetime, 'YYYY-MM-DD')      AS logged_on,
+                NULLIF(TRIM(oa.app_cause), '')                AS appt_cause,
+                COALESCE(n.name, 'ไม่ระบุ')                   AS nation
+            FROM oapp oa
+            LEFT JOIN LATERAL (
+                SELECT c.* FROM oapp_cancel c WHERE c.oapp_id = oa.oapp_id ORDER BY c.cancel_datetime DESC LIMIT 1
+            ) c ON TRUE
+            LEFT JOIN oapp_cancel_type ct ON ct.oapp_cancel_type_id = c.oapp_cancel_type_id
+            LEFT JOIN clinic cl     ON cl.clinic = oa.clinic
+            LEFT JOIN patient p     ON p.hn = oa.hn
+            LEFT JOIN nationality n ON n.nationality = p.nationality
+            WHERE " . opd_appt_cancel_sql(':d', $scope) . "
+            ORDER BY oa.nexttime NULLS LAST, oa.hn";
+        $kind = 'cancel';
     } else {
         // 1 แถวต่อ 1 visit ที่มาตามนัด / 1 คนที่ยังไม่มา (นัดแรก) — จำนวนแถวตรงกับตัวเลขบนการ์ด
         $sql = "SELECT * FROM (
@@ -201,6 +296,13 @@ try {
                 TO_CHAR(v.vsttime, 'HH24:MI')                AS vsttime,
                 COALESCE(pt.name, v.pttype)                  AS pttype,
                 COALESCE(n.name, 'ไม่ระบุ')                  AS nation,
+                NULLIF(TRIM(oa.app_cause), '')               AS appt_cause,
+                NULLIF(TRIM(oa.note), '')                    AS appt_note,
+                -- ยังไม่มา: นัดครั้งใหม่หลังวันนั้น (นัดแรกที่ไม่ยกเลิก) — เห็นว่าแจ้งเลื่อน/นัดใหม่แล้วหรือยัง
+                CASE WHEN COALESCE(oa.visit_vn, '') = '' THEN (
+                    SELECT TO_CHAR(oa_f.nextdate, 'YYYY-MM-DD') FROM oapp oa_f
+                    WHERE oa_f.hn = oa.hn AND oa_f.nextdate > oa.nextdate AND oa_f.oapp_status_id IS DISTINCT FROM 4
+                    ORDER BY oa_f.nextdate LIMIT 1) END      AS rebook_date,
                 oa.nexttime                                  AS sort_time
             FROM oapp oa
             LEFT JOIN clinic cl     ON cl.clinic = oa.clinic
@@ -233,7 +335,10 @@ try {
                 $r[$f] = ($r[$f] === null || (int)$r[$f] < 0) ? null : (int)$r[$f];
             }
         }
-        foreach (['is_new', 'is_admit'] as $f) {
+        foreach (['los', 'wait_now', 'next_n'] as $f) {
+            if (array_key_exists($f, $r) && $r[$f] !== null) $r[$f] = max(0, (int)$r[$f]);
+        }
+        foreach (['is_new', 'is_admit', 'los_open'] as $f) {
             if (array_key_exists($f, $r)) $r[$f] = (bool)$r[$f];
         }
     }

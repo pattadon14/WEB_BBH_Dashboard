@@ -1374,26 +1374,43 @@ html[data-theme="dark"] #er-summary .opd-summary-main-icon {
 html[data-theme="dark"] .opd-fy-scope {
     color: #afc4bc;
 }
+html[data-theme="dark"] .opd-wait-row + .opd-wait-row {
+    border-top: 1px solid rgba(20, 108, 67, .1);
+}
 html[data-theme="dark"] .opd-wait-name {
     color: #c7dad2;
 }
 html[data-theme="dark"] .opd-wait-val {
-    color: #89d8a9;
-}
-html[data-theme="dark"] .opd-wait-val small {
     color: #afc4bc;
 }
-html[data-theme="dark"] .opd-wait-row.over .opd-wait-val {
+html[data-theme="dark"] .opd-wait-val b {
+    color: #89d8a9;
+}
+html[data-theme="dark"] .opd-wait-row.over .opd-wait-val b {
     color: #ffa698;
 }
 html[data-theme="dark"] .opd-wait-bar {
-    background: #38211f;
+    background: #1b1e1c;
 }
 html[data-theme="dark"] .opd-wait-bar span {
     background: #198754;
 }
+html[data-theme="dark"] .opd-wait-row.over .opd-wait-bar span {
+    background: #d9534f;
+}
+html[data-theme="dark"] .opd-wait-bar i {
+    background: #24332d;
+}
 html[data-theme="dark"] .opd-wait-sub {
     color: #afc4bc;
+}
+html[data-theme="dark"] .opd-wait-tag {
+    background: #161d19;
+    color: #89d8a9;
+}
+html[data-theme="dark"] .opd-wait-row.over .opd-wait-tag {
+    background: #211919;
+    color: #ffa698;
 }
 html[data-theme="dark"] .opd-wait-more {
     border: 1px solid #3a3546;
@@ -1548,6 +1565,9 @@ html[data-theme="dark"] .opd-drill-table th {
 html[data-theme="dark"] .opd-drill-table td {
     border-bottom: 1px solid #333a36;
 }
+html[data-theme="dark"] .opd-drill-link {
+    color: #9bc1fd;
+}
 html[data-theme="dark"] .bbh-wait {
     color: #afc4bc;
 }
@@ -1651,6 +1671,13 @@ html[data-theme="dark"] .er-theme.opd-theme {
     --er-line: #323a35;
     --er-card-line: #303b34;
     --er-row-bg: #161817;
+}
+html[data-theme="dark"] body .er-theme.opd-theme .opd-page-tab.active {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+    border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
+}
+html[data-theme="dark"] body .er-theme.opd-theme .opd-page-tab.active i {
+    background: rgba(22, 22, 22, 0.2);
 }
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi {
     border-top: 3px solid #303b35;
