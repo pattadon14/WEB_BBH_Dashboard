@@ -14,14 +14,14 @@
  *    Exit        = opd_dep_queue ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ (ออกใบนัด)
  *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน → การเงินกดเสร็จ · เกิน 60 นาที (SK_CASH_MAX) = ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง ไม่นับ
  *    รับยา       = OPD-RX-ENTRY ครั้งแรก → OPD-RX-DISPENSE เสร็จครั้งสุดท้าย
- *    รอทำหัตถการ = คิว 078 แถวแรกหลังแพทย์เข้าชื่อ: ส่งคิวถึง (queue_datetime) → ห้อง 078 รับผู้ป่วย (accept_datetime) แถวเดียวกัน
- *                  (ไม่ใช้ finish: ห้องทำแผลปิดคิวรวมตอนปิดห้อง · 1–9 ธ.ค. 2569 accept ครบ 99.6%, Median 3 นาที) · ยังไม่มีเป้า (null)
+ *    รอทำหัตถการ = คิวห้องหัตถการ (SK_PROC_DEPS: 078 ทำแผล/ฉีดยา, 061 พ่นยา Treatment) แถวแรกหลังแพทย์เข้าชื่อ: ส่งคิวถึง (queue_datetime) → ห้องรับผู้ป่วย (accept_datetime) แถวเดียวกัน
+ *                  (ไม่ใช้ finish: ห้องทำแผลปิดคิวรวมตอนปิดห้อง · 1–9 ธ.ค. 2569: 078 accept ครบ 99.6% Median 3 นาที, 061 มี 34 ราย accept ก่อนส่งคิว 15 ราย → ไม่นับในขั้นนี้) · เป้า 15 นาที
  *                  Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP
  *  - แต่ละขั้นคืน Median / Mean / Max · ทันเป้า/เกินเป้า เทียบ Mean (Min ไม่ส่ง: เป็น 0 แทบทุกขั้น เพราะมีรายที่กดสองจุดพร้อมกัน)
  *  - แถบสีแต่ละขั้น: ทันเป้า (≤ เป้า) / เกินเป้าไม่ถึง 2 เท่า / เกิน 2 เท่าของเป้า — นับราย
- *  - ห้องทำแผล walk-in (มีคิว 078 แต่ไม่พบแพทย์ OPD-DOCTOR) = งานของห้องทำแผล ไม่ใช่ OPD (ผู้ใช้ยืนยัน 10 ธ.ค. 2569) → ไม่นับทุกส่วนของ API นี้
+ *  - walk-in ห้องหัตถการ (มีคิว 078/061 แต่ไม่พบแพทย์ OPD-DOCTOR) = งานของห้องนั้น ไม่ใช่ OPD (ผู้ใช้ยืนยัน 078 10 ธ.ค. · 061 เพิ่ม 11 ธ.ค. 2569) → ไม่นับทุกส่วนของ API นี้
  *  - กลุ่ม (ทีมคุณภาพให้ประเมินผู้ป่วยหัตถการแยก): gen = ผู้ป่วยทั่วไป · proc = ผู้ป่วยแผนก OPD (OPD_MAIN_DEPS) ที่พบแพทย์แล้ว
- *          ส่งคิวไป 078 ห้องทำแผล/ฉีดยา (เดิมรวม doctor_operation ทุกแผนกและ 061 ซึ่งรวมห้องทำแผล walk-in ด้วย)
+ *          ส่งคิวไปห้องหัตถการ 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา Treatment (ผู้ใช้เพิ่ม 061 วันที่ 11 ธ.ค. 2569) · ไปห้องหัตถการก่อนพบแพทย์ไม่นับเป็นกลุ่มนี้
  *          gen + proc = ทุก visit ที่นับ · lab = มี Lab / X-ray / Ultrasound
  *          (lab_head, xray_report หรือส่งคิวไปแผนก Ultrasound) ทับกับ gen/proc ได้
  *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
@@ -53,7 +53,7 @@ const SK_SLA = [
     ['exit', 'Exit (รอใบนัด)', 'ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ', 10, 'เพิ่มเจ้าหน้าที่จุดออกใบนัดช่วงพีค'],
     ['cash', 'การเงิน', 'ส่งคิวถึงการเงิน → การเงินกดเสร็จ', 10, 'เปิดช่องรับเงินเพิ่มช่วงพีค'],
     ['rx', 'รับยา', 'รับใบสั่งยา → จ่ายยาเสร็จ', 20, 'เพิ่มเภสัชกร/ช่องจ่ายยาช่วงพีค'],
-    ['proc', 'รอทำหัตถการ', 'ส่งคิวถึงห้องทำแผล/ฉีดยา (078) → ห้อง 078 รับผู้ป่วย', 15, 'เพิ่มพยาบาลห้องทำแผล/ฉีดยาช่วงพีค'],
+    ['proc', 'รอทำหัตถการ', 'ส่งคิวถึงห้องหัตถการ (078 ทำแผล/ฉีดยา, 061 พ่นยา) → ห้องรับผู้ป่วย', 15, 'เพิ่มพยาบาลห้องทำแผล/ฉีดยา/พ่นยาช่วงพีค'],
 ];
 // ขั้นที่แสดงของแต่ละกลุ่ม (การ์ด 4 คอลัมน์ × 2 แถว รวมการ์ดเวลารวม) · กลุ่มหัตถการแสดงรอทำหัตถการแทนรอผล Lab (ดูได้ที่กลุ่ม Lab)
 const SK_GROUP_STEPS = ['gen' => ['wait_scr', 'wait_dr', 'dr', 'lab', 'exit', 'cash', 'rx'], 'proc' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx', 'proc'],
@@ -62,7 +62,7 @@ const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่�
 // ขั้น → คอลัมน์รหัสจุดบริการใน CTE v (null = Lab จุดเดียว)
 const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep'];
 const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
-const SK_PROC_DEPS = ['078'];   // 078 คัดกรองห้องทำแผล/ฉีดยา (061 Treatment ไม่นับ: ผู้ใช้ระบุเฉพาะ 078)
+const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา · 061 ห้องพ่นยา Treatment
 const SK_TARGET_D2D = 60;       // Door-to-Doctor (ลงทะเบียน → แพทย์เข้าชื่อครั้งแรก) ผู้ใช้กำหนด 9 ธ.ค. 2569
 // ในเวลาราชการ = จ.–ศ. ที่ไม่ใช่วันหยุด และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
 // วันหยุดราชการ = ตาราง holiday (ลงถึง 31 ธ.ค. 2568) หรือ emp_holiday (รายการวันหยุดของงานบุคคลใน HOSxP, มีปี 2569)
@@ -178,7 +178,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
             (COALESCE(t.fi, false) OR COALESCE(t.rxd, false) OR q.cf IS NOT NULL) ended,
             (o.opd AND pr.vn IS NOT NULL) is_proc,
-            (COALESCE(q.pq, false) AND t.dr IS NULL) wound,   -- ห้องทำแผล walk-in ไม่พบแพทย์ = ไม่ใช่ OPD
+            (COALESCE(q.pq, false) AND t.dr IS NULL) wound,   -- walk-in ห้องหัตถการ (078/061) ไม่พบแพทย์ = ไม่ใช่ OPD
             (lb.vn IS NOT NULL OR xr.vn IS NOT NULL OR COALESCE(q.uq, false)) is_lab
           FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
             LEFT JOIN q ON q.vn = o.vn LEFT JOIN pr ON pr.vn = o.vn LEFT JOIN xr ON xr.vn = o.vn
@@ -287,7 +287,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v15_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v16_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
@@ -458,7 +458,7 @@ try {
         // กลุ่ม lab ซ้อนกับ gen/proc → แยกยอดว่ามาจากกลุ่มไหน (proc = มีหัตถการ, ที่เหลือ = ทั่วไป)
         'groups' => array_map(fn($g, $name) => ['key' => $g, 'name' => $name, 'count' => $slaN[$g]]
             + ($g === 'lab' ? ['from_proc' => $labProc, 'from_gen' => $slaN[$g] - $labProc] : []), array_keys(SK_GROUPS), SK_GROUPS),
-        'wound_walkin' => $q['skip'],   // ห้องทำแผล walk-in ไม่พบแพทย์ ที่ไม่นับ
+        'wound_walkin' => $q['skip'],   // walk-in ห้องหัตถการ ไม่พบแพทย์ ที่ไม่นับ
         'over2' => ['visits' => $overN, 'steps' => $overSteps, 'rows' => $overRows],
         'funnel' => [$f('ลงทะเบียน', $cur['count']), $f('ซักประวัติ', $cur['scr']), $f('พบแพทย์', $cur['seen']),
             $f('ห้องยา', $cur['rx']), $f('ส่งชำระเงิน', $cur['paid']), $f('จบบริการ', $cur['fin'])],

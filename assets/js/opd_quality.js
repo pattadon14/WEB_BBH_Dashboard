@@ -92,17 +92,17 @@
     // เส้นทางของแต่ละกลุ่ม: [ชื่อจุด, ไอคอน, ขั้นที่นำมาถึงจุดนี้ (ป้ายนาทีบนเส้น) หรือข้อความคงที่]
     const J_HEAD = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse', 'wait_scr'], ['แพทย์เข้าชื่อ', 'fa-stethoscope', 'wait_dr'], ['ตรวจเสร็จ', 'fa-file-signature', 'dr']];
     const JOURNEY = [...J_HEAD, ['ผล Lab', 'fa-flask', 'lab'], ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา/กลับบ้าน', 'fa-house', 'rx']];
-    // หัตถการ: บางรายไปห้อง 078 ก่อนการเงิน/รับยา · Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP (ปกติ = กลับบ้าน, ผิดปกติ = กลับพบแพทย์)
+    // หัตถการ: ไปห้อง 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา (บางรายก่อนการเงิน/รับยา) · Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP (ปกติ = กลับบ้าน, ผิดปกติ = กลับพบแพทย์)
     const JOURNEY_PROC = [...J_HEAD, ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา', 'fa-pills', 'rx'],
-        ['ทำหัตถการ (078)', 'fa-syringe', 'proc'], ['Observe/กลับบ้าน', 'fa-eye', { text: '5–10 นาที', title: 'Observe หลังฉีดยา 5–10 นาที (ไม่มีบันทึกเวลาใน HOSxP) อาการปกติกลับบ้าน ผิดปกติกลับพบแพทย์' }]];
+        ['ทำหัตถการ (078/061)', 'fa-syringe', 'proc'], ['Observe/กลับบ้าน', 'fa-eye', { text: '5–10 นาที', title: 'Observe หลังฉีดยา 5–10 นาที (ไม่มีบันทึกเวลาใน HOSxP) อาการปกติกลับบ้าน ผิดปกติกลับพบแพทย์' }]];
     let slaData = null, slaGroup = 'gen';
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
         const lab = slaData.groups.find(g => g.key === 'lab');
         if (lab && lab.from_gen !== undefined) $('oq-groups-note').textContent =
-            `ทั่วไป + กลุ่มที่มีทำหัตถการ (ห้อง 078) = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + หัตถการ ${fmt(lab.from_proc)} ราย`
-            + (slaData.wound_walkin ? ` · ไม่นับผู้มาห้องทำแผลโดยไม่พบแพทย์ ${fmt(slaData.wound_walkin)} ราย (งานห้องทำแผล ไม่ใช่ OPD)` : '');
+            `ทั่วไป + กลุ่มที่มีทำหัตถการ (ห้อง 078 ทำแผล/ฉีดยา, 061 พ่นยา) = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + หัตถการ ${fmt(lab.from_proc)} ราย`
+            + (slaData.wound_walkin ? ` · ไม่นับผู้มาห้องหัตถการโดยไม่พบแพทย์ ${fmt(slaData.wound_walkin)} ราย (งานของห้องนั้น ไม่ใช่ OPD)` : '');
         const steps = slaData.sla[slaGroup];
         // เส้นทาง: ป้ายบนเส้นก่อนจุด = Mean ของขั้นที่นำมาถึงจุดนั้น (สีตามเป้า · ไม่มีเป้า = สีกลาง)
         $('oq-journey').innerHTML = (slaGroup === 'proc' ? JOURNEY_PROC : JOURNEY).map(([name, icon, key]) => {
