@@ -37,11 +37,11 @@ window.OPD_LAYOUT = (function () {
     CASH: { b: 'OPD', r: [99.5, 128, 12.5, 11], kind: 'rx', counter: true, cap: 21 },    // ห้องยา + การเงิน OPD รวม 42
     DRWW: { b: 'OPD', r: [87, 141, 12.4, 8], kind: 'walk', stand: true, open: true, short: 'รอส่งตรวจ/รอรับใบนัด' },
     // หน้าห้อง 1–5 ห้องละ 3 ที่นั่ง ตรงกับประตูห้อง (ห้อง 1–2 เตี้ยกว่าเพราะติดโต๊ะซักประวัติ)
-    W5:   { b: 'OPD', r: [99.4, 144, 4, 5.8],   kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 5' },
-    W4:   { b: 'OPD', r: [99.4, 149.8, 4, 5.8], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 4' },
-    W3:   { b: 'OPD', r: [99.4, 155.6, 4, 5.8], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 3' },
-    W2:   { b: 'OPD', r: [99.4, 161.4, 4, 3.9], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 2' },
-    W1:   { b: 'OPD', r: [99.4, 165.3, 4, 3.9], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'หน้าห้อง 1' },
+    W5:   { b: 'OPD', r: [99.4, 144, 4, 5.8],   kind: 'walk', cap: 3, open: true, front: 'x+', short: 'รอตรวจห้อง 5' },
+    W4:   { b: 'OPD', r: [99.4, 149.8, 4, 5.8], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'รอตรวจห้อง 4' },
+    W3:   { b: 'OPD', r: [99.4, 155.6, 4, 5.8], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'รอตรวจห้อง 3' },
+    W2:   { b: 'OPD', r: [99.4, 161.4, 4, 3.9], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'รอตรวจห้อง 2' },
+    W1:   { b: 'OPD', r: [99.4, 165.3, 4, 3.9], kind: 'walk', cap: 3, open: true, front: 'x+', short: 'รอตรวจห้อง 1' },
     SCRW: { b: 'OPD', r: [87, 149, 12.4, 19], kind: 'walk', cap: 64, open: true, rev: true },  // rev = เติมเก้าอี้จากแถวหน้า (ใกล้โต๊ะ)
     R5:   { b: 'OPD', r: [106.2, 144, 5.8, 5.8],   kind: 'room', room: true, wait: 'W5', short: 'ห้อง 5', gate: [[106.2, 146.9]] },
     R4:   { b: 'OPD', r: [106.2, 149.8, 5.8, 5.8], kind: 'room', room: true, wait: 'W4', short: 'ห้อง 4', gate: [[106.2, 152.7]] },
@@ -52,7 +52,7 @@ window.OPD_LAYOUT = (function () {
     // ห้อง 10 ชิดผนังหลังอาคาร · โต๊ะ 1–3 ชิดผนังซ้าย · ที่นั่งรอกลาง · ห้อง 11 ติดทางเดินหน้าห้อง 6–9 · คลินิกเด็ก + ห้องบัตร ติดถนน
     // shortcut: แปลนไม่มีจุดคลินิกเด็ก — วางหน้าห้อง 6 ฝั่งถนน แก้เมื่อหน่วยงานชี้ตำแหน่ง
     PED:  { b: 'OPD', r: [57, 164, 12, 9], kind: 'ped', counter: true, cap: 20 },
-    W6:   { b: 'OPD', r: [69, 164, 4, 9], kind: 'ped', stand: true, open: true, front: 'y-', short: 'หน้าห้อง 6' },
+    W6:   { b: 'OPD', r: [69, 164, 4, 9], kind: 'ped', stand: true, open: true, front: 'y-', short: 'รอตรวจห้อง 6' },
     // ประตูห้องตรวจหันเข้าจุดนั่งรอ ยกเว้นห้อง 6 (คลินิกเด็ก) และห้อง 10 (เปิดทางซ้าย)
     R9:   { b: 'OPD', r: [57, 158.2, 4.5, 5.8], kind: 'roomA', room: true, wait: 'W9', short: 'ห้อง 9', gate: [[59.25, 158.2]] },
     R8:   { b: 'OPD', r: [61.5, 158.2, 4.5, 5.8], kind: 'roomA', room: true, wait: 'W8', short: 'ห้อง 8', gate: [[63.75, 158.2]] },
@@ -61,11 +61,11 @@ window.OPD_LAYOUT = (function () {
     SCRA: { b: 'OPD', r: [60.5, 137, 10.2, 14], kind: 'appt', cap: 36, open: true, face: 'x-' },   // นั่งหันหน้าเข้าโต๊ะซักประวัติ 1–3
     DRWA: { b: 'OPD', r: [70.7, 146, 4.3, 10], kind: 'appt', stand: true, open: true, short: 'รอส่งตรวจ/รอรับใบนัด' },
     // หน้าห้อง 7–9 ห้องละ 3 ที่นั่ง · หน้าห้อง 10 มี 5 ตัว
-    W9:   { b: 'OPD', r: [57, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'หน้าห้อง 9' },
-    W8:   { b: 'OPD', r: [61.5, 151.2, 4.5, 4.8], kind: 'appt', cap: 3, open: true, front: 'y+', short: 'หน้าห้อง 8' },
-    W7:   { b: 'OPD', r: [66, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'หน้าห้อง 7' },
-    W10:  { b: 'OPD', r: [57, 128, 6, 7],         kind: 'appt', cap: 5, open: true, front: 'x+', short: 'หน้าห้อง 10' },
-    W11:  { b: 'OPD', r: [70.7, 137, 4.3, 9],     kind: 'appt', stand: true, open: true, front: 'x+', short: 'หน้าห้อง 11' },
+    W9:   { b: 'OPD', r: [57, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 9' },
+    W8:   { b: 'OPD', r: [61.5, 151.2, 4.5, 4.8], kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 8' },
+    W7:   { b: 'OPD', r: [66, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 7' },
+    W10:  { b: 'OPD', r: [57, 128, 6, 7],         kind: 'appt', cap: 5, open: true, front: 'x+', short: 'รอตรวจห้อง 10' },
+    W11:  { b: 'OPD', r: [70.7, 137, 4.3, 9],     kind: 'appt', stand: true, open: true, front: 'x+', short: 'รอตรวจห้อง 11' },
     R10:  { b: 'OPD', r: [63, 128, 6, 7], kind: 'roomA', room: true, wait: 'W10', short: 'ห้อง 10', gate: [[63, 131.5]] },
     // ห้อง 11 แพทย์มาช่วยตรวจตอนคนไข้เยอะ รับทั้งสองฝั่ง
     R11:  { b: 'OPD', r: [75, 141, 6, 7], kind: 'room', room: true, wait: 'W11', short: 'ห้อง 11', gate: [[75, 144.5]] },
@@ -88,7 +88,7 @@ window.OPD_LAYOUT = (function () {
     // shortcut: ที่นั่งคลินิกพิเศษยังไม่ได้รับแจ้ง ใช้ 40 ไปก่อน — แก้เมื่อหน่วยงานแจ้งจำนวนจริง
     SPC:  { b: 'SPC', r: [64, 96, 16, 16], kind: 'spc', counter: true, cap: 40, gate: [[64, 101]] },   // ประตูไปหน้าห้อง 14
     // ห้องตรวจ 14 (177) มุมซ้ายล่างของอาคารคลินิกพิเศษ ประตูเปิดเข้าจุดรอหน้าห้อง (ผู้ใช้กำหนด 8 ธ.ค. 2569) · shortcut: ขนาดห้อง/ที่นั่งกะเอง
-    W14:  { b: 'SPC', r: [58, 96, 6, 10], kind: 'appt', cap: 4, open: true, front: 'y+', short: 'หน้าห้อง 14' },
+    W14:  { b: 'SPC', r: [58, 96, 6, 10], kind: 'appt', cap: 4, open: true, front: 'y+', short: 'รอตรวจห้อง 14' },
     R14:  { b: 'SPC', r: [58, 106, 6, 6], kind: 'roomA', room: true, wait: 'W14', short: 'ห้อง 14', gate: [[61, 106]] },
     // ที่นั่ง 6 · โต๊ะบริการ 3 (หน่วยงานแจ้ง 8 ธ.ค. 2569) · shortcut: ขนาดห้องยังกะเอง — แก้เมื่อได้ขนาดจริง
     RIGHT: { b: 'RIGHT', r: [72, 116, 9, 7], kind: 'room2', cap: 6, face: 'x-', top: 4.6 }
