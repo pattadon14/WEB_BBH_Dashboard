@@ -91,6 +91,7 @@ try {
     ==========================
     สถานะการตรวจ (นับ visit ในชุด OPD เดียวกับยอดรวม โดยดูจากบันทึกเวลาใน ovst_service_time)
     - ตรวจเสร็จแล้ว : มีบันทึกพบแพทย์ (OPD-DOCTOR) แม้ยังรอยา/การเงินอยู่
+    - ไม่นับ Telemed/ไปรษณีย์ (OPD_REMOTE_DEPS_SQL) ในช่องรอ เพราะผู้ป่วยไม่ได้มา รพ. ไปอยู่ช่องไม่มีบันทึกพบแพทย์
     - รอซักประวัติ  : ยังไม่มีบันทึกซักประวัติและพบแพทย์ ยังไม่กลับบ้าน ไม่ Admit
     - รอตรวจ       : ซักประวัติแล้ว ยังไม่พบแพทย์ ยังไม่กลับบ้าน ไม่ Admit
                      และไม่ได้อยู่ที่การเงิน/ห้องยา/Exit (ผ่านจุดตรวจไปแล้ว)
@@ -109,7 +110,8 @@ try {
         FROM (
             SELECT
                 o.cur_dep,
-                o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999' AS in_service,
+                o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999'
+                    AND o.main_dep NOT IN (" . OPD_REMOTE_DEPS_SQL . ") AS in_service,
                 EXISTS (SELECT 1 FROM ovst_service_time s
                         WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-SCREEN') AS screen,
                 EXISTS (SELECT 1 FROM ovst_service_time s
