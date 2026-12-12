@@ -3,7 +3,7 @@
  * รายชื่อผู้มารับบริการของตำบลที่คลิกบนแผนที่หน้าแรก (assets/js/home_area.js → bbh_drill.js แสดงหน้าละ 50 คน)
  * GET api/home_area_list.php?tmb=200201&p=30d|month|fy
  *  นิยามเดียวกับ api/home_area.php: ทุก visit ใน ovst ช่วงเดียวกัน · พื้นที่ = ที่อยู่ปัจจุบันในทะเบียน (patient.chw+amp+tmb)
- *  1 แถว = 1 คน (HN) → จำนวนแถว = ยอด "คน" ของตำบลนั้นบนการ์ด · visits = จำนวนครั้งในช่วง
+ *  1 แถว = 1 คน (HN) → จำนวนแถว = ยอด "คน" ของตำบลนั้นบนการ์ด · visits = จำนวนครั้งในช่วง · pttype = สิทธิของครั้งล่าสุดในช่วง
  *  ข้อมูลส่วนบุคคล (PDPA): ต้อง login Provider ID · ไม่ cache ลงดิสก์ · แสดงหมู่ที่ ไม่แสดงบ้านเลขที่
  */
 require_once __DIR__ . '/../auth/provider.php';
@@ -41,14 +41,16 @@ try {
           CASE p.sex WHEN '1' THEN 'ชาย' WHEN '2' THEN 'หญิง' ELSE '' END AS sex,
           EXTRACT(YEAR FROM AGE(v.last_visit, p.birthday))::int AS age,
           NULLIF(TRIM(p.moopart), '') AS moo,
-          v.visits, v.first_visit, v.last_visit
+          v.visits, v.first_visit, v.last_visit, COALESCE(pt.name, v.pttype) AS pttype
         FROM (
-          SELECT o.hn, COUNT(*) visits, MIN(o.vstdate) first_visit, MAX(o.vstdate) last_visit
+          SELECT o.hn, COUNT(*) visits, MIN(o.vstdate) first_visit, MAX(o.vstdate) last_visit,
+            (ARRAY_AGG(o.pttype ORDER BY o.vstdate DESC, o.vsttime DESC))[1] pttype   -- สิทธิของครั้งล่าสุดในช่วง
           FROM ovst o
           WHERE o.vstdate BETWEEN :d1 AND :d2
           GROUP BY o.hn
         ) v
         JOIN patient p ON p.hn = v.hn
+        LEFT JOIN pttype pt ON pt.pttype = v.pttype
         WHERE p.chwpart = :chw AND p.amppart = :amp AND p.tmbpart = :tmb
         ORDER BY v.visits DESC, v.last_visit DESC");
     $stmt->execute([':d1' => $d1, ':d2' => $today, ':chw' => substr($tmb, 0, 2), ':amp' => substr($tmb, 2, 2), ':tmb' => substr($tmb, 4, 2)]);
