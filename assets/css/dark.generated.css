@@ -679,6 +679,9 @@ html[data-theme="dark"] .er-theme.opd-theme.ipd-theme {
     --er-card-line: #2f3946;
     --er-row-bg: #17181a;
 }
+html[data-theme="dark"] .er-theme.ipd-page .bbh-seg button[aria-pressed="true"] {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+}
 html[data-theme="dark"] .er-theme.ipd-page .ward-rate-success {
     color: #89d8a9;
 }

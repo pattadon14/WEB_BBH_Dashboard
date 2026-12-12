@@ -34,6 +34,14 @@
 
 /* ตัวเลือกช่วงเวลาบนแถบหัว */
 .er-theme.ipd-page .er-mast .bbh-period { margin: 0; }
+/* ปุ่มนูน 3D แบบแท็บที่เลือกของหน้า OPD (opd_theme.css .opd-tool-btn.is-3d) สีน้ำเงินตาม --er-solid · ปุ่มหน้าแรกอยู่ซ้าย */
+.er-theme.ipd-page .opd-tool-btn.is-3d { margin-left: 0; }
+/* ช่วงเวลาที่เลือก (วันนี้ / เดือนนี้ / ปีงบ) นูนแบบเดียวกัน */
+:root .er-theme.ipd-page .bbh-seg button[aria-pressed="true"] {
+    color: var(--er-on-solid);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 8px 16px -8px var(--er-solid);
+}
 /* custom.css ตั้ง #budget-date-text เป็นเขียวบนพื้นขาว → บนแถบหัวใช้สีของแถบ (id ต้องชนะ specificity) */
 :root .er-theme.ipd-page .er-mast #budget-date-text { color: var(--er-on-mast-dim); font-size: inherit; }
 /* 2–4: สามการ์ดในแถวเดียว (er-cols ตั้งไว้ 4) → ≤991 ทีละการ์ด */
