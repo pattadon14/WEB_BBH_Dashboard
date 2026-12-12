@@ -1669,6 +1669,16 @@ html[data-theme="dark"] .er-theme.opd-theme {
     --er-card-line: #303b34;
     --er-row-bg: #161817;
 }
+html[data-theme="dark"] .er-theme.opd-theme .opd-tool-btn.is-3d {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+    border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
+}
+html[data-theme="dark"] .er-theme.opd-theme .opd-tool-btn.is-3d i {
+    background: rgba(22, 22, 22, 0.2);
+}
+html[data-theme="dark"] .er-theme.opd-theme .opd-tool-btn.is-3d:hover {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+}
 html[data-theme="dark"] body .er-theme.opd-theme .opd-page-tab.active {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
     border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
