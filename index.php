@@ -223,11 +223,10 @@ $services = [
                         <div class="area-map">
                             <div id="hx-area-map"><p class="fin-msg">กำลังโหลด…</p></div>
                             <div class="area-legend" aria-hidden="true"><span>น้อย</span><i class="a-l1"></i><i class="a-l2"></i><i class="a-l3"></i><i class="a-l4"></i><i class="a-l5"></i><span>มาก</span></div>
-                            <p class="area-src">ขอบเขตตำบล: <a href="https://github.com/prasertcbs/thailand_gis" target="_blank" rel="noopener">github.com/prasertcbs/thailand_gis</a></p>
                         </div>
                         <div class="area-side">
                             <div class="area-sum" id="hx-area-sum"></div>
-                            <h3 class="area-h">10 ตำบลที่มีผู้มารับบริการมากที่สุด</h3>
+                            <h3 class="area-h">10 ตำบลที่มีผู้มารับบริการมากที่สุด <small>(คน)</small></h3>
                             <ol class="area-top" id="hx-area-top"></ol>
                         </div>
                     </div>

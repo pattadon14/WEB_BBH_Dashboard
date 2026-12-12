@@ -80,11 +80,13 @@
         const top = d.rows.slice(0, 10), topMax = Math.max(1, ...top.map(r => r.persons));
         $('hx-area-top').innerHTML = top.map((r, i) => {
             const [t, rest] = split(r.name);
-            return `<li data-code="${r.code}" tabindex="0" role="button" aria-label="ต.${esc(t)} ${fmt(r.persons)} คน คลิกดูรายชื่อ"><span class="a-rank">${i + 1}</span><span class="a-nm"><b>ต.${esc(t)}</b><small>${esc(rest)}</small></span>`
-                + `<span class="a-num"><b>${fmt(r.persons)}</b> คน<small>${fmt(r.visits)} ครั้ง · ${pct(r.persons, tot)}%</small></span>`
+            const amp = rest.replace(/\s*จ\.\S+$/, '');   // "อ.บ้านบึง จ.ชลบุรี" → "อ.บ้านบึง" (ตัด จ. เพื่อให้พอดีช่องแคบ ชื่อเต็มอยู่ใน title)
+            return `<li data-code="${r.code}" tabindex="0" role="button" title="ต.${esc(t)} ${esc(rest)}: ${fmt(r.persons)} คน ${fmt(r.visits)} ครั้ง" aria-label="ต.${esc(t)} ${esc(amp)} ${fmt(r.persons)} คน ${fmt(r.visits)} ครั้ง คลิกดูรายชื่อ">`
+                + `<span class="a-rank">${i + 1}</span><span class="a-nm"><b>ต.${esc(t)}</b><small>${esc(amp)}</small></span>`
+                + `<span class="a-num"><b>${fmt(r.persons)}</b><small>${pct(r.persons, tot)}%</small></span>`
                 + `<span class="a-bar" aria-hidden="true"><i style="width:${(r.persons * 100 / topMax).toFixed(1)}%"></i></span></li>`;
         }).join('');
-        $('hx-area-note').textContent = `${thRange(d.d1, d.d2)} · นับตามที่อยู่ปัจจุบันในทะเบียนผู้ป่วย`
+        $('hx-area-note').textContent = `${thRange(d.d1, d.d2)} · นับเฉพาะผู้ที่ยังมีชีวิต ตามที่อยู่ปัจจุบันในทะเบียนผู้ป่วย`
             + (d.other.persons ? ` · พื้นที่นอกแผนที่ที่มีน้อยกว่า ${d.small_n} คน และที่อยู่ไม่ระบุ รวม ${fmt(d.other.persons)} คน ไม่แสดงรายตำบล` : '');
     }
 

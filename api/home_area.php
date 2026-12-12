@@ -2,7 +2,8 @@
 /*
  * ผู้มารับบริการตามพื้นที่ (ตำบล) — การ์ดแผนที่หน้าแรก (assets/js/home_area.js)
  *  นิยาม: ทุก visit ใน ovst (ทุกจุดบริการ) ในช่วงที่เลือก · พื้นที่ = ที่อยู่ปัจจุบันในทะเบียนผู้ป่วย (patient.chwpart+amppart+tmbpart)
- *         ไม่ใช่ที่อยู่ ณ วันที่มารับบริการ · คน = HN ไม่ซ้ำ (1 คน มีที่อยู่เดียว ยอดคนทุกตำบลรวมกัน = คนทั้งหมด)
+ *         ไม่ใช่ที่อยู่ ณ วันที่มารับบริการ · ไม่นับผู้เสียชีวิตแล้ว (patient.death='Y' หรือมี deathday — ปีงบ 2570 ตรงกับตาราง death ทุกคน)
+ *         คน = HN ไม่ซ้ำ (1 คน มีที่อยู่เดียว ยอดคนทุกตำบลรวมกัน = คนทั้งหมด)
  *  ?p=30d (30 วันล่าสุด รวมวันนี้, ค่าเริ่มต้น) | month (เดือนนี้) | fy (ปีงบนี้ ต.ค.–วันนี้)
  *  ยอดรวมเท่านั้น ไม่มีรายชื่อ แต่ต้อง login (ตำบลไกลที่มี 1–2 คนอาจพอเดาตัวได้)
  *  ตำบลนอกแผนที่ (assets/geo/banbueng_tambon.geojson) ที่มีน้อยกว่า SMALL_N คน รวมเป็น "อื่น ๆ"
@@ -27,7 +28,7 @@ $d1 = match ($p) {
     'fy' => (date('n') >= 10 ? date('Y') : date('Y') - 1) . '-10-01',
     default => date('Y-m-d', strtotime('-29 days')),
 };
-api_cache("home_area_{$p}_{$today}", 600);
+api_cache("home_area_v2_{$p}_{$today}", 600);
 require_once __DIR__ . '/../config/database.php';
 
 try {
@@ -42,6 +43,7 @@ try {
         JOIN patient p ON p.hn = o.hn
         LEFT JOIN thaiaddress t ON t.codetype = '3' AND t.chwpart = p.chwpart AND t.amppart = p.amppart AND t.tmbpart = p.tmbpart
         WHERE o.vstdate BETWEEN :d1 AND :d2
+          AND COALESCE(p.death, 'N') <> 'Y' AND p.deathday IS NULL   -- เฉพาะผู้ที่ยังมีชีวิต (ผู้ใช้กำหนด 12 ธ.ค. 2569)
         GROUP BY 1");
     $stmt->execute([':d1' => $d1, ':d2' => $today]);
 

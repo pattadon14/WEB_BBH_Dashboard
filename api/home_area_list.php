@@ -52,6 +52,7 @@ try {
         JOIN patient p ON p.hn = v.hn
         LEFT JOIN pttype pt ON pt.pttype = v.pttype
         WHERE p.chwpart = :chw AND p.amppart = :amp AND p.tmbpart = :tmb
+          AND COALESCE(p.death, 'N') <> 'Y' AND p.deathday IS NULL   -- เฉพาะผู้ที่ยังมีชีวิต ตรงกับ home_area.php
         ORDER BY v.visits DESC, v.last_visit DESC");
     $stmt->execute([':d1' => $d1, ':d2' => $today, ':chw' => substr($tmb, 0, 2), ':amp' => substr($tmb, 2, 2), ':tmb' => substr($tmb, 4, 2)]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
