@@ -38,3 +38,21 @@ html[data-theme="dark"] .pdpa { --pd-bg: #17211d; --pd-ink: #e8f0ec; --pd-muted:
 .pdpa > footer > button:hover { background: #0f5c38; }
 .pdpa > footer > :focus-visible { outline: 3px solid var(--pd-g); outline-offset: 2px; }
 @media (max-width: 480px) { .pdpa > footer { flex-direction: column-reverse; } }
+/* ปุ่ม "ประกาศ PDPA" มุมขวาล่าง (เปิดอ่านข้อตกลงซ้ำ) — อยู่ใต้แถบบน/เมนู (z 1025+) */
+.pdpa-open {
+    --pd-bg: #fff; --pd-g: #157347; --pd-soft: #e6f4ec;
+    position: fixed; right: 16px; bottom: 16px; z-index: 1020;
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
+    border: 1.5px solid var(--pd-g); border-radius: 999px; background: var(--pd-bg); color: var(--pd-g);
+    font: 600 15px/1 Prompt, Kanit, sans-serif; cursor: pointer;
+    box-shadow: 0 6px 18px -6px rgba(19, 32, 26, .35);
+    transition: background-color 150ms ease;
+}
+html[data-theme="dark"] .pdpa-open { --pd-bg: #17211d; --pd-g: #6fd3a0; --pd-soft: #203a2d; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .7); }
+.pdpa-open:hover { background: var(--pd-soft); }
+.pdpa-open:focus-visible { outline: 3px solid var(--pd-g); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pdpa-open { transition: none; } }
+@media print { .pdpa-open { display: none; } }
+/* เว้นที่ให้ปุ่มในแถบลิขสิทธิ์ท้ายหน้า (sidebar.css .bbh-footer) ไม่ให้ปุ่มทับข้อความ */
+body:has(.pdpa-open) .bbh-footer { padding-inline: 190px; }
+@media (max-width: 767.98px) { body:has(.pdpa-open) .bbh-footer { padding-inline: 16px; padding-bottom: 72px; } }

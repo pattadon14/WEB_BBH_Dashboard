@@ -1,6 +1,7 @@
 <?php
 /*
- * ข้อตกลงการใช้ข้อมูลผู้ป่วย (PDPA) — ขึ้นทุกหน้าหลังเข้าสู่ระบบ ยอมรับครั้งเดียวต่อการเข้าสู่ระบบ
+ * ข้อตกลงการใช้ข้อมูลผู้ป่วย (PDPA) — ขึ้นทุกหน้าหลังเข้าสู่ระบบ ยอมรับวันละครั้ง (ขึ้นใหม่เมื่อขึ้นวันใหม่ หรือเข้าสู่ระบบใหม่ · ผู้ใช้กำหนด 12 ธ.ค. 2569)
+ * ปุ่ม "ประกาศ PDPA" มุมขวาล่าง เปิดอ่านซ้ำได้ตลอด
  * include หลัง <body> · หน้าเว็บเช็ค window.bbhPdpaOk หรือรอ event "bbh-pdpa" ก่อนโหลดชื่อผู้ป่วยได้
  * ผู้ที่ไม่ได้เข้าสู่ระบบไม่เห็นข้อมูลผู้ป่วยรายคน จึงไม่แสดง
  */
@@ -41,18 +42,22 @@ $pdpaKey = substr(hash('sha256', 'pdpa' . session_id()), 0, 16);
         <button type="button" id="pdpaOk">รับทราบและยอมรับ</button>
     </footer>
 </dialog>
+<button type="button" class="pdpa-open" id="pdpaOpen" aria-haspopup="dialog"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ประกาศ PDPA</button>
 <script>
 (function () {
-    var key = '<?= $pdpaKey ?>', box = document.getElementById('pdpa');
+    // วันที่ตามเครื่องผู้ใช้ (เวลาไทย) — เซิร์ฟเวอร์เป็น UTC จึงไม่ใช้วันที่ฝั่ง PHP
+    var key = '<?= $pdpaKey ?>|' + new Date().toLocaleDateString('sv'), box = document.getElementById('pdpa');
     try { window.bbhPdpaOk = localStorage.getItem('bbh-pdpa') === key; } catch (e) {}
-    if (window.bbhPdpaOk) return;
     box.addEventListener('close', function () { if (!window.bbhPdpaOk) box.showModal(); });   // กด Esc ไม่ถือว่ายอมรับ
+    document.getElementById('pdpaOpen').onclick = function () { box.showModal(); };   // ยอมรับแล้ว: อ่านซ้ำ ปิดด้วย Esc หรือปุ่มยอมรับ
     document.getElementById('pdpaOk').onclick = function () {
+        var first = !window.bbhPdpaOk;
         window.bbhPdpaOk = true;
         try { localStorage.setItem('bbh-pdpa', key); } catch (e) {}
         box.close();
-        document.dispatchEvent(new Event('bbh-pdpa'));
+        if (first) document.dispatchEvent(new Event('bbh-pdpa'));   // หน้าเว็บโหลดชื่อผู้ป่วยครั้งเดียว ไม่ยิงซ้ำตอนอ่านซ้ำ
     };
+    if (window.bbhPdpaOk) return;
     box.showModal();
     document.getElementById('pdpaOk').focus({ preventScroll: true });
 })();
