@@ -1116,6 +1116,64 @@ html[data-theme="dark"] .oq-sc-total .oq-sc-meta b {
 html[data-theme="dark"] .oq-sc-total .oq-band {
     background: rgba(22, 22, 22, 0.2);
 }
+html[data-theme="dark"] .oq-sc-hero .er-info-btn {
+    background: rgba(22, 22, 22, 0.2);
+    color: #fff;
+}
+html[data-theme="dark"] .oq-sc-hero .er-info-btn:hover {
+    background: rgba(22, 22, 22, 0.35);
+    color: #fff;
+}
+html[data-theme="dark"] .oq-sc-hero.is-bad,
+html[data-theme="dark"] .oq-sc-hero.is-bad:hover {
+    background: linear-gradient(135deg, #8f1b1b, #c62828);
+}
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-desc,
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-val small,
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-meta,
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-foot,
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-cmp {
+    color: #ffe1dd;
+}
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-val,
+html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-val b {
+    color: #fff;
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn,
+html[data-theme="dark"] .oq-sc-hero.is-warn:hover {
+    background: linear-gradient(135deg, #3a2700, #2d2201);
+    color: #ecd9b7;
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-val,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-val b,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-meta b,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-name {
+    color: #ecdec1;
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-desc,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-val small,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-meta,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-foot,
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp {
+    color: #e9cd9d;
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp.up {
+    color: #8fdcaf;
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp.down {
+    color: #feb3aa;
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn .oq-band {
+    background: rgba(0, 0, 0, .14);
+}
+html[data-theme="dark"] .oq-sc-hero.is-warn .er-info-btn,
+html[data-theme="dark"] .oq-sc-hero.is-warn .er-info-btn:hover {
+    background: rgba(0, 0, 0, .12);
+    color: #ecdec1;
+}
+html[data-theme="dark"] .oq-note-key {
+    color: #fea095;
+}
 html[data-theme="dark"] .oq-legend {
     color: #bcc7d8;
 }

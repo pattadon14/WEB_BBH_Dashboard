@@ -142,7 +142,7 @@
         };
         // เวลารวมต่อราย = การ์ดใหญ่ใต้หัวข้อ (ผู้ใช้กำหนด 12 ธ.ค. 2569) ตามกลุ่มที่เลือก
         const t = slaData.totals[slaGroup];
-        const total = `<div class="oq-sc oq-sc-total oq-sc-hero"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>${pill(lvPct(t))}</span>`
+        const total = `<div class="oq-sc oq-sc-total oq-sc-hero${lvPct(t) ? ' is-' + lvPct(t) : ''}"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>${pill(lvPct(t))}</span>`
             + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
             + body(t, slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.p50, t.p50_prev), `<span>${bandText(t, t.target)}</span>`) + '</div>';
         $('oq-total').innerHTML = total;

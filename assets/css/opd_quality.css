@@ -142,15 +142,33 @@
 .oq-sc-total .oq-band { background: rgba(255, 255, 255, .2); }
 .oq-sc-total .oq-sc-foot { font-size: 1rem; }
 /* เวลารวมต่อราย การ์ดใหญ่ใต้หัวข้อ: ชื่อ/คำอธิบาย/เทียบช่วงก่อน | Median ใหญ่ | แถบสี + สัดส่วน */
-.oq-sc-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.4fr); align-items: center; gap: 4px 28px; margin-bottom: 16px; padding: 16px 22px; }
+.oq-sc-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 360px); align-items: center; gap: 4px 32px; margin-bottom: 16px; padding: 16px 22px; }
 .oq-sc-hero > .oq-sc-top { grid-column: 1; grid-row: 1; justify-content: flex-start; }
 .oq-sc-hero > .oq-sc-desc { grid-column: 1; grid-row: 2; }
 .oq-sc-hero > .oq-sc-cmp { grid-column: 1; grid-row: 3; }
-.oq-sc-hero > .oq-sc-mid { grid-column: 2; grid-row: 1 / 4; gap: 4px 22px; }
+.oq-sc-hero > .oq-sc-mid { grid-column: 2; grid-row: 1 / 4; gap: 4px 26px; }
 .oq-sc-hero > .oq-band { grid-column: 3; grid-row: 1 / 3; align-self: end; height: 12px; }
 .oq-sc-hero > .oq-sc-foot { grid-column: 3; grid-row: 3; }
 .oq-sc-hero .oq-sc-name { font-size: 1.35rem; }
-.oq-sc-hero .oq-sc-val b { font-size: 3rem; }
+.oq-sc-hero .oq-sc-val { font-size: 1.7rem; }
+.oq-sc-hero .oq-sc-val b { font-size: 4rem; line-height: 1; }
+.oq-sc-hero .oq-sc-meta { font-size: 1.2rem; }
+/* ปุ่ม (i) บนพื้นสี: วงกลมโปร่งแสง ไอคอนขาวชัดเต็ม */
+.oq-sc-hero .er-info-btn { opacity: 1; background: rgba(255, 255, 255, .2); color: #fff; }
+.oq-sc-hero .er-info-btn:hover { background: rgba(255, 255, 255, .35); color: #fff; }
+/* พื้นการ์ดตามสถานะ: ทันเป้า = เขียว (ค่าตั้งต้น) · ใกล้เกินเป้า = เหลือง (ตัวอักษรเข้ม) · เกินเป้า = แดง */
+.oq-sc-hero.is-bad, .oq-sc-hero.is-bad:hover { background: linear-gradient(135deg, #8f1b1b, #c62828); }
+.oq-sc-hero.is-bad .oq-sc-desc, .oq-sc-hero.is-bad .oq-sc-val small, .oq-sc-hero.is-bad .oq-sc-meta, .oq-sc-hero.is-bad .oq-sc-foot, .oq-sc-hero.is-bad .oq-sc-cmp { color: #ffe1dd; }
+.oq-sc-hero.is-bad .oq-sc-val, .oq-sc-hero.is-bad .oq-sc-val b { color: #fff; }
+/* แถบสีบนพื้นสี: ขอบให้แยกช่วงสีออกจากพื้นการ์ด */
+.oq-sc-hero .oq-band { box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); }
+.oq-sc-hero.is-warn, .oq-sc-hero.is-warn:hover { background: linear-gradient(135deg, #f5b100, #fdd047); color: #2b1d00; }
+.oq-sc-hero.is-warn .oq-sc-val, .oq-sc-hero.is-warn .oq-sc-val b, .oq-sc-hero.is-warn .oq-sc-meta b, .oq-sc-hero.is-warn .oq-sc-name { color: #1f1500; }
+.oq-sc-hero.is-warn .oq-sc-desc, .oq-sc-hero.is-warn .oq-sc-val small, .oq-sc-hero.is-warn .oq-sc-meta, .oq-sc-hero.is-warn .oq-sc-foot, .oq-sc-hero.is-warn .oq-sc-cmp { color: #4a3300; }
+.oq-sc-hero.is-warn .oq-sc-cmp.up { color: #05603a; }
+.oq-sc-hero.is-warn .oq-sc-cmp.down { color: #8f1b1b; }
+.oq-sc-hero.is-warn .oq-band { background: rgba(0, 0, 0, .14); box-shadow: 0 0 0 2px rgba(31, 21, 0, .55); }
+.oq-sc-hero.is-warn .er-info-btn, .oq-sc-hero.is-warn .er-info-btn:hover { background: rgba(0, 0, 0, .12); color: #1f1500; }
 @media (max-width: 991.98px) {
     .oq-sc-hero { grid-template-columns: minmax(0, 1fr) auto; }
     .oq-sc-hero > .oq-sc-mid { grid-column: 2; grid-row: 1 / 4; }
@@ -158,8 +176,11 @@
 }
 @media (max-width: 575.98px) {
     .oq-sc-hero { display: flex; padding: 14px 16px; }
-    .oq-sc-hero .oq-sc-val b { font-size: 2.4rem; }
+    .oq-sc-hero > .oq-band { align-self: stretch; }
+    .oq-sc-hero .oq-sc-val { font-size: 1.4rem; }
+    .oq-sc-hero .oq-sc-val b { font-size: 3rem; }
 }
+.oq-note-key { color: #c62828; }   /* เกณฑ์ผ่าน: สีแดงให้เห็นชัด (ผู้ใช้กำหนด) */
 .oq-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; padding: 0; list-style: none; color: #4b5563; font-size: 1.1rem; }
 .oq-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%; vertical-align: middle; }
 @media (max-width: 1199.98px) { .oq-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
