@@ -43,26 +43,8 @@
 
 /* แถบบน: กลับหน้าแรก | แท็บ | 3D Monitor — ปุ่มพื้นฐาน (.opd-toolbar / .opd-tool-btn) อยู่ใน er_theme.css ใช้ร่วมกับหน้า ER / IPD */
 .er-theme.opd-theme .opd-toolbar .opd-page-tabs { flex: 0 1 auto; }
-/* ปุ่ม Real time Monitor: ปุ่มนูนแบบเดียวกับแท็บที่เลือก (ไล่สีเขียว แสงขอบบน เงาใต้ปุ่ม ไอคอนในเม็ดกลม) */
-.er-theme.opd-theme .opd-tool-btn.is-3d {
-    margin-left: auto; padding: 5px 18px 5px 6px; border-radius: 12px; color: var(--er-on-solid);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
-    border-color: color-mix(in srgb, var(--er-solid) 70%, #fff);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 10px 20px -10px var(--er-solid);
-    transition: background-color .2s ease, box-shadow .2s ease, filter .2s ease;
-}
-.er-theme.opd-theme .opd-tool-btn.is-3d i {
-    display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
-    background: rgba(255, 255, 255, .2); font-size: .95em;
-}
-.er-theme.opd-theme .opd-tool-btn.is-3d:hover {
-    color: var(--er-on-solid); filter: brightness(1.06);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 14px 24px -10px var(--er-solid);
-}
-/* กดลง: เงาด้านในแทนเงานอก ให้รู้สึกเหมือนปุ่มยุบ */
-.er-theme.opd-theme .opd-tool-btn.is-3d:active { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .25); filter: none; }
-@media (prefers-reduced-motion: reduce) { .er-theme.opd-theme .opd-tool-btn.is-3d { transition: none; } }
+/* ปุ่ม Real time Monitor ชิดขวา · หน้าตาปุ่มนูน 3D (.is-3d) อยู่ใน er_theme.css */
+.er-theme.opd-theme .opd-tool-btn.is-3d { margin-left: auto; }
 
 /* ป้าย Live บนแถบหัว: อยู่ใน er_theme.css (ใช้ร่วมกับหน้า ER / IPD) */
 

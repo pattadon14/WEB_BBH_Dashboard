@@ -506,6 +506,19 @@ html[data-theme="dark"] .er-theme {
 html[data-theme="dark"] .er-theme .er-info-dlg::backdrop {
     background: rgba(20, 8, 8, .45);
 }
+html[data-theme="dark"] .er-theme:not(.anc-page) .bbh-seg button[aria-pressed="true"] {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+}
+html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+    border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
+}
+html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d i {
+    background: rgba(22, 22, 22, 0.2);
+}
+html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d:hover {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+}
 html[data-theme="dark"] .er-theme {
     --er-ref-in-bg: #141d1c;
     --er-ref-in-text: #7bd2c8;
@@ -678,9 +691,6 @@ html[data-theme="dark"] .er-theme.opd-theme.ipd-theme {
     --er-line: #323842;
     --er-card-line: #2f3946;
     --er-row-bg: #17181a;
-}
-html[data-theme="dark"] .er-theme.ipd-page .bbh-seg button[aria-pressed="true"] {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
 }
 html[data-theme="dark"] .er-theme.ipd-page .ward-rate-success {
     color: #89d8a9;
@@ -1671,16 +1681,6 @@ html[data-theme="dark"] .er-theme.opd-theme {
     --er-line: #323a35;
     --er-card-line: #303b34;
     --er-row-bg: #161817;
-}
-html[data-theme="dark"] .er-theme.opd-theme .opd-tool-btn.is-3d {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
-    border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
-}
-html[data-theme="dark"] .er-theme.opd-theme .opd-tool-btn.is-3d i {
-    background: rgba(22, 22, 22, 0.2);
-}
-html[data-theme="dark"] .er-theme.opd-theme .opd-tool-btn.is-3d:hover {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
 }
 html[data-theme="dark"] body .er-theme.opd-theme .opd-page-tab.active {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
