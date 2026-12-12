@@ -465,6 +465,8 @@ html[data-theme="dark"] #hx .area-map .a-name.is-on-dark { fill: #06140d; stroke
 #hx .area-legend i.a-l4 { background: var(--a-l4); } #hx .area-legend i.a-l5 { background: var(--a-l5); }
 #hx .area-legend span:first-child { margin-right: 4px; } #hx .area-legend span:last-child { margin-left: 4px; }
 #hx .area-src { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+#hx .area-src a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+#hx .area-src a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 #hx .area-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 #hx .area-sum > div { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rim); background: var(--glass-2); }
 #hx .area-sum b { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
