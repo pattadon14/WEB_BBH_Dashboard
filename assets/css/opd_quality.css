@@ -254,3 +254,16 @@ th.num .oq-sort { justify-content: flex-end; }
 .oq-sc-total .oq-sc-cmp { color: #d6efe2; }
 .oq-sc-total .oq-sc-cmp.up { color: #b7f5d0; }
 .oq-sc-total .oq-sc-cmp.down { color: #ffd2cc; }
+/* Alert & Action บนมือถือ: แถวละการ์ด หัวคอลัมน์อยู่ซ้าย ค่าอยู่ขวา (5 คอลัมน์บีบจนตัดคำทีละคำ) */
+@media (max-width: 575.98px) {
+    .oq-table-stack thead { display: none; }
+    .oq-table-stack, .oq-table-stack tbody, .oq-table-stack tr, .oq-table-stack td { display: block; width: 100%; }
+    .oq-table-stack tr { padding: 10px 0; border-bottom: 1px solid #e3e9e5; }
+    .oq-table-stack td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 0; border: 0; text-align: right !important; }
+    .oq-table-stack td::before { content: attr(data-label); flex: none; color: #5f6b76; text-align: left; }
+    .oq-table-stack td:first-child { display: block; padding-bottom: 4px; font-weight: 700; font-size: 1.15rem; text-align: left !important; }
+    .oq-table-stack td:first-child::before, .oq-table-stack td.oq-td-empty { display: none; }
+    /* รอเกิน 2 ชม.: เวลาให้ตัดเป็น 2 บรรทัด (ชม. / นาที) คอลัมน์ Median จะได้ไม่ล้นขวา */
+    .oq-over td { white-space: normal !important; }
+}
+#oq-hours { color: #1f2937; }   /* ยอดบนแท่ง (stackLabels color: currentColor) */

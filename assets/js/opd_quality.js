@@ -77,6 +77,8 @@
         ].join('');
     }
     // ระยะเวลารอแต่ละขั้น (การ์ด) ตามกลุ่ม (ทั่วไป / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่ · คลิกการ์ด = Popup รายจุดบริการ
+    // ตัดบรรทัดได้เฉพาะระหว่าง ชม. กับ นาที (จอแคบ)
+    const durNb = m => esc(dur(m)).replace(/(\d+) (ชม\.|นาที)/g, '$1&nbsp;$2');
     const dur = m => m === null || m === undefined ? '–' : (m >= 60 ? `${Math.floor(m / 60)} ชม.` + (m % 60 ? ` ${m % 60} นาที` : '') : `${m} นาที`);
     const durHtml = m => m === null ? '<b>–</b>' : (m >= 60 ? `<b>${Math.floor(m / 60)}</b> ชม.` + (m % 60 ? ` <b>${m % 60}</b> นาที` : '') : `<b>${m}</b> นาที`);
     const GROUP_ICON = { gen: 'fa-user', proc: 'fa-syringe', lab: 'fa-flask', pre: 'fa-vial' };
@@ -240,7 +242,7 @@
         const rows = o.rows.filter(r => r.key === overKey);
         const top = rows.slice(0, 8), rest = rows.slice(8);
         $('oq-over').innerHTML = top.map(r => `<tr><td>${esc(r.name)}</td><td class="text-right">${fmt(r.n)}</td>`
-            + `<td class="text-right text-nowrap">${dur(r.max)}</td><td class="text-right text-nowrap">${dur(r.p50)}</td></tr>`).join('')
+            + `<td class="text-right text-nowrap">${durNb(r.max)}</td><td class="text-right text-nowrap">${durNb(r.p50)}</td></tr>`).join('')
             + (rest.length ? `<tr class="oq-over-more"><td colspan="4">อีก ${fmt(rest.length)} จุด รวม ${fmt(rest.reduce((a, r) => a + r.n, 0))} ราย</td></tr>` : '')
             || '<tr><td colspan="4" class="text-center text-muted">ไม่มี</td></tr>';
     }
@@ -263,7 +265,8 @@
             chart: { type: 'column', style: { fontFamily: 'BBH Sans Chart' } },
             title: { text: null }, credits: { enabled: false },
             xAxis: { categories: h.map(x => String(x.h).padStart(2, '0') + ':00') },
-            yAxis: { title: { text: 'ราย' }, stackLabels: { enabled: true } },
+            yAxis: { title: { text: 'ราย' }, // ยอดบนแท่ง: ไม่แสดง 0 (ชั่วโมงว่างรกบนจอเล็ก) · ไม่ใส่ขอบตัวอักษร (เลขเล็กบนมือถือดูเลอะ)
+                stackLabels: { enabled: true, formatter() { return this.total || ''; }, style: { textOutline: 'none', fontWeight: '600', color: 'currentColor' } } },   // สีตาม #oq-hours ใน CSS (โหมดมืดเปลี่ยนตาม)
             tooltip: { shared: true },
             plotOptions: { column: { stacking: 'normal', borderWidth: 0 } },
             series: [
@@ -291,12 +294,13 @@
         box.hidden = false;
         const day = v => new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
         const goal = (v, text) => ({ value: v, color: '#9aa5b1', dashStyle: 'ShortDash', width: 1, zIndex: 3,
-            label: { text, align: 'right', style: { color: '#4b5563', fontSize: '13px' } } });
+            label: { text, align: 'right', x: -4, y: -6, style: { color: '#4b5563', fontSize: '13px' } } });
+        const narrow = innerWidth < 576;   // จอแคบ: ป้ายเป้าสั้นลง ไม่ล้นขอบขวา
         trendChart = Highcharts.chart('oq-trend', {
             chart: { type: 'line', style: { fontFamily: 'BBH Sans Chart' } },
             title: { text: null }, credits: { enabled: false },
             xAxis: { categories: rows.map(r => day(r.d)) },
-            yAxis: { title: { text: 'นาที' }, min: 0, plotLines: [goal(tg.d2d, `เป้า Door-to-Doctor ${tg.d2d}`), goal(tg.total, `เป้าเวลารวม ${tg.total}`)] },
+            yAxis: { title: { text: 'นาที' }, min: 0, plotLines: [goal(tg.d2d, `${narrow ? 'เป้า D2D' : 'เป้า Door-to-Doctor'} ${tg.d2d}`), goal(tg.total, `เป้าเวลารวม ${tg.total}`)] },
             tooltip: { shared: true, useHTML: true, formatter() {
                 const r = rows[this.points[0].point.index];
                 return `<b>${day(r.d)}</b> (${fmt(r.count)} ราย)<br>` + this.points.map(p => `<span style="color:${p.color}">●</span> ${p.series.name}: <b>${p.y ?? '–'} นาที</b>`).join('<br>');
@@ -316,9 +320,10 @@
 
     function alerts(rows) {
         const lv = { high: ['เร่งด่วน', 'oq-lv-high'], mid: ['เฝ้าระวัง', 'oq-lv-mid'], ok: ['ผ่าน', 'oq-lv-ok'] };
-        $('oq-alerts').innerHTML = rows.map(a => `<tr><td>${esc(a.issue)}</td><td class="text-right"><b>${esc(a.value)}</b></td>`
-            + `<td class="text-right">${esc(a.target)}</td><td class="text-center"><span class="oq-lv ${lv[a.level][1]}">${lv[a.level][0]}</span></td>`
-            + `<td>${a.level === 'ok' ? '<span class="text-muted">–</span>' : esc(a.action)}</td></tr>`).join('')
+        // data-label = หัวคอลัมน์ ใช้เมื่อจอแคบแสดงแถวเป็นการ์ด (opd_quality.css .oq-table-stack)
+        $('oq-alerts').innerHTML = rows.map(a => `<tr><td>${esc(a.issue)}</td><td class="text-right" data-label="ค่าจริง"><b>${esc(a.value)}</b></td>`
+            + `<td class="text-right" data-label="เป้าหมาย">${esc(a.target)}</td><td class="text-center" data-label="ระดับ"><span class="oq-lv ${lv[a.level][1]}">${lv[a.level][0]}</span></td>`
+            + (a.level === 'ok' ? '<td class="oq-td-empty"><span class="text-muted">–</span></td>' : `<td data-label="แนวทาง">${esc(a.action)}</td>`) + '</tr>').join('')
             || '<tr><td colspan="5" class="text-center text-muted">ไม่มีข้อมูล</td></tr>';
     }
 

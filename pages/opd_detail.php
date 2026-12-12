@@ -539,7 +539,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div><h2 class="er-h2" id="oq-sec4">Alert &amp; Action <?= opd_info_btn('q_alerts', 'Alert and Action') ?></h2></div>
                     </header>
                     <div class="table-responsive">
-                        <table class="table table-sm oq-table">
+                        <table class="table table-sm oq-table oq-table-stack">
                             <thead><tr><th>ประเด็น</th><th class="text-right">ค่าจริง</th><th class="text-right">เป้าหมาย</th><th class="text-center">ระดับ</th><th>แนวทาง</th></tr></thead>
                             <tbody id="oq-alerts"></tbody>
                         </table>

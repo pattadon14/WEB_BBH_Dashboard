@@ -1249,6 +1249,17 @@ html[data-theme="dark"] .oq-sc-total .oq-sc-cmp.up {
 html[data-theme="dark"] .oq-sc-total .oq-sc-cmp.down {
     color: #ffd2cc;
 }
+@media (max-width: 575.98px) {
+    html[data-theme="dark"] .oq-table-stack tr {
+        border-bottom: 1px solid #353936;
+    }
+    html[data-theme="dark"] .oq-table-stack td::before {
+        color: #b3c1cd;
+    }
+}
+html[data-theme="dark"] #oq-hours {
+    color: #ccd9ec;
+}
 
 /* ---- assets/css/opd_tabs.css ---- */
 html[data-theme="dark"] .opd-page-tabs {
