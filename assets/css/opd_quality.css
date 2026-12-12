@@ -179,7 +179,7 @@ th.num .oq-sort { justify-content: flex-end; }
 @media (max-width: 991.98px) { .oq-journey { overflow-x: auto; padding-bottom: 6px; } .oq-journey li { flex: 0 0 96px; } }
 @media (max-width: 576px) {
     .oq-controls, .oq-seg, .oq-range { width: 100%; }
-    .oq-seg button { flex: 1; }
+    .oq-seg button { flex: 1 1 auto; min-width: 0; padding: 0 8px; white-space: nowrap; }   /* กว้างตามข้อความ — "ในเวลาราชการ" ไม่ตกบรรทัด */
     .oq-range { justify-content: space-between; }
     .oq-fn { grid-template-columns: 70px 1fr 42px; }
     .oq-fn small { display: none; }

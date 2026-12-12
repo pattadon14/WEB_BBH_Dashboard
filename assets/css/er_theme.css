@@ -295,6 +295,7 @@
 @media (max-width: 575.98px) {
     .er-theme .er-page { padding-top: 8px; padding-inline: 12px; }
     .er-theme .er-mast, .er-theme .er-panel { padding: 14px; border-radius: 12px; }
+    .er-theme .er-mast-title { font-size: 1.6rem; }   /* ชื่อหน้ายาว (เช่น เวลารอและคุณภาพบริการผู้ป่วยนอก) อยู่บรรทัดเดียวกับปุ่ม (i) ที่จอ 375 */
     .er-theme .er-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .er-theme .er-kpi-num { font-size: 2.2rem; }
     .er-theme .er-cols { grid-template-columns: minmax(0, 1fr); }
