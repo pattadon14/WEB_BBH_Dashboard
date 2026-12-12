@@ -203,8 +203,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         ), v AS (
           SELECT o.*, t.scr, t.dr, t.dre, t.rxin, t.rxout, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
             t.scr_dep, t.dr_dep, t.rx_dep, q.e_dep, q.c_dep, pr.p_dep, pr.pq0, pr.pa,
-            -- ส่งคิวกลับห้องตรวจแรกหลังผล Lab ออก (กลุ่มสั่ง Lab หลังพบแพทย์)
-            (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode = t.dr_dep AND z.queue_datetime > lb.lr) rq,
+            -- ส่งคิวกลับห้องตรวจแรกหลังผล Lab ออก เฉพาะสั่ง Lab หลังพบแพทย์ (เจาะก่อนพบแพทย์ = คิวพบแพทย์ครั้งแรก ไม่ใช่ครั้งที่ 2, รอเกิน 2 ชม. ไม่แยกกลุ่ม)
+            CASE WHEN lb.lo >= t.dr THEN (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode = t.dr_dep AND z.queue_datetime > lb.lr) END rq,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
             (COALESCE(t.fi, false) OR COALESCE(t.rxd, false) OR q.cf IS NOT NULL) ended,
             (o.opd AND pr.vn IS NOT NULL) is_proc,
@@ -321,7 +321,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v22_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v23_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
