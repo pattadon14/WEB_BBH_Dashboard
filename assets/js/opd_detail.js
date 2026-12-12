@@ -481,10 +481,8 @@ function renderOpdExtras(data, isToday) {
     setText('appt_moved', fmtN(data.appt_moved));
     setText('appt_cancel', fmtN(data.appt_cancel));
     setText('miss_rebooked', fmtN(data.miss_rebooked));
-    setText('rebook_label', `${missText} แต่มีนัดใหม่แล้ว`);
-    setText('rebook_sub', `จาก ${fmtN(data.miss_today)} ราย`);
 
-    // สถานะการตรวจ: ตรวจเสร็จ % ของทั้งหมด · ส่งกลับบ้าน (นับซ้อน) + ที่เหลือ = Admit / ยังไม่ปิด visit
+    // สถานะการตรวจ: ตรวจเสร็จ % ของทั้งหมด · กลับบ้านแล้ว (นับซ้อน) + ที่เหลือ = Admit / ยังไม่ปิด visit
     const home = data.follow?.home || 0;
     const open = total - home - data.admit;
     setText('finish_pct', `(${share(data.finish_exam)})`);
@@ -705,23 +703,23 @@ function renderClinicChart(clinics, isToday) {
 
 function renderWaitList(data, isToday) {
     const steps = (data.steps || []).filter(s => s.avg != null);
-    setText('wait-note', `ผู้ป่วยทั่วไป (ไม่มีหัตถการ) ${fmtN((data.groups || [])[0]?.count)} จาก ${fmtN(data.kpi?.visits)} ครั้ง · ไม่รวม Admit และ Telemed/PCU`);
+    // ภาพรวมย่อ (ข้อมูล/นิยามเดียวกับแท็บเวลารอ ของวันและแท็บเดียวกัน) — รายละเอียดดูที่แท็บเวลารอ
+    setText('wait-note', `ค่ากลาง (นาที) ผู้ป่วยทั่วไป ${fmtN((data.groups || [])[0]?.count)} ราย`);
     if (!steps.length) {
         emptyBox('opd-wait-list', 'ยังไม่มีบันทึกเวลา');
         return;
     }
     // ตัวเลข = Median · ผ่านเมื่อผู้ป่วยทันเป้า ≥ targets.pass % (เกณฑ์เดียวกับแท็บเวลารอ)
     const pass = data.targets?.pass ?? 80;
-    // แถวละขั้น: ชื่อ | Median ตัวใหญ่ · แถบ % ทันเป้า มีขีดเกณฑ์ผ่าน · ป้ายผ่าน/ต่ำกว่าเกณฑ์ (ข้อความ ไม่พึ่งสีอย่างเดียว)
+    // แถวละขั้น บรรทัดเดียว: ชื่อ | Median | ป้ายผ่าน/ไม่ผ่าน (ข้อความ ไม่พึ่งสีอย่างเดียว) · % ทันเป้าและเป้าอยู่ใน title
     const box = document.getElementById('opd-wait-list');
     box.innerHTML = steps.map(s => {
         const ok = s.ok_pct ?? 0;
         const over = ok < pass;
-        return `<div class="opd-wait-row${over ? ' over' : ''}">
+        return `<div class="opd-wait-row${over ? ' over' : ''}" title="ทันเป้า ${ok}% จาก ${fmtN(s.n)} ราย (เป้าไม่เกิน ${s.target} นาที, ผ่านเมื่อทันเป้า ${pass}% ขึ้นไป)">
             <span class="opd-wait-name">${escHtml(s.label)}</span>
             <span class="opd-wait-val"><b>${s.p50 ?? '–'}</b> นาที</span>
-            <div class="opd-wait-bar" role="img" aria-label="ทันเป้า ${ok}% เกณฑ์ผ่าน ${pass}%"><span style="width:${ok}%"></span><i style="left:${pass}%"></i></div>
-            <span class="opd-wait-sub"><span class="opd-wait-tag">${over ? 'ต่ำกว่าเกณฑ์' : 'ผ่าน'}</span>ทันเป้า ${ok}% จาก ${fmtN(s.n)} ราย · เป้าไม่เกิน ${s.target} นาที</span>
+            <span class="opd-wait-tag">${over ? 'ไม่ผ่าน' : 'ผ่าน'}</span>
         </div>`;
     }).join('');
     capRows(box);
@@ -792,6 +790,7 @@ function initOpdServiceDateFilter() {
         if (!SCOPE_NAMES[tab] || tab === opdScope) return;
         opdScope = tab;
         refreshDateSummary();
+        loadOpdTop10Table();
     });
 
     input.addEventListener('change', refreshDateSummary);
@@ -821,7 +820,10 @@ Top 10 Diagnosis OPD
 ============================================================
 */
 
+// 10 อันดับโรคตามแท็บที่เปิด (ตรวจโรคทั่วไป / คลินิคพิเศษ แยกอาคาร ไม่รวมกัน) · ผลของแท็บเก่าที่มาช้าทิ้งไป
 async function loadOpdTop10Table() {
+const scope = opdScope;
+setText('opd-top10-scope', SCOPE_NAMES[scope]);
 
 const tbody =
     document.getElementById('opd-top10-tbody');
@@ -836,8 +838,9 @@ tbody.innerHTML = `
 
 try {
 
-    const response = await fetch('../api/opd_top10_disease.php?' + bbhPeriod.query());
+    const response = await fetch('../api/opd_top10_disease.php?' + bbhPeriod.query() + '&scope=' + scope);
     const data     = await response.json();
+    if (scope !== opdScope) return;
 
     if (data.error) {
         tbody.innerHTML = `
@@ -1008,7 +1011,7 @@ const DRILL_TITLES = {
     appt_moved: 'เลื่อนนัดไปวันอื่น', appt_cancel: 'ยกเลิกนัด',
     night: 'ก่อนเวลาราชการ (20:01–07:59 น.)', morning: 'ในเวลาราชการ (08:00–15:59 น.)', evening: 'นอกเวลาราชการ (16:00–20:00 น.)',
     wait_triage: 'รอซักประวัติ', wait_exam: 'รอตรวจ', finish: 'ตรวจเสร็จแล้ว', no_doctor: 'ไม่มีบันทึกพบแพทย์', not_seen: 'ไม่มีบันทึกพบแพทย์',
-    home: 'ส่งกลับบ้านแล้ว', admit: 'Admit', refer: 'Refer ส่งต่อ',
+    home: 'กลับบ้านแล้ว', admit: 'Admit', refer: 'Refer ส่งต่อ',
     dept: 'แผนก', payer: 'สิทธิ์', nation: 'สัญชาติ',
     hour_in: 'มาลงทะเบียน', hour_seen: 'พบแพทย์ (ครั้งแรก)', room: 'จุดตรวจ',
     wheel: 'รถนั่ง', bed: 'รถนอน', appt_wheel: 'มาตามนัด: รถนั่ง', appt_bed: 'มาตามนัด: รถนอน',
@@ -1175,15 +1178,17 @@ function openDrill(type, key, label, slot) {
     });
 }
 
-// รายชื่อของส่วนช่วงเวลา: ช่วงวันที่ d1–d2, OPD ทั้งหมด (ไม่ขึ้นกับแท็บ) · type = all (รายวัน/รายเดือน) | pdx
+// รายชื่อของส่วนช่วงเวลา: ช่วงวันที่ d1–d2 · type = all (รายวัน/รายเดือน) | pdx
 function openFyDrill(type, key, label, d1, d2) {
-    const qs = new URLSearchParams({ type, scope: 'all', d1, d2 });
+    // pdx ตามแท็บเดียวกับ 10 อันดับโรค · all (กราฟรายวัน/รายเดือน) = OPD ทั้งหมด
+    const scope = type === 'pdx' ? opdScope : 'all';
+    const qs = new URLSearchParams({ type, scope, d1, d2 });
     if (key) qs.set('key', key);
     const titles = { all: 'ผู้มารับบริการ', pdx: 'การวินิจฉัยหลัก' };
     const spec = DRILL_SPECS.range;
     bbhDrill.open({
         title: `${titles[type]}: ${label}`,
-        sub: `OPD ทั้งหมด · ${formatThaiDate(d1)} – ${formatThaiDate(d2)}`,
+        sub: `${scope === 'all' ? 'OPD ทั้งหมด' : SCOPE_NAMES[scope]} · ${formatThaiDate(d1)} – ${formatThaiDate(d2)}`,
         url: '../api/opd_visit_list.php?' + qs,
         placeholder: 'ค้นหา HN / ชื่อ / แผนก / สิทธิ์',
         cols: specCols(spec),

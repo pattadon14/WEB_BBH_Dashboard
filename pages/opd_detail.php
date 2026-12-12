@@ -174,6 +174,15 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">3</span>
                             <div><h2 class="er-h2"><span id="appt-section-title">นัดหมายวันนี้</span> <?= opd_info_btn('sec3', 'นัดหมาย') ?></h2><p class="er-sec-sub">ผู้รับบริการประเภทนัดหมาย</p></div>
+                            <!-- นัดของวันนี้ที่เลื่อน/ยกเลิก ไม่อยู่ใน "นัดทั้งหมด" (config/opd.php) -->
+                            <div class="opd-head-chips" aria-label="เลื่อน / ยกเลิกนัด ไม่นับในนัดทั้งหมด">
+                                <div class="opd-head-chip" data-drill="appt_moved" title="นัดของวันนี้ที่แจ้งเลื่อนไปวันอื่นก่อนถึงวันนัด (ไม่นับในนัดทั้งหมด)">
+                                    <i class="fa-solid fa-calendar-week" aria-hidden="true"></i>เลื่อนนัด <b id="appt_moved">—</b>
+                                </div>
+                                <div class="opd-head-chip" data-drill="appt_cancel" title="นัดของวันนี้ที่ยกเลิก (ไม่นับในนัดทั้งหมด)">
+                                    <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>ยกเลิก <b id="appt_cancel">—</b>
+                                </div>
+                            </div>
                         </header>
                         <div class="opd-split"><div>
                         <div class="er-stat er-stat-lead" data-drill="appt">
@@ -187,20 +196,8 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div class="er-mix-legend">
                             <span data-drill="appt_came"><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="oapp_success">–</b> <span id="oapp_success_pct"></span></span>
                             <span data-drill="appt_miss"><i class="er-dot mix-miss" aria-hidden="true"></i><span id="miss_label">ไม่มาตามนัด</span> <b id="miss_today">–</b> <span id="miss_pct"></span></span>
-                        </div>
-                        <!-- นัดของวันนี้ที่เลื่อน/ยกเลิก ไม่อยู่ใน "นัดทั้งหมด" · ไม่มาแต่มีนัดใหม่ = ส่วนหนึ่งของยังไม่มา (config/opd.php) -->
-                        <h3 class="er-h3 er-h3-gap">เลื่อน / ยกเลิกนัด <small class="opd-cap-sub">ไม่นับในนัดทั้งหมด</small></h3>
-                        <div class="er-stat" data-drill="appt_moved">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-week"></i></span>เลื่อนนัดไปวันอื่น <small>แจ้งเลื่อนก่อนถึงวันนัด</small></span>
-                            <span class="er-stat-value"><b id="appt_moved">—</b> นัด</span>
-                        </div>
-                        <div class="er-stat" data-drill="appt_cancel">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span>ยกเลิกนัด</span>
-                            <span class="er-stat-value"><b id="appt_cancel">—</b> นัด</span>
-                        </div>
-                        <div class="er-stat" data-drill="appt_miss">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-calendar-plus"></i></span><span id="rebook_label">ยังไม่มา แต่มีนัดใหม่แล้ว</span> <small id="rebook_sub">—</small></span>
-                            <span class="er-stat-value"><b id="miss_rebooked">—</b> ราย</span>
+                            <!-- ส่วนหนึ่งของยังไม่มา/ไม่มาตามนัด ที่มีนัดครั้งใหม่หลังวันนี้แล้ว -->
+                            <span data-drill="appt_miss" title="ในจำนวนที่ยังไม่มา มีนัดครั้งใหม่แล้ว"><i class="fa-solid fa-calendar-plus opd-legend-ico" aria-hidden="true"></i>มีนัดใหม่แล้ว <b id="miss_rebooked">–</b></span>
                         </div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (ที่มาตามนัด)</h3>
                         <div class="er-stat" data-drill="appt_wheel">
@@ -257,7 +254,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="opd-sec5">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">5</span>
-                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 ช่องแรกรวมได้ยอดทั้งหมด · ช่องส่งกลับบ้านนับซ้อน</p></div>
+                            <div><h2 class="er-h2" id="opd-sec5">สถานะการตรวจ <?= opd_info_btn('sec5', 'สถานะการตรวจ') ?></h2><p class="er-sec-sub">4 ช่องแรกรวมได้ยอดทั้งหมด, ช่องกลับบ้านแล้วนับซ้อน</p></div>
                         </header>
                         <div class="opd-states-box">
                             <div class="opd-states">
@@ -287,9 +284,9 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                                     <small>เช่น รับยาเดิม ตรวจแล็บ</small>
                                 </div>
                                 <!-- ช่องที่ 5: ปิด visit กลับบ้านแล้ว (ไม่รวม Admit) — นับซ้อนกับตรวจเสร็จ/ไม่มีบันทึกพบแพทย์ -->
-                                <div class="opd-state is-home" data-drill="home">
+                                <div class="opd-state" data-drill="home">
                                     <span class="er-ico" aria-hidden="true"><i class="fa-solid fa-house-circle-check"></i></span>
-                                    <span class="opd-state-name">ส่งกลับบ้านแล้ว</span>
+                                    <span class="opd-state-name">กลับบ้านแล้ว</span>
                                     <span class="er-stat-value"><b id="fl_home">—</b> ราย</span>
                                     <small id="home_sub">—</small>
                                 </div>
@@ -370,14 +367,14 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     </div></div>
                 </section>
 
-                <!-- 7 ข้อมูลตามช่วงเวลา (assets/js/period_filter.js: วันนี้ / เดือนนี้ / ปีงบ / กำหนดเอง) — OPD ทั้งหมด (ทั่วไป + คลินิคพิเศษ) แสดงเหมือนกันทั้ง 2 แท็บ -->
+                <!-- 7 ข้อมูลตามช่วงเวลา (assets/js/period_filter.js: วันนี้ / เดือนนี้ / ปีงบ / กำหนดเอง) — กราฟ/กลุ่มอายุ = OPD ทั้งหมด (ทั่วไป + คลินิคพิเศษ) · 10 อันดับโรคตามแท็บที่เปิด -->
                 <section class="er-panel er-stats" aria-labelledby="opd-fy-title">
                     <div class="er-stats-head">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">7</span>
                             <div>
                                 <h2 class="er-h2" id="opd-fy-title">ข้อมูลตามช่วงเวลา <?= opd_info_btn('fy', 'ข้อมูลตามช่วงเวลา') ?></h2>
-                                <p class="er-sec-sub">ผู้ป่วยนอกทั้งหมด (ตรวจโรคทั่วไป + คลินิคพิเศษ) · <span id="budget-date-text"></span></p>
+                                <p class="er-sec-sub">กราฟและกลุ่มอายุ: ผู้ป่วยนอกทั้งหมด (ตรวจโรคทั่วไป + คลินิคพิเศษ), 10 อันดับโรค: ตามแท็บที่เปิด · <span id="budget-date-text"></span></p>
                             </div>
                         </header>
 
@@ -405,7 +402,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <h3 class="er-h3 er-h3-gap"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-users"></i></span>กลุ่มอายุผู้ป่วย OPD <?= opd_info_btn('age', 'กลุ่มอายุผู้ป่วย') ?></h3>
                     <div class="row mb-3" id="opd-age-summary"></div>
 
-                    <h3 class="er-h3 er-h3-gap" id="opd-top10-title"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>10 อันดับโรค/การวินิจฉัยผู้ป่วยนอก <?= opd_info_btn('top10', '10 อันดับโรค') ?></h3>
+                    <h3 class="er-h3 er-h3-gap" id="opd-top10-title"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>10 อันดับโรค/การวินิจฉัย <span id="opd-top10-scope">ตรวจโรคทั่วไป</span> <?= opd_info_btn('top10', '10 อันดับโรค') ?></h3>
                     <div class="table-responsive">
                         <table class="table er-table table-ipd-top10" aria-labelledby="opd-top10-title">
                             <thead>

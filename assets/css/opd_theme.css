@@ -112,6 +112,17 @@
 .er-theme.opd-theme .opd-cap-sub { display: block; margin-top: 2px; font-size: 1.05rem; font-weight: 400; line-height: 1.3; color: var(--er-muted-text); }
 .er-theme.opd-theme .er-stats .er-chart { margin-bottom: 0; }
 
+/* การ์ด 3: เลื่อน/ยกเลิกนัด (ไม่นับในนัดทั้งหมด) เป็นป้ายมุมขวาบรรทัดเดียวกับหัวการ์ด · จอแคบลงบรรทัดใหม่ */
+.er-theme.opd-theme .er-sec-head:has(.opd-head-chips) { flex-wrap: wrap; }
+.er-theme.opd-theme .opd-head-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.er-theme.opd-theme .opd-head-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--er-tint); color: var(--er-ink-text); font-size: 1.1rem; white-space: nowrap; }
+.er-theme.opd-theme .opd-head-chip i { color: var(--er-text); }
+.er-theme.opd-theme .opd-head-chip b { font-size: 1.4rem; color: var(--er-text); font-variant-numeric: tabular-nums; }
+:root .er-theme.opd-theme #opd-tab-general .opd-head-chip:hover { box-shadow: none; background: var(--er-solid); color: var(--er-on-solid); }
+:root .er-theme.opd-theme #opd-tab-general .opd-head-chip:hover :is(i, b) { color: var(--er-on-solid); }
+:root .er-theme.opd-theme #opd-tab-general .opd-head-chip:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+.er-theme.opd-theme .opd-legend-ico { margin-right: 4px; color: var(--er-text); }
+
 /* การ์ด 2–5: จัดตามความกว้างจริงของพื้นที่ (เมนูซ้ายเปิด/ปิดได้) ให้การ์ดในแถวเดียวกันสูงเท่ากัน
    กว้าง = 2×2 เนื้อหาในการ์ดแบ่งสองฝั่ง · กลาง = 2 | 3 แล้ว 4 และ 5 เต็มแถว · แคบ = ทีละการ์ด */
 .er-theme.opd-theme .opd-cols-box { container: opd-cols / inline-size; }
@@ -171,29 +182,22 @@
 /* การ์ด 5: 4 สถานะหลักเป็นช่อง (ชื่อ / ตัวเลข / คำอธิบาย ตรงแนวกัน) · รายละเอียดเป็นแถว 2 คอลัมน์ */
 .er-theme.opd-theme .opd-states-box { container: opd-states / inline-size; }
 .er-theme.opd-theme .opd-states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.er-theme.opd-theme .opd-state { display: grid; grid-template-rows: auto 1fr auto auto; gap: 4px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--er-tint); color: var(--er-ink-text); }
+/* 5 ช่องเรียงแถวตรงกัน (ไอคอน / ชื่อ / ตัวเลข / คำอธิบาย) ด้วย subgrid — ชื่อหรือคำอธิบาย 2 บรรทัดไม่ทำให้ตัวเลขเหลื่อม */
+.er-theme.opd-theme .opd-state { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 4px; align-items: start; min-width: 0; padding: 12px; border-radius: 14px; background: var(--er-tint); color: var(--er-ink-text); }
 .er-theme.opd-theme .opd-state .er-ico { background: var(--er-page-bg); }
 .er-theme.opd-theme .opd-state-name { font-weight: 700; line-height: 1.3; }
-.er-theme.opd-theme .opd-state .er-stat-value b { font-size: 2.4rem; line-height: 1.1; }
+.er-theme.opd-theme .opd-state .er-stat-value b { font-size: 2.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .er-theme.opd-theme .opd-state small { font-size: 1.05rem; line-height: 1.3; color: var(--er-muted-text); }
 .er-theme.opd-theme .opd-more { display: grid; gap: 0 32px; }
 @container opd-states (min-width: 480px) {
     .er-theme.opd-theme .opd-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-more .er-stat:nth-child(2) { border-top: 0; }
 }
-/* ช่องที่ 5 ส่งกลับบ้าน (นับซ้อน): เต็มแถวบนจอแคบ · กรอบเส้นประแยกจาก 4 ช่องที่รวมกันได้ยอดทั้งหมด */
-.er-theme.opd-theme .opd-state.is-home {
-    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
-    background: transparent; outline: 1.5px dashed color-mix(in srgb, var(--er-solid) 45%, transparent); outline-offset: -1.5px;
-}
-.er-theme.opd-theme .opd-state.is-home small { margin-left: auto; }
-@container opd-states (min-width: 600px) {
-    .er-theme.opd-theme .opd-states { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@container opd-states (min-width: 760px) {
+/* จอแคบ 2 คอลัมน์: ช่องที่ 5 เต็มแถว · กว้างพอ (ชื่อ 2 บรรทัดได้) = 5 ช่องแถวเดียว */
+.er-theme.opd-theme .opd-state:last-child { grid-column: 1 / -1; }
+@container opd-states (min-width: 560px) {
     .er-theme.opd-theme .opd-states { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .er-theme.opd-theme .opd-state.is-home { grid-column: auto; display: grid; }
-    .er-theme.opd-theme .opd-state.is-home small { margin-left: 0; }
+    .er-theme.opd-theme .opd-state:last-child { grid-column: auto; }
 }
 :root .er-theme.opd-theme #opd-tab-general :is(.opd-gauge, .opd-state):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -204,13 +208,10 @@
 .er-theme.opd-theme .opd-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .er-theme.opd-theme .opd-day .er-chart { display: flex; flex-direction: column; }
 .er-theme.opd-theme .opd-day .opd-wait-list { flex: 1; }
-.er-theme.opd-theme .opd-day .opd-wait-bar { background: var(--er-tint); }
-.er-theme.opd-theme .opd-day .opd-wait-row:not(.over) .opd-wait-bar span { background: var(--er-solid); }
 .er-theme.opd-theme .opd-wait-row + .opd-wait-row { border-top-color: var(--er-card-line); }
 .er-theme.opd-theme .opd-wait-name { color: var(--er-ink-text); }
 .er-theme.opd-theme .opd-wait-row:not(.over) .opd-wait-val b { color: var(--er-text); }
 .er-theme.opd-theme .opd-wait-row:not(.over) .opd-wait-tag { background: var(--er-tint); color: var(--er-text); }
-.er-theme.opd-theme .opd-wait-bar i { background: var(--er-ink-text); }
 .er-theme.opd-theme .opd-share .opd-bar { display: flex; gap: 2px; height: 10px; background: none; }
 .er-theme.opd-theme .opd-share:hover .opd-bar { background: none; }
 .er-theme.opd-theme .opd-bar span { flex: none; min-width: 4px; border-radius: 4px; }

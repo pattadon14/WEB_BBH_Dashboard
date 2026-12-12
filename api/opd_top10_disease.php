@@ -21,7 +21,9 @@ try {
     ==========================
     */
 
-    api_cache('opd_top10_dx_' . $p['key'], $endDate >= date('Y-m-d') ? 5 * 60 : 30 * 60);
+    // แยกตามแท็บ (ตรวจโรคทั่วไป = อาคารผู้ป่วยนอก, คลินิกพิเศษ = อาคารคลินิกพิเศษ) ไม่รวมกัน — config/opd.php
+    $scope = opd_scope();
+    api_cache('opd_top10_dx_' . $scope . '_' . $p['key'], $endDate >= date('Y-m-d') ? 5 * 60 : 30 * 60);
     require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     /*
@@ -47,7 +49,7 @@ try {
             ON i.code = v.pdx
         WHERE
             o.vstdate BETWEEN :startDate::date AND :endDate::date
-            AND o.main_dep IN (" . opd_main_dep_sql() . ")
+            AND o.main_dep IN (" . opd_dep_sql($scope) . ")
             AND COALESCE(v.pdx, '') != ''
         GROUP BY
             v.pdx,

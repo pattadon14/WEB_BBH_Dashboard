@@ -1389,21 +1389,6 @@ html[data-theme="dark"] .opd-wait-val b {
 html[data-theme="dark"] .opd-wait-row.over .opd-wait-val b {
     color: #ffa698;
 }
-html[data-theme="dark"] .opd-wait-bar {
-    background: #1b1e1c;
-}
-html[data-theme="dark"] .opd-wait-bar span {
-    background: #198754;
-}
-html[data-theme="dark"] .opd-wait-row.over .opd-wait-bar span {
-    background: #d9534f;
-}
-html[data-theme="dark"] .opd-wait-bar i {
-    background: #24332d;
-}
-html[data-theme="dark"] .opd-wait-sub {
-    color: #afc4bc;
-}
 html[data-theme="dark"] .opd-wait-tag {
     background: #161d19;
     color: #89d8a9;
