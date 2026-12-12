@@ -169,3 +169,5 @@ html[data-theme="dark"] body .er-theme.opd-theme.anc-theme { --er-canvas: #140d1
 /* เส้นทาง SLA: ขั้นที่ไม่มีผู้ป่วยผ่าน — วงกลมเทากลางให้เห็นบนพื้นมืด (ตัวที่ build สร้างเข้มจนกลืนพื้น) */
 html[data-theme="dark"] .oq-journey li.is-skip > span { background: #3f4650; color: #a3adbb; }
 html[data-theme="dark"] .oq-journey li.is-skip::before { background: #2c3138; }
+/* แถบสีสัดส่วนเวลา: ช่วง 'เกินไม่ถึง 2 เท่า' คงสีส้ม (build แปลงเป็นน้ำตาลเข้มจนมองไม่เห็นบนพื้นมืด/การ์ดสี) */
+html[data-theme="dark"] .oq-band .b-mid, html[data-theme="dark"] .oq-legend .b-mid { background: #f0a020; }
