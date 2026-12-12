@@ -30,6 +30,9 @@ html[data-theme="dark"] .pdpa { --pd-bg: #17211d; --pd-ink: #e8f0ec; --pd-muted:
 .pdpa-body ul { margin: 0; padding-left: 20px; }
 .pdpa-body li { padding: 2px 0; }
 .pdpa-body li::marker { color: var(--pd-g); }
+.pdpa-body .pdpa-ok { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--pd-soft); color: var(--pd-g); font-weight: 500; }
+.pdpa-body .pdpa-ok i { margin-right: 6px; }
+.pdpa-body li.pdpa-no-li::marker { color: var(--pd-no); }
 .pdpa-body .pdpa-note { margin: 12px 0 0; color: var(--pd-muted); font-size: 13px; }
 .pdpa > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--pd-line); }
 .pdpa > footer > * { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--pd-line); border-radius: 11px; background: transparent; color: var(--pd-ink); font: inherit; text-decoration: none; cursor: pointer; }
@@ -41,10 +44,10 @@ html[data-theme="dark"] .pdpa { --pd-bg: #17211d; --pd-ink: #e8f0ec; --pd-muted:
 /* ปุ่ม "ประกาศ PDPA" มุมขวาล่าง (เปิดอ่านข้อตกลงซ้ำ) — อยู่ใต้แถบบน/เมนู (z 1025+) */
 .pdpa-open {
     --pd-bg: #fff; --pd-g: #157347; --pd-soft: #e6f4ec;
-    position: fixed; right: 16px; bottom: 16px; z-index: 1020;
-    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
+    position: fixed; right: 14px; bottom: 14px; z-index: 1020;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;   /* ผู้ใช้ขอให้เล็กลง (12 ธ.ค. 2569) */
     border: 1.5px solid var(--pd-g); border-radius: 999px; background: var(--pd-bg); color: var(--pd-g);
-    font: 600 15px/1 Prompt, Kanit, sans-serif; cursor: pointer;
+    font: 600 13px/1 Prompt, Kanit, sans-serif; cursor: pointer;
     box-shadow: 0 6px 18px -6px rgba(19, 32, 26, .35);
     transition: background-color 150ms ease;
 }
@@ -54,5 +57,5 @@ html[data-theme="dark"] .pdpa-open { --pd-bg: #17211d; --pd-g: #6fd3a0; --pd-sof
 @media (prefers-reduced-motion: reduce) { .pdpa-open { transition: none; } }
 @media print { .pdpa-open { display: none; } }
 /* เว้นที่ให้ปุ่มในแถบลิขสิทธิ์ท้ายหน้า (sidebar.css .bbh-footer) ไม่ให้ปุ่มทับข้อความ */
-body:has(.pdpa-open) .bbh-footer { padding-inline: 190px; }
-@media (max-width: 767.98px) { body:has(.pdpa-open) .bbh-footer { padding-inline: 16px; padding-bottom: 72px; } }
+body:has(.pdpa-open) .bbh-footer { padding-inline: 160px; }
+@media (max-width: 767.98px) { body:has(.pdpa-open) .bbh-footer { padding-inline: 16px; padding-bottom: 60px; } }
