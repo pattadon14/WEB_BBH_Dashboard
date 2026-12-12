@@ -1116,11 +1116,11 @@ html[data-theme="dark"] .oq-sc-total .oq-sc-meta b {
 html[data-theme="dark"] .oq-sc-total .oq-band {
     background: rgba(22, 22, 22, 0.2);
 }
-html[data-theme="dark"] .oq-sc-hero .er-info-btn {
+html[data-theme="dark"] .er-theme .oq-sc-hero .er-info-btn {
     background: rgba(22, 22, 22, 0.2);
     color: #fff;
 }
-html[data-theme="dark"] .oq-sc-hero .er-info-btn:hover {
+html[data-theme="dark"] .er-theme .oq-sc-hero .er-info-btn:hover {
     background: rgba(22, 22, 22, 0.35);
     color: #fff;
 }
@@ -1166,8 +1166,8 @@ html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp.down {
 html[data-theme="dark"] .oq-sc-hero.is-warn .oq-band {
     background: rgba(0, 0, 0, .14);
 }
-html[data-theme="dark"] .oq-sc-hero.is-warn .er-info-btn,
-html[data-theme="dark"] .oq-sc-hero.is-warn .er-info-btn:hover {
+html[data-theme="dark"] .er-theme .oq-sc-hero.is-warn .er-info-btn,
+html[data-theme="dark"] .er-theme .oq-sc-hero.is-warn .er-info-btn:hover {
     background: rgba(0, 0, 0, .12);
     color: #ecdec1;
 }

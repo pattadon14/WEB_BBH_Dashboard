@@ -144,7 +144,9 @@
         const t = slaData.totals[slaGroup];
         const total = `<div class="oq-sc oq-sc-total oq-sc-hero${lvPct(t) ? ' is-' + lvPct(t) : ''}"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>${pill(lvPct(t))}</span>`
             + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
-            + body(t, slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.p50, t.p50_prev), `<span>${bandText(t, t.target)}</span>`) + '</div>';
+            + body(t, slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.p50, t.p50_prev), `<span>${bandText(t, t.target)}</span>`)
+            // % ผ่านเกณฑ์เหนือแถบสี: Median ไม่เกินเป้าก็ยังเกินเป้าได้ถ้าผู้ป่วยจบทันน้อยกว่า PASS %
+            + (t.ok_pct === null ? '' : `<span class="oq-hero-pct">จบใน ${dur(t.target)} <b>${t.ok_pct}%</b> <small>(เกณฑ์ผ่าน ≥ ${PASS}%)</small></span>`) + '</div>';
         $('oq-total').innerHTML = total;
         $('oq-sla').innerHTML = steps.map(card).join('');
         $('oq-legend').innerHTML = '<li><i class="b-ok"></i>ทันเป้า (ไม่เกินเป้า)</li><li><i class="b-mid"></i>เกินเป้า ไม่ถึง 2 เท่า</li><li><i class="b-bad"></i>เกิน 2 เท่าของเป้า</li>'
