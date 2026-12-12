@@ -17,6 +17,7 @@
  *   placeholder: 'ค้นหา …',               searchKeys: [key, ...] (ไม่ใส่ = ทุกคอลัมน์)
  *   exportCols: [[key, หัว], ...]          (ไม่ใส่ = cols)
  *   cell: (row, key) => html | undefined,   // แสดงเซลล์พิเศษ (ค่าที่คืนต้อง escape เองด้วย bbhDrill.esc)
+ *   rowLink: row => url | null,           // คลิกที่แถวเปิด url ในแท็บใหม่ (ปุ่ม/ลิงก์ในแถวทำงานของตัวเอง)
  *   unit: 'ครั้ง', file: 'ER_xxx.csv',
  *   summary: (rows, data) => ข้อความต่อท้ายหัวรอง เช่น "12 ครั้ง (11 คน)"
  * })
@@ -86,6 +87,12 @@ window.bbhDrill = (function () {
             state.page = 1;
             render();
             el.body.querySelector(`button[data-sort="${CSS.escape(k)}"]`)?.focus();
+        });
+        // แถวที่มีลิงก์ (rowLink): คลิกที่ใดก็ได้ในแถวเปิดแท็บใหม่ · คีย์บอร์ดใช้ลิงก์ในแถว
+        el.body.addEventListener('click', e => {
+            if (e.target.closest('a, button')) return;
+            const tr = e.target.closest('tr[data-href]');
+            if (tr) window.open(tr.dataset.href, '_blank', 'noopener');
         });
         // ข้อความที่ถูกตัด (…) แตะ/คลิกเพื่อดูเต็ม — จอสัมผัสไม่มี tooltip
         el.body.addEventListener('click', e => {
@@ -198,8 +205,10 @@ window.bbhDrill = (function () {
                     return `<th${on ? ` aria-sort="${on > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="opd-drill-sort" data-sort="${esc(k)}"`
                         + ` title="เรียงตาม${esc(t)}">${esc(t)}<i class="fa-solid ${on > 0 ? 'fa-sort-up' : on < 0 ? 'fa-sort-down' : 'fa-sort'}" aria-hidden="true"></i></button></th>`;
                 }).join('')}</tr></thead>
-                <tbody>${pageRows.map((r, i) =>
-                    `<tr><td>${start + i + 1}</td>${cols.map(([k, , o = {}]) => `<td${o.nowrap || o.max ? ' class="nw"' : ''}>${cellHtml(r, k, o)}</td>`).join('')}</tr>`).join('')}</tbody>
+                <tbody>${pageRows.map((r, i) => {
+                    const href = state.opts.rowLink && state.opts.rowLink(r);
+                    return `<tr${href ? ` class="is-link" data-href="${esc(href)}"` : ''}><td>${start + i + 1}</td>${cols.map(([k, , o = {}]) => `<td${o.nowrap || o.max ? ' class="nw"' : ''}>${cellHtml(r, k, o)}</td>`).join('')}</tr>`;
+                }).join('')}</tbody>
             </table>`;
         el.body.scrollTop = 0;
 

@@ -1554,9 +1554,13 @@ html[data-theme="dark"] .opd-drill-ward {
     background: #161d19;
     color: #89d8a9;
 }
-html[data-theme="dark"] .opd-drill-ward:hover {
+html[data-theme="dark"] .opd-drill-ward:hover,
+html[data-theme="dark"] .opd-drill-table tr.is-link:hover .opd-drill-ward {
     background: #198754;
     color: #fff;
+}
+html[data-theme="dark"] .opd-drill-table tr.is-link:hover td {
+    background: #161a18;
 }
 html[data-theme="dark"] .opd-drill-ward:focus-visible {
     outline: 2px solid #146c43;

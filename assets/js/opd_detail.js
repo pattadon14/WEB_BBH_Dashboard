@@ -480,7 +480,6 @@ function renderOpdExtras(data, isToday) {
     // นัดที่เลื่อน/ยกเลิกออกจากวันนี้ (ไม่อยู่ในนัดทั้งหมด) · ผู้ยังไม่มาที่มีนัดครั้งใหม่แล้ว
     setText('appt_moved', fmtN(data.appt_moved));
     setText('appt_cancel', fmtN(data.appt_cancel));
-    setText('miss_rebooked', fmtN(data.miss_rebooked));
 
     // สถานะการตรวจ: ตรวจเสร็จ % ของทั้งหมด · กลับบ้านแล้ว (นับซ้อน) + ที่เหลือ = Admit / ยังไม่ปิด visit
     const home = data.follow?.home || 0;
@@ -1043,7 +1042,7 @@ const COL = {
     doctor: ['doctor', 'แพทย์ผู้ตรวจ', { max: '14em' }], room: ['room', 'ห้องตรวจ', { short: true, max: '11em' }],
     los: ['los', 'อยู่ใน รพ.', NW], wait_now: ['wait_now', 'รอมาแล้ว', NW], out_at: ['out_at', 'เวลากลับบ้าน', NW],
     admit_at: ['admit_at', 'เวลา Admit', NW], admit_ward: ['admit_ward', 'Admit ไปที่', { max: '13em' }],
-    refer_to: ['refer_to', 'ส่งต่อไปที่', { display: shortHosp, max: '16em' }], refer_reason: ['refer_reason', 'สาเหตุการส่งต่อ', { max: '18em' }],
+    refer_to: ['refer_to', 'ส่งต่อไปที่', { display: shortHosp, max: '16em' }], refer_dx: ['refer_dx', 'การวินิจฉัย (ใบส่งต่อ)', { max: '20em' }],
     ward_link: ['ward_link', '', NW],
     // รอผล Lab
     lab_doctor: ['lab_doctor', 'แพทย์ผู้สั่ง Lab', { max: '14em' }], lab_order_at: ['lab_order_at', 'เวลาสั่ง', NW],
@@ -1074,7 +1073,7 @@ const DRILL_SPECS = {
     home: { cols: [...BASE, 'main_dep', 'doctor_at', 'doctor', 'out_at', 'los'], filters: ['main_dep', 'doctor', 'visit_type', 'pttype'] },
     admit: { cols: [...BASE, 'main_dep', 'doctor', 'admit_at', 'admit_ward', 'los', 'pttype', 'ward_link'], filters: ['admit_ward', 'main_dep', 'doctor', 'pttype'],
         labels: { los: 'อยู่ OPD ก่อน Admit' } },
-    refer: { cols: [...BASE, 'main_dep', 'doctor', 'refer_to', 'refer_reason', 'pttype'], filters: ['refer_to', 'refer_reason', 'main_dep', 'doctor', 'pttype'] },
+    refer: { cols: [...BASE, 'main_dep', 'doctor', 'refer_to', 'refer_dx', 'pttype'], filters: ['refer_to', 'main_dep', 'doctor', 'pttype'] },
     hour_in: { cols: [...BASE, 'main_dep', 'doctor_at', 'doctor', 'room'], filters: ['main_dep', 'doctor', 'room', 'visit_type'] },
     room: { cols: [...BASE, 'doctor', 'screen_at', 'doctor_at', 'main_dep', 'visit_type'], filters: ['doctor', 'main_dep', 'visit_type', 'ptkind'] },
     next_appt: { cols: [...BASE, 'main_dep', 'doctor', 'next_date', 'next_clinic', 'next_cause', 'next_note'], filters: ['next_clinic', 'next_cause', 'doctor', 'main_dep'] },
@@ -1135,7 +1134,7 @@ function drillCell(r, k) {
     // Admit: ชื่อ ward เป็นข้อความ · ปุ่มไอคอนท้ายแถวเปิดหน้ารายละเอียดหอผู้ป่วยในแท็บใหม่
     if (k === 'ward_link') {
         return r.admit_ward_code
-            ? `<a class="opd-drill-ward" href="ipd_ward_detail.php?ward=${encodeURIComponent(r.admit_ward_code)}" target="_blank" rel="noopener" title="เปิดหน้าหอผู้ป่วย ${escHtml(r.admit_ward)} ในแท็บใหม่" aria-label="เปิดหน้าหอผู้ป่วย ${escHtml(r.admit_ward)} ในแท็บใหม่"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`
+            ? `<a class="opd-drill-ward" href="${wardUrl(r)}" target="_blank" rel="noopener" title="เปิดหน้าหอผู้ป่วย ${escHtml(r.admit_ward)} ในแท็บใหม่" aria-label="เปิดหน้าหอผู้ป่วย ${escHtml(r.admit_ward)} ในแท็บใหม่"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`
             : '';
     }
     if (k === 'next_date' && r.next_date) {
@@ -1154,6 +1153,8 @@ function drillCell(r, k) {
 }
 
 const UNITS = { appt: 'ราย', moved: 'นัด', cancel: 'นัด' };
+// หน้ารายละเอียดหอผู้ป่วยที่ Admit ไป (รายชื่อ Admit: คลิกแถวหรือปุ่มท้ายแถว เปิดแท็บใหม่)
+const wardUrl = r => r.admit_ward_code ? 'ipd_ward_detail.php?ward=' + encodeURIComponent(r.admit_ward_code) : null;
 
 // key = ค่าของแท่งที่คลิก (แผนก/สิทธิ์/สัญชาติ/ชั่วโมง/จุดตรวจ/คลินิก) · slot = ช่วงเวลานัด 30 นาที (กราฟการกระจายเวลานัด)
 function openDrill(type, key, label, slot) {
@@ -1179,6 +1180,7 @@ function openDrill(type, key, label, slot) {
         searchKeys: [...new Set(['hn', 'name', ...spec.cols, ...spec.filters])],
         mapRows: drillRows,
         cell: drillCell,
+        rowLink: type === 'admit' ? wardUrl : null,
         file: `OPD_${type}${key ? '_' + key.replace(/[^\wก-๙]+/g, '-') : ''}_${date}.csv`,
         summary: (rows, data) =>
             `${fmtN(rows.length)} ${UNITS[data.kind] || 'ครั้ง'} (${fmtN(new Set(rows.map(r => r.hn)).size)} คน)`

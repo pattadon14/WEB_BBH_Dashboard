@@ -196,8 +196,6 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div class="er-mix-legend">
                             <span data-drill="appt_came"><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="oapp_success">–</b> <span id="oapp_success_pct"></span></span>
                             <span data-drill="appt_miss"><i class="er-dot mix-miss" aria-hidden="true"></i><span id="miss_label">ไม่มาตามนัด</span> <b id="miss_today">–</b> <span id="miss_pct"></span></span>
-                            <!-- ส่วนหนึ่งของยังไม่มา/ไม่มาตามนัด ที่มีนัดครั้งใหม่หลังวันนี้แล้ว -->
-                            <span data-drill="appt_miss" title="ในจำนวนที่ยังไม่มา มีนัดครั้งใหม่แล้ว"><i class="fa-solid fa-calendar-plus opd-legend-ico" aria-hidden="true"></i>มีนัดใหม่แล้ว <b id="miss_rebooked">–</b></span>
                         </div>
                         <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (ที่มาตามนัด)</h3>
                         <div class="er-stat" data-drill="appt_wheel">

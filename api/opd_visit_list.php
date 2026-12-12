@@ -160,12 +160,12 @@ if ($type === 'next_appt') {
                 LIMIT 1
             ) nx ON TRUE";
 }
-// Refer: สาเหตุการส่งต่อ (referout.rfrcs) — visit ที่มีหลายใบส่งต่อรวมในช่องเดียว
+// Refer: การวินิจฉัยของใบส่งต่อ (referout.pdx มีครบทุกใบ ต่างจาก pdx ของ visit ราว 28%) — หลายใบรวมในช่องเดียว
 if ($type === 'refer') {
     $nextCols = ",
-                (SELECT STRING_AGG(DISTINCT COALESCE(f.name, r.rfrcs), ', ')
-                   FROM referout r LEFT JOIN rfrcs f ON f.rfrcs = r.rfrcs
-                  WHERE r.vn = o.vn AND COALESCE(r.rfrcs, '') <> '')   AS refer_reason";
+                (SELECT STRING_AGG(DISTINCT TRIM(r.pdx || ' ' || COALESCE(NULLIF(TRIM(i.name), ''), r.pre_diagnosis, '')), ', ')
+                   FROM referout r LEFT JOIN icd101 i ON i.code = r.pdx
+                  WHERE r.vn = o.vn AND COALESCE(r.pdx, '') <> '')   AS refer_dx";
 }
 // รอผล Lab (เงื่อนไขเดียวกับ lab_result ใน config/opd.php) — แพทย์ผู้สั่ง/เวลาสั่ง/ชื่อฟอร์ม ของใบสั่งที่ยังไม่รายงานผล,
 // รอมาแล้ว (วันนี้ นับจากเวลาสั่งใบแรกที่ยังรอ), ใบสั่งที่รายงานแล้ว / ใบสั่งทั้งหมดของวันนั้น

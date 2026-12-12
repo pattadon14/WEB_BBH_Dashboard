@@ -121,7 +121,6 @@
 :root .er-theme.opd-theme #opd-tab-general .opd-head-chip:hover { box-shadow: none; background: var(--er-solid); color: var(--er-on-solid); }
 :root .er-theme.opd-theme #opd-tab-general .opd-head-chip:hover :is(i, b) { color: var(--er-on-solid); }
 :root .er-theme.opd-theme #opd-tab-general .opd-head-chip:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
-.er-theme.opd-theme .opd-legend-ico { margin-right: 4px; color: var(--er-text); }
 
 /* การ์ด 2–5: จัดตามความกว้างจริงของพื้นที่ (เมนูซ้ายเปิด/ปิดได้) ให้การ์ดในแถวเดียวกันสูงเท่ากัน
    กว้าง = 2×2 เนื้อหาในการ์ดแบ่งสองฝั่ง · กลาง = 2 | 3 แล้ว 4 และ 5 เต็มแถว · แคบ = ทีละการ์ด */
