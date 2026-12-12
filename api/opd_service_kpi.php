@@ -23,8 +23,9 @@
  *  - walk-in ห้องทำแผล (มีคิว 078 แต่ไม่พบแพทย์ OPD-DOCTOR และไม่มีคิว 061) = งานของห้องนั้น ไม่ใช่ OPD (ผู้ใช้ยืนยัน 10 ธ.ค. 2569 · 061 นับทุกกรณี 11 ธ.ค.) → ไม่นับทุกส่วนของ API นี้
  *  - กลุ่ม (ทีมคุณภาพให้ประเมินผู้ป่วยหัตถการแยก): gen = ผู้ป่วยทั่วไป · proc = ผู้ป่วยแผนก OPD (OPD_MAIN_DEPS) ที่พบแพทย์แล้ว
  *          ส่งคิวไปห้องหัตถการ 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา Treatment (ผู้ใช้เพิ่ม 061 วันที่ 11 ธ.ค. 2569) · 078 ต้องส่งหลังพบแพทย์ · 061 นับทุกกรณี (ก่อน/หลัง/ไม่พบแพทย์)
- *          gen + proc = ทุก visit ที่นับ · lab = มี Lab / X-ray / Ultrasound
- *          (lab_head, xray_report หรือส่งคิวไปแผนก Ultrasound) ทับกับ gen/proc ได้
+ *          มีใบ Lab (lab_head) แยกตามเวลาสั่งใบแรกเทียบแพทย์เข้าชื่อครั้งแรก: lab = สั่งหลังพบแพทย์ (รอผลแล้วกลับพบแพทย์),
+ *          pre = สั่งก่อนพบแพทย์หรือไม่พบแพทย์ (เจาะเลือดก่อน) · gen = ไม่มีหัตถการและไม่มีใบ Lab (X-ray/Ultrasound อย่างเดียวอยู่ gen)
+ *          หัตถการที่มี Lab นับทั้ง proc และ lab/pre (ผู้ใช้กำหนด 12 ธ.ค. 2569)
  *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
  *    (OPD-DOCTOR), Exit/การเงิน = แผนกที่ส่งคิวถึง, รับยา = จุด OPD-RX-ENTRY, Lab = ห้อง Lab จุดเดียว
  *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × จุดบริการของขั้น (คอขวด) ทุก visit ไม่แยกกลุ่ม
@@ -58,13 +59,22 @@ const SK_SLA = [
     ['cash', 'การเงิน', 'ส่งคิวถึงการเงิน OPD (014/225/200) → การเงินกดเสร็จ', 10, 'เปิดช่องรับเงินเพิ่มช่วงพีค'],
     ['rx', 'รับยา', 'รับใบสั่งยา → จ่ายยาเสร็จ', 20, 'เพิ่มเภสัชกร/ช่องจ่ายยาช่วงพีค'],
     ['proc', 'รอทำหัตถการ', 'ส่งคิวถึงห้องหัตถการ (078 ทำแผล/ฉีดยา, 061 พ่นยา) → ห้องรับผู้ป่วย', 15, 'เพิ่มพยาบาลห้องทำแผล/ฉีดยา/พ่นยาช่วงพีค'],
+    // กลุ่มสั่ง Lab หลังพบแพทย์: OPD-DOCTOR เปิดค้างจนแพทย์ประเมินผลเสร็จ จึงแยก "พบแพทย์" เป็นช่วงก่อนสั่ง Lab และช่วงรอกลับพบแพทย์
+    // กลับพบแพทย์ = opd_dep_queue ของห้องตรวจแรกที่ queue_datetime หลังผลออก (ส่งคิวกลับห้องตรวจ) — 1–11 ธ.ค. 2569 พบ 125/161 ราย Median 12 นาที
+    ['dr_lab', 'พบแพทย์ครั้งแรก', 'แพทย์เข้าชื่อคนไข้ → สั่ง Lab', 5, 'ดูแผนกที่ใช้เวลาตรวจนานก่อนสั่ง Lab'],
+    ['redr', 'รอพบแพทย์ครั้งที่ 2', 'ผล Lab ออก → ส่งคิวกลับห้องตรวจ', 30, 'แจ้งห้องตรวจเมื่อผลออก เรียกผู้ป่วยกลับพบแพทย์ทันที'],   // เป้า ผู้ใช้กำหนด 12 ธ.ค. 2569
 ];
-// ขั้นที่แสดงของแต่ละกลุ่ม (การ์ด 4 คอลัมน์ × 2 แถว รวมการ์ดเวลารวม) · กลุ่มหัตถการแสดงรอทำหัตถการแทนรอผล Lab (ดูได้ที่กลุ่ม Lab)
-const SK_GROUP_STEPS = ['gen' => ['wait_scr', 'wait_dr', 'dr', 'lab', 'exit', 'cash', 'rx'], 'proc' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx', 'proc'],
-    'lab' => ['wait_scr', 'wait_dr', 'dr', 'lab', 'exit', 'cash', 'rx']];
-const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่มีหัตถการ)', 'proc' => 'กลุ่มที่มีทำหัตถการ', 'lab' => 'มี Lab / X-ray / Ultrasound'];
+// ขั้นที่แสดงของแต่ละกลุ่ม ตามลำดับเส้นทางของกลุ่มนั้น (ผู้ใช้กำหนด 12 ธ.ค. 2569)
+//  gen  ทั่วไป: พบแพทย์ → ใบนัด/การเงิน → รับยา → กลับบ้าน (ไม่มีใบ Lab ไม่มีหัตถการ · X-ray/Ultrasound อย่างเดียวอยู่กลุ่มนี้)
+//  proc หัตถการ (มี Lab ด้วยนับทั้งกลุ่มนี้และกลุ่ม Lab)
+//  lab  สั่ง Lab หลังพบแพทย์: ตรวจ → รอผล → กลับพบแพทย์ประเมินผล → ใบนัด/การเงิน → รับยา
+//  pre  เจาะ Lab ก่อนพบแพทย์ (หรือไม่พบแพทย์) เช่น คลินิกเรื้อรัง — 1–11 ธ.ค. 2569 = 75% ของผู้มีใบ Lab
+const SK_GROUP_STEPS = ['gen' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx'], 'proc' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx', 'proc'],
+    'lab' => ['wait_scr', 'wait_dr', 'dr_lab', 'lab', 'redr', 'exit', 'cash', 'rx'], 'pre' => ['lab', 'wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx']];
+const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ)', 'proc' => 'กลุ่มที่มีทำหัตถการ', 'lab' => 'สั่ง Lab หลังพบแพทย์', 'pre' => 'เจาะ Lab ก่อนพบแพทย์'];
 // ขั้น → คอลัมน์รหัสจุดบริการใน CTE v (null = Lab จุดเดียว)
-const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep'];
+const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep',
+    'dr_lab' => 'dr_dep', 'redr' => 'dr_dep'];
 const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
 const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา · 061 ห้องพ่นยา Treatment
 const SK_PROC_ANYTIME = ['061'];        // นับเข้ากลุ่มหัตถการทุกกรณี: ก่อน/หลัง/ไม่พบแพทย์ (เช่น คลินิก ARI พ่นยาก่อนพบแพทย์) — ผู้ใช้ยืนยัน 11 ธ.ค. 2569
@@ -105,7 +115,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $ty = fn($code) => "t.ovst_service_time_type_code = '$code'";
     $min = fn($a, $b, $max = SK_MAX_GAP) => "CASE WHEN EXTRACT(EPOCH FROM ($b - $a))/60.0 BETWEEN 0 AND $max THEN EXTRACT(EPOCH FROM ($b - $a))/60.0 END";
     $steps = ['wait_scr' => ['reg', 'scr'], 'wait_dr' => ['scre', 'dr'], 'dr' => ['dr', 'dre'], 'lab' => ['lo', 'lr'],
-        'exit' => ['eq', 'ef'], 'cash' => ['cq', 'cf'], 'rx' => ['rxin', 'rxout'], 'proc' => ['pq0', 'pa'], 'd2d' => ['reg', 'dr']];
+        'exit' => ['eq', 'ef'], 'cash' => ['cq', 'cf'], 'rx' => ['rxin', 'rxout'], 'proc' => ['pq0', 'pa'], 'd2d' => ['reg', 'dr'],
+        'dr_lab' => ['dr', 'lo'], 'redr' => ['lr', 'rq']];
     // คอลัมน์นาทีของแต่ละขั้น = m_<key> (ไม่ชนชื่อเวลาเช่น dr)
     $max = ['cash' => SK_CASH_MAX];
     $mcols = implode(', ', array_map(fn($k, $ab) => $min("v.{$ab[0]}", "v.{$ab[1]}", $max[$k] ?? SK_MAX_GAP) . " m_$k", array_keys($steps), $steps));
@@ -122,10 +133,12 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $ttv = "CASE WHEN $tt BETWEEN 1 AND " . SK_MAX_TOTAL . " THEN $tt END";
     // shift มาจาก whitelist SK_SHIFTS เท่านั้น
     $shiftSql = $shift === 'in' ? 'AND ' . SK_OFFICE_SQL : ($shift === 'out' ? 'AND NOT ' . SK_OFFICE_SQL : '');
-    $grp = "unnest(ARRAY[CASE WHEN w.is_proc THEN 'proc' ELSE 'gen' END] || CASE WHEN w.is_lab THEN ARRAY['lab'] ELSE '{}'::text[] END) g(g)";
+    // กลุ่ม: หัตถการ / ทั่วไป (ไม่มีใบ Lab) + มีใบ Lab แยกตามเวลาสั่งเทียบแพทย์เข้าชื่อครั้งแรก · หัตถการที่มี Lab อยู่ 2 กลุ่ม
+    $grp = "unnest(array_remove(ARRAY[CASE WHEN w.is_proc THEN 'proc' WHEN NOT w.has_lab THEN 'gen' END,
+        CASE WHEN w.has_lab THEN CASE WHEN w.lo >= w.dr THEN 'lab' ELSE 'pre' END END], NULL)) g(g)";
     $sql = "
         WITH p AS (
-          SELECT CAST(:exits AS text[]) exits, CAST(:cash AS text[]) cash, CAST(:us AS text[]) us,
+          SELECT CAST(:exits AS text[]) exits, CAST(:cash AS text[]) cash,
             CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
@@ -168,7 +181,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cq, MIN(q.finish_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cf,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.exits)))[1] e_dep,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)))[1] c_dep,
-            BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.anyt)) aq, BOOL_OR(q.depcode = ANY(p.us)) uq
+            BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.anyt)) aq
           FROM opd_dep_queue q CROSS JOIN p WHERE q.vn IN (SELECT vn FROM o) GROUP BY q.vn
         ), pr AS (
           -- คิวห้องหัตถการแถวแรกหลังแพทย์เข้าชื่อ (SK_PROC_ANYTIME นับทุกแถว ไม่ต้องพบแพทย์): เวลาส่งคิวและเวลารับจากแถวเดียวกัน
@@ -176,18 +189,18 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           FROM opd_dep_queue z CROSS JOIN p LEFT JOIN t ON t.vn = z.vn
           WHERE z.vn IN (SELECT vn FROM o) AND z.depcode = ANY(p.proc) AND (z.depcode = ANY(p.anyt) OR z.queue_datetime >= t.dr)
           ORDER BY z.vn, z.queue_datetime
-        ), xr AS (
-          SELECT DISTINCT vn FROM xray_report WHERE vn IN (SELECT vn FROM o)
         ), v AS (
           SELECT o.*, t.scr, t.dr, t.dre, t.rxin, t.rxout, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
             t.scr_dep, t.dr_dep, t.rx_dep, q.e_dep, q.c_dep, pr.p_dep, pr.pq0, pr.pa,
+            -- ส่งคิวกลับห้องตรวจแรกหลังผล Lab ออก (กลุ่มสั่ง Lab หลังพบแพทย์)
+            (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode = t.dr_dep AND z.queue_datetime > lb.lr) rq,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
             (COALESCE(t.fi, false) OR COALESCE(t.rxd, false) OR q.cf IS NOT NULL) ended,
             (o.opd AND pr.vn IS NOT NULL) is_proc,
             (COALESCE(q.pq, false) AND NOT COALESCE(q.aq, false) AND t.dr IS NULL) wound,   -- walk-in ห้องทำแผล 078 ไม่พบแพทย์ = ไม่ใช่ OPD (061 นับเสมอ)
-            (lb.vn IS NOT NULL OR xr.vn IS NOT NULL OR COALESCE(q.uq, false)) is_lab
+            (lb.vn IS NOT NULL) has_lab
           FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
-            LEFT JOIN q ON q.vn = o.vn LEFT JOIN pr ON pr.vn = o.vn LEFT JOIN xr ON xr.vn = o.vn
+            LEFT JOIN q ON q.vn = o.vn LEFT JOIN pr ON pr.vn = o.vn
         ), w AS (
           SELECT v.*, $mcols, EXTRACT(EPOCH FROM (v.cf - v.cq))/60.0 > " . SK_CASH_MAX . " cash_late FROM v
         )
@@ -230,7 +243,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $s2 = date('Y-m-d', strtotime("$d2 +1 day"));
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
-        ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS), ':us' => $codes('/ultrasound|อัลตร้า/iu'),
+        ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS),
         ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
@@ -269,10 +282,9 @@ function sk_steps(?array $s, string $g): array
 {
     $r = fn($v) => $v === null ? null : (int) round((float) $v);
     $out = [];
-    foreach (SK_SLA as [$k, $label, $desc, $target]) {
-        if (!in_array($k, SK_GROUP_STEPS[$g], true)) {
-            continue;
-        }
+    $def = array_column(SK_SLA, null, 0);
+    foreach (SK_GROUP_STEPS[$g] as $k) {   // ลำดับตามเส้นทางของกลุ่ม
+        [, $label, $desc, $target] = $def[$k];
         $n = (int) ($s["{$k}_n"] ?? 0);
         $out[] = ['key' => $k, 'label' => $label, 'desc' => $desc, 'target' => $target, 'n' => $n,
             'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null), 'max' => $r($s["{$k}_max"] ?? null)]
@@ -297,7 +309,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v20_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v21_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
@@ -319,7 +331,7 @@ try {
     $partial = $d2 === $today;   // วันนี้ยังไม่จบวัน
     $sla = [];
     $slaN = [];
-    $labProc = 0;
+    $fromProc = [];
     $totals = [];
     $rnd = fn($v) => $v === null ? null : (int) round((float) $v);
     foreach (SK_GROUPS as $g => $_) {
@@ -329,7 +341,7 @@ try {
         $prevP50 = array_column(sk_steps($ps, $g), 'p50', 'key');
         $sla[$g] = array_map(fn($x) => $x + ['p50_prev' => $prevP50[$x['key']] ?? null], sk_steps($s, $g));
         $slaN[$g] = (int) ($s['c'] ?? 0);
-        if ($g === 'lab') $labProc = (int) ($s['c_proc'] ?? 0);
+        $fromProc[$g] = (int) ($s['c_proc'] ?? 0);
         $tn = (int) ($s['tt_n'] ?? 0);
         $totals[$g] = ['target' => SK_TARGET_TOTAL, 'n' => $tn, 'avg' => $rnd($s['tt_avg'] ?? null), 'p50' => $rnd($s['tt_p50'] ?? null),
             'p50_prev' => $partial ? null : $rnd($ps['tt_p50'] ?? null)]
@@ -465,9 +477,9 @@ try {
         'sla' => $sla,
         'totals' => $totals,
         'stations' => $stations,
-        // กลุ่ม lab ซ้อนกับ gen/proc → แยกยอดว่ามาจากกลุ่มไหน (proc = มีหัตถการ, ที่เหลือ = ทั่วไป)
+        // from_proc = ผู้ป่วยหัตถการที่นับซ้ำในกลุ่ม Lab (lab/pre) · gen + proc + lab + pre - from_proc ของ lab/pre = ผู้ป่วยทุกราย
         'groups' => array_map(fn($g, $name) => ['key' => $g, 'name' => $name, 'count' => $slaN[$g]]
-            + ($g === 'lab' ? ['from_proc' => $labProc, 'from_gen' => $slaN[$g] - $labProc] : []), array_keys(SK_GROUPS), SK_GROUPS),
+            + (in_array($g, ['lab', 'pre'], true) ? ['from_proc' => $fromProc[$g]] : []), array_keys(SK_GROUPS), SK_GROUPS),
         'wound_walkin' => $q['skip'],   // walk-in ห้องหัตถการ ไม่พบแพทย์ ที่ไม่นับ
         'over2' => ['visits' => $overN, 'steps' => $overSteps, 'rows' => $overRows],
         'funnel' => [$f('ลงทะเบียน', $cur['count']), $f('ซักประวัติ', $cur['scr']), $f('พบแพทย์', $cur['seen']),

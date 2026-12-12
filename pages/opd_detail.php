@@ -479,7 +479,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <div class="oq-tabs-row">
                         <span class="oq-tabs-label" id="oq-groups-label">เลือกกลุ่มผู้ป่วย</span>
                         <div class="oq-tabs" role="group" aria-labelledby="oq-groups-label" id="oq-groups"></div>
-                        <p class="oq-note oq-groups-note" id="oq-groups-note">ทั่วไป + มีหัตถการ = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound คือผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ (นับซ้อน ไม่ได้แยกออกมา) ใช้ดูว่าการรอผลตรวจทำให้เวลานานขึ้นเท่าไร</p>
+                        <p class="oq-note oq-groups-note" id="oq-groups-note">ทั่วไป / หัตถการ / สั่ง Lab หลังพบแพทย์ / เจาะ Lab ก่อนพบแพทย์ — แต่ละกลุ่มแสดงขั้นตามเส้นทางของกลุ่มนั้น</p>
                     </div>
                     <ol class="oq-journey" id="oq-journey" aria-label="ลำดับจุดบริการ และเวลา Median ระหว่างจุด"></ol>
                     <div class="oq-steps" id="oq-sla"></div>

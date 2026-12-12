@@ -79,7 +79,7 @@
     // ระยะเวลารอแต่ละขั้น (การ์ด) ตามกลุ่ม (ทั่วไป / มีหัตถการ / Lab-X-ray) — สลับกลุ่มไม่ต้องโหลดใหม่ · คลิกการ์ด = Popup รายจุดบริการ
     const dur = m => m === null || m === undefined ? '–' : (m >= 60 ? `${Math.floor(m / 60)} ชม.` + (m % 60 ? ` ${m % 60} นาที` : '') : `${m} นาที`);
     const durHtml = m => m === null ? '<b>–</b>' : (m >= 60 ? `<b>${Math.floor(m / 60)}</b> ชม.` + (m % 60 ? ` <b>${m % 60}</b> นาที` : '') : `<b>${m}</b> นาที`);
-    const GROUP_ICON = { gen: 'fa-user', proc: 'fa-syringe', lab: 'fa-flask' };
+    const GROUP_ICON = { gen: 'fa-user', proc: 'fa-syringe', lab: 'fa-flask', pre: 'fa-vial' };
     const band = b => `<span class="oq-band" aria-hidden="true">${[['ok', b.ok_pct], ['mid', b.mid_pct], ['bad', b.bad_pct]]
         .filter(([, v]) => v).map(([c, v]) => `<i class="b-${c}" style="width:${v}%"></i>`).join('')}</span>`;
     // ข้อความแทนแถบสี (ไม่สื่อด้วยสีอย่างเดียว) · t = เป้า (นาที)
@@ -94,7 +94,12 @@
         : `ไม่เกิน ${dur(t)} ${b.ok_pct}% · ถึง ${dur(t * 2)} ${b.mid_pct}% · เกิน ${dur(t * 2)} ${b.bad_pct}%`;
     // เส้นทางของแต่ละกลุ่ม: [ชื่อจุด, ไอคอน, ขั้นที่นำมาถึงจุดนี้ (ป้ายนาทีบนเส้น) หรือข้อความคงที่]
     const J_HEAD = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse', 'wait_scr'], ['แพทย์เข้าชื่อ', 'fa-stethoscope', 'wait_dr'], ['ตรวจเสร็จ', 'fa-file-signature', 'dr']];
-    const JOURNEY = [...J_HEAD, ['ผล Lab', 'fa-flask', 'lab'], ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา/กลับบ้าน', 'fa-house', 'rx']];
+    const J_TAIL = [['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา/กลับบ้าน', 'fa-house', 'rx']];
+    const JOURNEY = [...J_HEAD, ...J_TAIL];
+    // สั่ง Lab หลังพบแพทย์: ตรวจ → สั่ง Lab → ผลออก → ส่งคิวกลับห้องตรวจ ประเมินผล → ใบนัด/การเงิน → รับยา
+    const JOURNEY_LAB = [...J_HEAD.slice(0, 3), ['สั่ง Lab', 'fa-file-medical', 'dr_lab'], ['ผล Lab ออก', 'fa-flask', 'lab'], ['กลับพบแพทย์', 'fa-user-doctor', 'redr'], ...J_TAIL];
+    // เจาะ Lab ก่อนพบแพทย์: ผลออก (นับจากสั่ง Lab) ก่อน/ระหว่างรอซักประวัติ แล้วพบแพทย์ครั้งเดียว
+    const JOURNEY_PRE = [['ลงทะเบียน', 'fa-clipboard-list'], ['ผล Lab ออก', 'fa-vial', 'lab'], ...J_HEAD.slice(1), ...J_TAIL];
     // หัตถการ: ไปห้อง 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา (บางรายก่อนการเงิน/รับยา) · Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP (ปกติ = กลับบ้าน, ผิดปกติ = กลับพบแพทย์)
     const JOURNEY_PROC = [...J_HEAD, ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา', 'fa-pills', 'rx'],
         ['ทำหัตถการ (078/061)', 'fa-syringe', 'proc'], ['Observe/กลับบ้าน', 'fa-eye', { text: '5–10 นาที', title: 'Observe หลังฉีดยา 5–10 นาที (ไม่มีบันทึกเวลาใน HOSxP) อาการปกติกลับบ้าน ผิดปกติกลับพบแพทย์' }]];
@@ -102,13 +107,15 @@
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
-        const lab = slaData.groups.find(g => g.key === 'lab');
-        if (lab && lab.from_gen !== undefined) $('oq-groups-note').textContent =
-            `ทั่วไป + กลุ่มที่มีทำหัตถการ (ห้อง 078 ทำแผล/ฉีดยา, 061 พ่นยา) = ผู้ป่วยทุกราย · กลุ่ม Lab / X-ray / Ultrasound ${fmt(lab.count)} ราย ไม่ใช่กลุ่มแยก แต่เป็นผู้ป่วยจากสองกลุ่มแรกที่มีส่งตรวจ: ทั่วไป ${fmt(lab.from_gen)} + หัตถการ ${fmt(lab.from_proc)} ราย`
+        const dup = slaData.groups.reduce((s, g) => s + (g.from_proc || 0), 0);
+        $('oq-groups-note').textContent =
+            'ทั่วไป = ไม่มีใบ Lab และไม่มีหัตถการ (X-ray/Ultrasound อย่างเดียวอยู่กลุ่มนี้) · หัตถการ = ส่งคิวห้อง 078 ทำแผล/ฉีดยา หรือ 061 พ่นยา'
+            + ' · มีใบ Lab แยกตามเวลาสั่งเทียบแพทย์เข้าชื่อครั้งแรก: หลังพบแพทย์ (รอผลแล้วกลับพบแพทย์) / ก่อนพบแพทย์ (เจาะเลือดก่อน)'
+            + (dup ? ` · ผู้ป่วยหัตถการที่มีใบ Lab ${fmt(dup)} ราย นับทั้งสองกลุ่ม` : '')
             + (slaData.wound_walkin ? ` · ไม่นับผู้มาห้องทำแผล/ฉีดยา 078 โดยไม่พบแพทย์ ${fmt(slaData.wound_walkin)} ราย (งานของห้องนั้น ไม่ใช่ OPD)` : '');
         const steps = slaData.sla[slaGroup];
         // เส้นทาง: ป้ายบนเส้นก่อนจุด = Median ของขั้นที่นำมาถึงจุดนั้น (สีตาม % ทันเป้า · ไม่มีเป้า = สีกลาง)
-        $('oq-journey').innerHTML = (slaGroup === 'proc' ? JOURNEY_PROC : JOURNEY).map(([name, icon, key]) => {
+        $('oq-journey').innerHTML = ({ proc: JOURNEY_PROC, lab: JOURNEY_LAB, pre: JOURNEY_PRE }[slaGroup] || JOURNEY).map(([name, icon, key]) => {
             const s = typeof key === 'string' ? steps.find(x => x.key === key) : null;
             const goalTxt = x => x.target === null ? 'ยังไม่กำหนดเป้า' : `เป้า ≤ ${dur(x.target)}`;
             const lbl = s ? `<em class="${s.target === null ? 'none' : lvPct(s) || 'ok'}" title="${esc(s.label)}: Median ${dur(s.p50)} · ทันเป้า ${s.ok_pct ?? '–'}% (${goalTxt(s)})">`
