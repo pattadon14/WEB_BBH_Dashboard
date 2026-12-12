@@ -115,6 +115,24 @@
     function mark(code) {
         root.querySelectorAll('[data-code].is-hl').forEach(e => e.classList.remove('is-hl'));
         if (code) root.querySelectorAll(`[data-code="${code}"]`).forEach(e => e.classList.add('is-hl'));
+        renderAge(code);
+    }
+
+    // กลุ่มอายุ: ทุกพื้นที่ (ค่าเริ่มต้น) หรือตำบลที่ชี้อยู่ · ช่วงอายุเดียวกับการ์ดกลุ่มอายุหน้า OPD
+    const AGE_GROUPS = ['เด็กเล็ก 0–5 ปี', 'เด็ก 6–14 ปี', 'วัยทำงาน 15–59 ปี', 'ผู้สูงอายุ 60 ปีขึ้นไป', 'ไม่ระบุอายุ'];
+    let ageShown;
+    function renderAge(code) {
+        if (!last) return;
+        const r = code && last.rows.find(x => x.code === code);
+        const key = r ? code : '';
+        if (key === ageShown) return;
+        ageShown = key;
+        const src = r || last.total, n = src.persons;
+        $('hx-area-age-h').innerHTML = `กลุ่มอายุ <small>${r ? 'ต.' + esc(split(r.name)[0]) : 'ทุกพื้นที่'} · ${fmt(n)} คน</small>`;
+        $('hx-area-age').innerHTML = src.ages.map((v, i) => i === 4 && !v ? '' :
+            `<div class="age-row"><span class="age-lbl">${AGE_GROUPS[i]}</span>`
+            + `<span class="age-bar" aria-hidden="true"><i style="width:${n ? (v * 100 / n).toFixed(1) : 0}%"></i></span>`
+            + `<span class="age-val"><b>${fmt(v)}</b> ${pct(v, n)}%</span></div>`).join('');
     }
     root.addEventListener('pointerover', e => mark(e.target.closest('[data-code]')?.dataset.code));
     root.addEventListener('pointerleave', () => mark(null));
@@ -166,6 +184,8 @@
             $('hx-area-tools').hidden = false;
             render(d);
             last = d;
+            ageShown = undefined;
+            renderAge(null);
             shown = true;
         } catch (e) {
             console.error('home_area:', e);

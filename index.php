@@ -228,6 +228,11 @@ $services = [
                             <div class="area-sum" id="hx-area-sum"></div>
                             <h3 class="area-h">10 ตำบลที่มีผู้มารับบริการมากที่สุด <small>(คน)</small></h3>
                             <ol class="area-top" id="hx-area-top"></ol>
+                            <!-- กลุ่มอายุ (คน · อายุ ณ วันมาล่าสุด) ทุกพื้นที่ หรือของตำบลที่ชี้บนแผนที่/รายการ -->
+                            <div class="area-age">
+                                <h3 class="area-h" id="hx-area-age-h">กลุ่มอายุ</h3>
+                                <div class="area-age-bars" id="hx-area-age" aria-live="polite"></div>
+                            </div>
                         </div>
                     </div>
                     <p class="area-note" id="hx-area-note"></p>

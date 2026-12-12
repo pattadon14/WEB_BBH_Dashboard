@@ -28,7 +28,7 @@ $d1 = match ($p) {
     'fy' => (date('n') >= 10 ? date('Y') : date('Y') - 1) . '-10-01',
     default => date('Y-m-d', strtotime('-29 days')),
 };
-api_cache("home_area_v2_{$p}_{$today}", 600);
+api_cache("home_area_v3_{$p}_{$today}", 600);
 require_once __DIR__ . '/../config/database.php';
 
 try {
@@ -36,41 +36,58 @@ try {
     $geo = json_decode((string) file_get_contents(__DIR__ . '/../assets/geo/banbueng_tambon.geojson'), true);
     $onMap = array_flip(array_map(fn($f) => $f['properties']['code'], $geo['features'] ?? []));
 
+    // ทีละคนก่อน (ครั้ง + วันมาล่าสุด) แล้วรวมเป็นตำบล · กลุ่มอายุ = อายุ ณ วันมาล่าสุดในช่วง (ตรงกับคอลัมน์อายุใน home_area_list.php)
+    // ช่วงอายุเดียวกับ api/opd_age_group.php: 0-5 / 6-14 / 15-59 / 60+ · ไม่มีวันเกิด = ไม่ระบุ
     $stmt = $conn->prepare("
-        SELECT COALESCE(p.chwpart, '') || COALESCE(p.amppart, '') || COALESCE(p.tmbpart, '') code,
-          MAX(t.full_name) full_name, COUNT(DISTINCT o.hn) persons, COUNT(*) visits
-        FROM ovst o
-        JOIN patient p ON p.hn = o.hn
-        LEFT JOIN thaiaddress t ON t.codetype = '3' AND t.chwpart = p.chwpart AND t.amppart = p.amppart AND t.tmbpart = p.tmbpart
-        WHERE o.vstdate BETWEEN :d1 AND :d2
-          AND COALESCE(p.death, 'N') <> 'Y' AND p.deathday IS NULL   -- เฉพาะผู้ที่ยังมีชีวิต (ผู้ใช้กำหนด 12 ธ.ค. 2569)
-        GROUP BY 1");
+        SELECT x.code, MAX(t.full_name) full_name, COUNT(*) persons, SUM(x.visits) visits,
+          COUNT(*) FILTER (WHERE x.age BETWEEN 0 AND 5) a1, COUNT(*) FILTER (WHERE x.age BETWEEN 6 AND 14) a2,
+          COUNT(*) FILTER (WHERE x.age BETWEEN 15 AND 59) a3, COUNT(*) FILTER (WHERE x.age >= 60) a4
+        FROM (
+          SELECT COALESCE(p.chwpart, '') || COALESCE(p.amppart, '') || COALESCE(p.tmbpart, '') code,
+            p.chwpart, p.amppart, p.tmbpart, v.visits, DATE_PART('year', AGE(v.last_visit, p.birthday)) age
+          FROM (
+            SELECT o.hn, COUNT(*) visits, MAX(o.vstdate) last_visit
+            FROM ovst o
+            WHERE o.vstdate BETWEEN :d1 AND :d2
+            GROUP BY o.hn
+          ) v
+          JOIN patient p ON p.hn = v.hn
+          WHERE COALESCE(p.death, 'N') <> 'Y' AND p.deathday IS NULL   -- เฉพาะผู้ที่ยังมีชีวิต (ผู้ใช้กำหนด 12 ธ.ค. 2569)
+        ) x
+        LEFT JOIN thaiaddress t ON t.codetype = '3' AND t.chwpart = x.chwpart AND t.amppart = x.amppart AND t.tmbpart = x.tmbpart
+        GROUP BY x.code");
     $stmt->execute([':d1' => $d1, ':d2' => $today]);
 
     $rows = [];
-    $other = ['persons' => 0, 'visits' => 0, 'areas' => 0];
-    $tot = ['persons' => 0, 'visits' => 0];
-    $home = ['persons' => 0, 'visits' => 0];
+    $zero = ['persons' => 0, 'visits' => 0, 'ages' => [0, 0, 0, 0, 0]];   // ages: 0-5, 6-14, 15-59, 60+, ไม่ระบุ
+    $other = $zero + ['areas' => 0];
+    $tot = $zero;
+    $home = $zero;
+    $add = function (array &$acc, int $n, int $v, array $ages) {
+        $acc['persons'] += $n;
+        $acc['visits'] += $v;
+        foreach ($ages as $i => $a) {
+            $acc['ages'][$i] += $a;
+        }
+    };
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $n = (int) $r['persons'];
         $v = (int) $r['visits'];
-        $tot['persons'] += $n;
-        $tot['visits'] += $v;
+        $ages = [(int) $r['a1'], (int) $r['a2'], (int) $r['a3'], (int) $r['a4']];
+        $ages[] = $n - array_sum($ages);
+        $add($tot, $n, $v, $ages);
         if (substr($r['code'], 0, 4) === AREA_HOME_AMP) {
-            $home['persons'] += $n;
-            $home['visits'] += $v;
+            $add($home, $n, $v, $ages);
         }
         // ไม่มีชื่อในตารางที่อยู่ (รหัสว่าง/ผิด) หรือนอกแผนที่และมีน้อย → อื่น ๆ
         if ($r['full_name'] === null || (!isset($onMap[$r['code']]) && $n < AREA_SMALL_N)) {
-            $other['persons'] += $n;
-            $other['visits'] += $v;
+            $add($other, $n, $v, $ages);
             $other['areas']++;
             continue;
         }
-        $rows[] = ['code' => $r['code'], 'name' => trim($r['full_name']), 'persons' => $n, 'visits' => $v];
+        $rows[] = ['code' => $r['code'], 'name' => trim($r['full_name']), 'persons' => $n, 'visits' => $v, 'ages' => $ages];
     }
     usort($rows, fn($a, $b) => $b['persons'] <=> $a['persons'] ?: $b['visits'] <=> $a['visits']);
-
     echo json_encode(['period' => $p, 'd1' => $d1, 'd2' => $today, 'total' => $tot, 'home' => $home,
         'home_amp' => AREA_HOME_AMP, 'small_n' => AREA_SMALL_N, 'rows' => $rows, 'other' => $other], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
