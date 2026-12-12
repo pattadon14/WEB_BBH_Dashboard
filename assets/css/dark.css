@@ -80,7 +80,8 @@ html[data-theme="dark"] .border,
 html[data-theme="dark"] .border-top,
 html[data-theme="dark"] .border-bottom { border-color: var(--bbh-border) !important; }
 
-html[data-theme="dark"] .table { color: var(--bbh-text); }
+/* Bootstrap 5 ให้เซลล์ใช้สีจาก --bs-table-color (ดำ) ไม่ใช่สีของ .table — ต้องเปลี่ยนตัวแปรด้วย ไม่งั้นตารางที่ไม่ได้ตั้งสีเซลล์เอง (เช่น .oq-table) ตัวหนังสือดำบนพื้นมืด */
+html[data-theme="dark"] .table { color: var(--bbh-text); --bs-table-color: var(--bbh-text); --bs-table-striped-color: var(--bbh-text); --bs-table-hover-color: var(--bbh-text); }
 html[data-theme="dark"] .table thead th { background: #1f2a24; color: #8fdcb0; border-bottom-color: var(--bbh-border); }
 html[data-theme="dark"] .table td,
 html[data-theme="dark"] .table th { border-color: #26302b; }

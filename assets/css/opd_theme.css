@@ -312,7 +312,7 @@
     .er-theme.opd-theme .opd-ring small { display: none; }   /* วงเล็ก: เหลือไอคอน + ตัวเลข */
     .er-theme.opd-theme .opd-ring i { font-size: 1.2rem; }
     .er-theme.opd-theme .opd-toolbar .opd-page-tabs { flex-basis: 100%; order: 3; }
-    .er-theme.opd-theme .opd-tool-btn { flex: 1 1 0; justify-content: center; }
+    .er-theme.opd-theme .opd-tool-btn:not(:only-child) { flex: 1 1 0; justify-content: center; }   /* IPD มีปุ่มเดียว ไม่ยืดเต็มแถว (เหมือน ER) */
     .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-kpis .er-k1 { grid-column: 1 / -1; }
     .er-theme.opd-theme .opd-page-tabs { display: flex; flex-wrap: wrap; }
