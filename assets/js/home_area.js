@@ -35,9 +35,9 @@
                 const f = p[j][0] * p[i][1] - p[i][0] * p[j][1];
                 a += f; cx += (p[j][0] + p[i][0]) * f; cy += (p[j][1] + p[i][1]) * f;
             }
-            if (Math.abs(a) > bestA) { bestA = Math.abs(a); best = [cx / (3 * a), cy / (3 * a)]; }
+            if (Math.abs(a) > bestA) { bestA = Math.abs(a); best = [cx / (3 * a), cy / (3 * a), Math.abs(a) / 2]; }
         }
-        return best;
+        return best;   // [x, y, พื้นที่]
     }
 
     function render(d) {
@@ -60,7 +60,15 @@
             const dark = levelOf(r.persons, max) >= 4 ? ' is-on-dark' : '';
             return c ? `<text class="a-name${dark}" data-n="${r.persons}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(f.properties.name)}</text>` : '';
         }).join('');
-        $('hx-area-map').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="แผนที่ตำบล อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก">${shapes}<g aria-hidden="true">${labels}</g></svg>`;
+        // ชื่ออำเภอ = จุดศูนย์ถ่วง (ถ่วงพื้นที่) ของตำบลในอำเภอนั้นที่อยู่บนแผนที่ · อ.บ้านบึงสำคัญสุด อำเภอข้างเคียงซ่อนก่อนถ้าทับชื่อตำบล
+        const amps = {};
+        feats.forEach(f => {
+            const c = centroid(f.geometry, xy), a = amps[f.properties.amp] ||= { x: 0, y: 0, w: 0, core: f.properties.core };
+            if (c) { a.x += c[0] * c[2]; a.y += c[1] * c[2]; a.w += c[2]; }
+        });
+        const ampLabels = Object.entries(amps).filter(([, a]) => a.w).map(([name, a]) =>
+            `<text class="a-amp${a.core ? ' is-core' : ''}" data-n="${a.core ? 1e9 : -1}" x="${(a.x / a.w).toFixed(1)}" y="${(a.y / a.w).toFixed(1)}">อ.${esc(name)}</text>`).join('');
+        $('hx-area-map').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="แผนที่ตำบล อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก">${shapes}<g aria-hidden="true">${labels}${ampLabels}</g></svg>`;
         fitText();
 
         // สรุป + 10 ตำบลสูงสุด (รวมนอกแผนที่)
@@ -87,7 +95,7 @@
         if (!svg || !svg.clientWidth) return;
         svg.style.fontSize = ((svg.clientWidth < 480 ? 12 : 13) * 600 / svg.clientWidth).toFixed(1) + 'px';
         const kept = [];
-        [...svg.querySelectorAll('.a-name')].sort((a, b) => b.dataset.n - a.dataset.n).forEach(t => {
+        [...svg.querySelectorAll('.a-name, .a-amp')].sort((a, b) => b.dataset.n - a.dataset.n).forEach(t => {
             t.style.display = '';
             const r = t.getBBox();
             const hit = kept.some(k => r.x < k.x + k.width && k.x < r.x + r.width && r.y < k.y + k.height && k.y < r.y + r.height);

@@ -459,6 +459,10 @@ html[data-theme="dark"] #hx { --a-l0: #1b2420; --a-l1: #1d3a2e; --a-l2: #1f5640;
 #hx .area-map .a-name.is-on-dark { fill: #ffffff; stroke: var(--a-l5); }
 html[data-theme="dark"] #hx .area-map .a-name { fill: #e7f2ec; stroke: #12201a; }
 html[data-theme="dark"] #hx .area-map .a-name.is-on-dark { fill: #06140d; stroke: var(--a-l5); }
+/* ชื่ออำเภอ: อ.บ้านบึง ตัวหนาใหญ่กว่าชื่อตำบล ขอบขาวรอบตัวอักษรให้อ่านได้บนทุกสี · อำเภอข้างเคียงสีจาง */
+#hx .area-map .a-amp { font: 700 1.15em var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+#hx .area-map .a-amp:not(.is-core) { font-weight: 600; font-size: 1em; fill: var(--muted); }
+html[data-theme="dark"] #hx .area-map .a-amp { stroke: #0b100e; }
 #hx .area-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 #hx .area-legend i { width: 28px; height: 10px; border-radius: 3px; }
 #hx .area-legend i.a-l1 { background: var(--a-l1); } #hx .area-legend i.a-l2 { background: var(--a-l2); } #hx .area-legend i.a-l3 { background: var(--a-l3); }
