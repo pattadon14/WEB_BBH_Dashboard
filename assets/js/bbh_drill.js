@@ -193,6 +193,7 @@ window.bbhDrill = (function () {
         el.body.innerHTML = `
             <table class="opd-drill-table">
                 <thead><tr><th>#</th>${cols.map(([k, t]) => {
+                    if (!t) return '<th></th>';   // คอลัมน์ปุ่ม (ไม่มีหัว ไม่เรียง)
                     const on = state.sort?.k === k ? state.sort.dir : 0;
                     return `<th${on ? ` aria-sort="${on > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="opd-drill-sort" data-sort="${esc(k)}"`
                         + ` title="เรียงตาม${esc(t)}">${esc(t)}<i class="fa-solid ${on > 0 ? 'fa-sort-up' : on < 0 ? 'fa-sort-down' : 'fa-sort'}" aria-hidden="true"></i></button></th>`;

@@ -160,6 +160,34 @@ if ($type === 'next_appt') {
                 LIMIT 1
             ) nx ON TRUE";
 }
+// Refer: สาเหตุการส่งต่อ (referout.rfrcs) — visit ที่มีหลายใบส่งต่อรวมในช่องเดียว
+if ($type === 'refer') {
+    $nextCols = ",
+                (SELECT STRING_AGG(DISTINCT COALESCE(f.name, r.rfrcs), ', ')
+                   FROM referout r LEFT JOIN rfrcs f ON f.rfrcs = r.rfrcs
+                  WHERE r.vn = o.vn AND COALESCE(r.rfrcs, '') <> '')   AS refer_reason";
+}
+// รอผล Lab (เงื่อนไขเดียวกับ lab_result ใน config/opd.php) — แพทย์ผู้สั่ง/เวลาสั่ง/ชื่อฟอร์ม ของใบสั่งที่ยังไม่รายงานผล,
+// รอมาแล้ว (วันนี้ นับจากเวลาสั่งใบแรกที่ยังรอ), ใบสั่งที่รายงานแล้ว / ใบสั่งทั้งหมดของวันนั้น
+// HOSxP ลงผลทั้งใบพร้อมกันตอนรายงาน (ใบที่ยังไม่รายงานไม่มีผลรายการใดเลย ตรวจ 10-12 ธ.ค. 2569) จึงนับเป็นใบสั่ง ไม่ใช่รายการ
+if ($type === 'lab_result') {
+    $nextCols = ",
+                lb.lab_doctor, TO_CHAR(lb.first_order, 'HH24:MI') AS lab_order_at,
+                CASE WHEN o.vstdate = CURRENT_DATE
+                     THEN (EXTRACT(EPOCH FROM LOCALTIMESTAMP - (o.vstdate + lb.first_order)) / 60)::int END AS lab_wait,
+                lb.lab_forms, lb.heads_done, lb.heads";
+    $nextJoin = "
+            LEFT JOIN LATERAL (
+                SELECT STRING_AGG(DISTINCT COALESCE(dl.name, h.doctor_code), ', ') FILTER (WHERE h.confirm_report IS DISTINCT FROM 'Y') AS lab_doctor,
+                       STRING_AGG(DISTINCT h.form_name, ', ') FILTER (WHERE h.confirm_report IS DISTINCT FROM 'Y') AS lab_forms,
+                       MIN(h.order_time) FILTER (WHERE h.confirm_report IS DISTINCT FROM 'Y') AS first_order,
+                       COUNT(*) FILTER (WHERE h.confirm_report = 'Y')::int AS heads_done, COUNT(*)::int AS heads
+                FROM lab_head h
+                LEFT JOIN doctor dl ON dl.code = h.doctor_code
+                WHERE h.vn = o.vn AND h.order_date = o.vstdate AND COALESCE(h.form_name, '') NOT LIKE '%*'
+                  AND EXISTS (SELECT 1 FROM lab_order l WHERE l.lab_order_number = h.lab_order_number)
+            ) lb ON TRUE";
+}
 
 try {
     if (isset($VISIT_FILTERS[$type])) {
@@ -247,6 +275,7 @@ try {
                 NULLIF(TRIM(l.pending_reason), '')            AS reason,
                 TO_CHAR(l.pending_datetime, 'YYYY-MM-DD')     AS logged_on,
                 NULLIF(TRIM(oa.app_cause), '')                AS appt_cause,
+                NULLIF(TRIM(oa.note), '')                     AS appt_note,
                 COALESCE(n.name, 'ไม่ระบุ')                   AS nation,
                 l.old_nexttime                                AS sort_time
             FROM oapp_pending_log l
@@ -268,6 +297,7 @@ try {
                 NULLIF(TRIM(c.cancel_note), '')               AS reason,
                 TO_CHAR(c.cancel_datetime, 'YYYY-MM-DD')      AS logged_on,
                 NULLIF(TRIM(oa.app_cause), '')                AS appt_cause,
+                NULLIF(TRIM(oa.note), '')                     AS appt_note,
                 COALESCE(n.name, 'ไม่ระบุ')                   AS nation
             FROM oapp oa
             LEFT JOIN LATERAL (
@@ -335,7 +365,7 @@ try {
                 $r[$f] = ($r[$f] === null || (int)$r[$f] < 0) ? null : (int)$r[$f];
             }
         }
-        foreach (['los', 'wait_now', 'next_n'] as $f) {
+        foreach (['los', 'wait_now', 'next_n', 'lab_wait', 'heads_done', 'heads'] as $f) {
             if (array_key_exists($f, $r) && $r[$f] !== null) $r[$f] = max(0, (int)$r[$f]);
         }
         foreach (['is_new', 'is_admit', 'los_open'] as $f) {

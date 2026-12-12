@@ -799,9 +799,10 @@
 .opd-drill-sort:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 6px; }
 .opd-drill-filter select:disabled { opacity: .55; cursor: not-allowed; }
 /* ลิงก์ในตาราง (Admit → หน้าหอผู้ป่วย) */
-.opd-drill-link { color: #0b5ed7; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.opd-drill-link i { font-size: .8em; }
-.opd-drill-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+/* Admit: ปุ่มไอคอนท้ายแถว เปิดหน้าหอผู้ป่วยในแท็บใหม่ (ชื่อ ward เป็นข้อความธรรมดา) */
+.opd-drill-ward { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: #e3f4ea; color: #146c43; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
+.opd-drill-ward:hover { background: #198754; color: #fff; }
+.opd-drill-ward:focus-visible { outline: 2px solid #146c43; outline-offset: 2px; }
 /* หัวคอลัมน์บรรทัดเดียว · คอลัมน์ที่ตั้ง nowrap/max ใน bbh_drill.js ไม่ตัดบรรทัด (ตารางเลื่อนแนวนอนใน .opd-drill-body แทน) */
 .opd-drill-table th { white-space: nowrap; }
 .opd-drill-table td.nw { white-space: nowrap; }

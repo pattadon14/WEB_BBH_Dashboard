@@ -1550,8 +1550,16 @@ html[data-theme="dark"] .opd-drill-table th {
 html[data-theme="dark"] .opd-drill-table td {
     border-bottom: 1px solid #333a36;
 }
-html[data-theme="dark"] .opd-drill-link {
-    color: #9bc1fd;
+html[data-theme="dark"] .opd-drill-ward {
+    background: #161d19;
+    color: #89d8a9;
+}
+html[data-theme="dark"] .opd-drill-ward:hover {
+    background: #198754;
+    color: #fff;
+}
+html[data-theme="dark"] .opd-drill-ward:focus-visible {
+    outline: 2px solid #146c43;
 }
 html[data-theme="dark"] .bbh-wait {
     color: #afc4bc;

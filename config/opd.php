@@ -107,7 +107,7 @@ function opd_appt_rebooked_sql(string $a = 'oa'): string
 const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
 
 // เงื่อนไขของ visit (alias o) ที่ใช้ทั้งนับบนการ์ด (opd_visit_today.php) และดึงรายชื่อ (opd_visit_list.php)
-//  - wheel / bed  : opdscreen.walk_id 3 = รถเข็น, 4 = รถนอน (appt_* = เฉพาะที่มาตามนัด)
+//  - wheel / bed  : opdscreen.walk_id 3 = รถเข็น, 4 = รถนอน · wheel/bed = Walk-in, appt_* = มาตามนัด (สองชุดรวมกัน = ทั้งหมด)
 //  - next_appt    : พบแพทย์แล้วและมีนัดครั้งต่อไปที่ออกจาก visit นี้ (ไม่นับที่ยกเลิก)
 //  - wait_slip    : พบแพทย์แล้ว อยู่ที่จุดออกใบนัด ยังไม่มีนัดครั้งต่อไป
 //  - lab_draw     : มีใบสั่งแล็บของวันนั้นที่ห้องแล็บยังไม่รับสิ่งส่งตรวจ
@@ -126,8 +126,9 @@ function opd_visit_conditions(): array
     $draw = $lab("COALESCE(h.lab_receive, 'N') <> 'Y'");
 
     return [
-        'wheel'      => $walk(3),
-        'bed'        => $walk(4),
+        // รถนั่ง/รถนอนในการ์ด 2 = เฉพาะ Walk-in (ที่มาตามนัดนับในการ์ด 3 แล้ว ไม่ซ้ำกัน — ตกลง 12 ธ.ค. 2569)
+        'wheel'      => $walk(3) . ' AND NOT ' . opd_appt_came_sql(),
+        'bed'        => $walk(4) . ' AND NOT ' . opd_appt_came_sql(),
         'appt_wheel' => $walk(3) . ' AND ' . opd_appt_came_sql(),
         'appt_bed'   => $walk(4) . ' AND ' . opd_appt_came_sql(),
         'next_appt'  => "$seen AND $next",

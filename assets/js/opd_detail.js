@@ -1014,8 +1014,8 @@ const DRILL_TITLES = {
     home: 'กลับบ้านแล้ว', admit: 'Admit', refer: 'Refer ส่งต่อ',
     dept: 'แผนก', payer: 'สิทธิ์', nation: 'สัญชาติ',
     hour_in: 'มาลงทะเบียน', hour_seen: 'พบแพทย์ (ครั้งแรก)', room: 'จุดตรวจ',
-    wheel: 'รถนั่ง', bed: 'รถนอน', appt_wheel: 'มาตามนัด: รถนั่ง', appt_bed: 'มาตามนัด: รถนอน',
-    next_appt: 'มีนัดครั้งต่อไป', wait_slip: 'รอรับใบนัด', lab_draw: 'รอเจาะเลือด', lab_result: 'รอผลแล็บ'
+    wheel: 'Walk-in: รถนั่ง', bed: 'Walk-in: รถนอน', appt_wheel: 'มาตามนัด: รถนั่ง', appt_bed: 'มาตามนัด: รถนอน',
+    next_appt: 'มีนัดครั้งต่อไป', wait_slip: 'รอรับใบนัด', lab_draw: 'รอเจาะเลือด', lab_result: 'รอผล Lab'
 };
 // สถานะ "รอ" ของวันที่ผ่านมาแล้วแสดง "—" และไม่เปิดรายชื่อ
 const TODAY_ONLY = ['wait_triage', 'wait_exam', 'wait_slip', 'lab_draw', 'lab_result'];
@@ -1043,7 +1043,11 @@ const COL = {
     doctor: ['doctor', 'แพทย์ผู้ตรวจ', { max: '14em' }], room: ['room', 'ห้องตรวจ', { short: true, max: '11em' }],
     los: ['los', 'อยู่ใน รพ.', NW], wait_now: ['wait_now', 'รอมาแล้ว', NW], out_at: ['out_at', 'เวลากลับบ้าน', NW],
     admit_at: ['admit_at', 'เวลา Admit', NW], admit_ward: ['admit_ward', 'Admit ไปที่', { max: '13em' }],
-    refer_to: ['refer_to', 'ส่งต่อไปที่', { display: shortHosp, max: '16em' }],
+    refer_to: ['refer_to', 'ส่งต่อไปที่', { display: shortHosp, max: '16em' }], refer_reason: ['refer_reason', 'สาเหตุการส่งต่อ', { max: '18em' }],
+    ward_link: ['ward_link', '', NW],
+    // รอผล Lab
+    lab_doctor: ['lab_doctor', 'แพทย์ผู้สั่ง Lab', { max: '14em' }], lab_order_at: ['lab_order_at', 'เวลาสั่ง', NW],
+    lab_wait: ['lab_wait', 'รอผลมาแล้ว', NW], lab_status: ['lab_status', 'สถานะผล Lab', { max: '20em' }],
     next_date: ['next_date', 'วันนัดครั้งถัดไป', NW], next_clinic: ['next_clinic', 'คลินิกที่นัด', { max: '12em' }],
     next_cause: ['next_cause', 'สาเหตุที่นัด', { max: '12em' }], next_note: ['next_note', 'รายละเอียดนัด', { max: '18em' }],
     // นัดหมาย
@@ -1068,45 +1072,48 @@ const DRILL_SPECS = {
     finish: { cols: [...BASE, 'screen_at', 'doctor_at', 'doctor', 'room', 'cur_dep', 'los'], filters: ['room', 'doctor', 'cur_dep', 'main_dep', 'visit_type'] },
     no_doctor: { cols: [...BASE, 'main_dep', 'visit_type', 'screen_at', 'cur_dep', 'los'], filters: ['main_dep', 'cur_dep', 'visit_type', 'pttype'] },
     home: { cols: [...BASE, 'main_dep', 'doctor_at', 'doctor', 'out_at', 'los'], filters: ['main_dep', 'doctor', 'visit_type', 'pttype'] },
-    admit: { cols: [...BASE, 'main_dep', 'doctor', 'admit_at', 'admit_ward', 'los', 'pttype'], filters: ['admit_ward', 'main_dep', 'doctor', 'pttype'],
+    admit: { cols: [...BASE, 'main_dep', 'doctor', 'admit_at', 'admit_ward', 'los', 'pttype', 'ward_link'], filters: ['admit_ward', 'main_dep', 'doctor', 'pttype'],
         labels: { los: 'อยู่ OPD ก่อน Admit' } },
-    refer: { cols: [...BASE, 'main_dep', 'doctor', 'refer_to', 'pttype', 'cur_dep', 'los'], filters: ['refer_to', 'main_dep', 'doctor', 'pttype'] },
+    refer: { cols: [...BASE, 'main_dep', 'doctor', 'refer_to', 'refer_reason', 'pttype'], filters: ['refer_to', 'refer_reason', 'main_dep', 'doctor', 'pttype'] },
     hour_in: { cols: [...BASE, 'main_dep', 'doctor_at', 'doctor', 'room'], filters: ['main_dep', 'doctor', 'room', 'visit_type'] },
     room: { cols: [...BASE, 'doctor', 'screen_at', 'doctor_at', 'main_dep', 'visit_type'], filters: ['doctor', 'main_dep', 'visit_type', 'ptkind'] },
     next_appt: { cols: [...BASE, 'main_dep', 'doctor', 'next_date', 'next_clinic', 'next_cause', 'next_note'], filters: ['next_clinic', 'next_cause', 'doctor', 'main_dep'] },
     wait_slip: { cols: [...BASE, 'doctor_at', 'doctor', 'cur_dep', 'los'], filters: ['cur_dep', 'doctor', 'main_dep'] },
     lab_draw: { cols: [...BASE, 'main_dep', 'doctor_at', 'cur_dep', 'los'], filters: ['cur_dep', 'main_dep', 'visit_type'] },
+    lab_result: { cols: [...BASE, 'main_dep', 'lab_doctor', 'lab_order_at', 'lab_wait', 'lab_status', 'cur_dep'], filters: ['lab_doctor', 'cur_dep', 'main_dep', 'visit_type'],
+        labels: { lab_wait: 'รอผลมาแล้ว (นับจากเวลาสั่ง)' } },
     // นัดหมาย (kind appt / moved / cancel)
-    appt: { cols: ['hn', 'name', 'appt_time', 'clinic', 'status', 'vsttime', 'appt_cause', 'rebook'], filters: ['clinic', 'status', 'appt_cause', 'rebook', 'nation'] },
-    appt_came: { cols: ['hn', 'name', 'appt_time', 'clinic', 'vsttime', 'appt_cause', 'pttype'], filters: ['clinic', 'appt_cause', 'pttype', 'nation'] },
+    appt: { cols: ['hn', 'name', 'appt_time', 'clinic', 'status', 'vsttime', 'appt_cause', 'appt_note', 'rebook'], filters: ['clinic', 'status', 'appt_cause', 'rebook', 'nation'] },
+    appt_came: { cols: ['hn', 'name', 'appt_time', 'clinic', 'vsttime', 'appt_cause', 'appt_note', 'pttype'], filters: ['clinic', 'appt_cause', 'pttype', 'nation'] },
     appt_miss: { cols: ['hn', 'name', 'appt_time', 'clinic', 'appt_cause', 'appt_note', 'rebook'], filters: ['clinic', 'appt_cause', 'rebook', 'nation'] },
-    appt_moved: { cols: ['hn', 'name', 'appt_time', 'clinic', 'new_date', 'reason', 'logged_on'], filters: ['clinic', 'appt_cause', 'nation'],
+    appt_moved: { cols: ['hn', 'name', 'appt_time', 'clinic', 'appt_cause', 'appt_note', 'new_date', 'reason', 'logged_on'], filters: ['clinic', 'appt_cause', 'nation'],
         labels: { appt_time: 'เวลานัดเดิม', reason: 'เหตุผลที่เลื่อน' } },
-    appt_cancel: { cols: ['hn', 'name', 'appt_time', 'clinic', 'cancel_type', 'reason', 'logged_on'], filters: ['cancel_type', 'clinic', 'nation'] },
+    appt_cancel: { cols: ['hn', 'name', 'appt_time', 'clinic', 'appt_cause', 'appt_note', 'cancel_type', 'reason', 'logged_on'], filters: ['cancel_type', 'clinic', 'nation'] },
     // ส่วนช่วงเวลา (หลายวัน)
-    range: { cols: ['hn', 'name', 'vstdate', 'vsttime', 'main_dep', 'visit_type', 'pttype', 'nation', 'doctor', 'los'], filters: ['vstdate', 'main_dep', 'visit_type', 'pttype', 'nation', 'ptkind'] }
+    range: { cols: ['hn', 'name', 'vstdate', 'vsttime', 'main_dep', 'visit_type', 'pttype', 'nation', 'doctor'], filters: ['vstdate', 'main_dep', 'visit_type', 'pttype', 'nation', 'ptkind'] }
 };
 ['new', 'old', 'dept', 'payer', 'nation'].forEach(t => { DRILL_SPECS[t] = DRILL_SPECS.all; });
 DRILL_SPECS.hour_seen = DRILL_SPECS.hour_in;
 DRILL_SPECS.not_seen = DRILL_SPECS.no_doctor;
-DRILL_SPECS.lab_result = DRILL_SPECS.lab_draw;
 
 const FILTER_NAMES = { ptkind: 'ผู้ป่วยใหม่/เก่า', rebook: 'นัดใหม่', vstdate: 'วันที่' };
 // Export: เวลาซักประวัติ/พบแพทย์แยกคอลัมน์เวลารอ · ระยะเวลาเป็นนาที
 const EXPORT_EXTRA = { screen_at: [['wait_screen', 'รอซักประวัติ (นาที)']], doctor_at: [['wait_doctor', 'รอแพทย์ (นาที)']],
     next_date: [['next_time', 'เวลานัดครั้งถัดไป']], new_date: [['new_time', 'เวลานัดใหม่']], admit_ward: [['an', 'AN']], rebook: [['rebook_date', 'วันนัดใหม่']] };
-const EXPORT_NAMES = { los: 'อยู่ใน รพ. (นาที)', wait_now: 'รอมาแล้ว (นาที)' };
+const EXPORT_NAMES = { los: 'อยู่ใน รพ. (นาที)', wait_now: 'รอมาแล้ว (นาที)', lab_wait: 'รอผลมาแล้ว (นาที)' };
 
 function specCols(spec) {
     return spec.cols.map(k => { const c = COL[k]; return spec.labels?.[k] ? [c[0], spec.labels[k], c[2]] : c; });
 }
-const specExport = spec => specCols(spec).flatMap(([k, t]) => [[k, EXPORT_NAMES[k] || t], ...(EXPORT_EXTRA[k] || [])]);
+const specExport = spec => specCols(spec).filter(([, t]) => t).flatMap(([k, t]) => [[k, EXPORT_NAMES[k] || t], ...(EXPORT_EXTRA[k] || [])]);
 const specFilters = spec => spec.filters.map(k => [k, FILTER_NAMES[k] || COL[k][1]]);
 const drillRows = data => data.rows.map(r => ({
     ...r,
     ptkind: r.is_new ? 'ผู้ป่วยใหม่' : 'ผู้ป่วยเก่า',
     // ยังไม่มาตามนัด: มีนัดใหม่หลังวันนั้นแล้วหรือยัง (มาแล้ว = ว่าง)
-    rebook: r.status === 'ยังไม่มา' ? (r.rebook_date ? 'มีนัดใหม่แล้ว' : 'ยังไม่มีนัดใหม่') : ''
+    rebook: r.status === 'ยังไม่มา' ? (r.rebook_date ? 'มีนัดใหม่แล้ว' : 'ยังไม่มีนัดใหม่') : '',
+    // รอผล Lab: ใบสั่งที่รายงานแล้ว/ทั้งหมดของวันนั้น + ฟอร์มที่ยังรอ — ข้อความเดียวกันใช้ทั้งตาราง ค้นหา และ Export
+    lab_status: r.heads ? `รายงานแล้ว ${r.heads_done}/${r.heads} ใบ${r.lab_forms ? ` (รอ ${r.lab_forms})` : ''}` : ''
 }));
 
 // เซลล์พิเศษ · ค่าอื่นให้ bbh_drill.js แสดงเอง (undefined)
@@ -1122,14 +1129,14 @@ function drillCell(r, k) {
         const w = r[waitKey];
         return escHtml(r[k]) + (w !== null && w !== undefined && w >= 0 ? `<span class="bbh-wait">รอ ${fmtN(w)} น.</span>` : '');
     }
-    if ((k === 'los' || k === 'wait_now') && r[k] != null) {
+    if ((k === 'los' || k === 'wait_now' || k === 'lab_wait') && r[k] != null) {
         return fmtDur(r[k]) + (k === 'los' && r.los_open ? '<span class="bbh-wait">ยังอยู่ใน รพ.</span>' : '');
     }
-    // Admit: ลิงก์ไปหน้ารายละเอียดหอผู้ป่วยที่นอนอยู่
-    if (k === 'admit_ward' && r.admit_ward) {
+    // Admit: ชื่อ ward เป็นข้อความ · ปุ่มไอคอนท้ายแถวเปิดหน้ารายละเอียดหอผู้ป่วยในแท็บใหม่
+    if (k === 'ward_link') {
         return r.admit_ward_code
-            ? `<a class="opd-drill-link" href="ipd_ward_detail.php?ward=${encodeURIComponent(r.admit_ward_code)}" title="ดูหอผู้ป่วย ${escHtml(r.admit_ward)}">${escHtml(r.admit_ward)} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`
-            : escHtml(r.admit_ward);
+            ? `<a class="opd-drill-ward" href="ipd_ward_detail.php?ward=${encodeURIComponent(r.admit_ward_code)}" target="_blank" rel="noopener" title="เปิดหน้าหอผู้ป่วย ${escHtml(r.admit_ward)} ในแท็บใหม่" aria-label="เปิดหน้าหอผู้ป่วย ${escHtml(r.admit_ward)} ในแท็บใหม่"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`
+            : '';
     }
     if (k === 'next_date' && r.next_date) {
         return fmtShortDate(r.next_date) + (r.next_time ? ` <span class="bbh-wait">${escHtml(r.next_time)} น.</span>` : '')

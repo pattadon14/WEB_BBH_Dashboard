@@ -154,7 +154,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <span data-drill="walkin"><i class="er-dot mix-walkin" aria-hidden="true"></i>Walk-in <b id="mix-walkin-n">–</b> <span id="mix-walkin-pct"></span></span>
                             <span data-drill="appt_came"><i class="er-dot mix-appt" aria-hidden="true"></i>มาตามนัด <b id="mix-appt-n">–</b> <span id="mix-appt-pct"></span></span>
                         </div>
-                        <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย</h3>
+                        <h3 class="er-h3 er-h3-gap">การเคลื่อนย้าย (Walk-in)</h3>
                         <div class="er-stat" data-drill="wheel">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-wheelchair"></i></span>รถนั่ง</span>
                             <span class="er-stat-value"><b id="fl_wheel">—</b> ราย</span>
@@ -306,7 +306,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                                     <span class="er-stat-value"><b id="fl_lab_draw">—</b> ราย</span>
                                 </div>
                                 <div class="er-stat" data-drill="lab_result">
-                                    <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-flask-vial"></i></span>รอผลแล็บ <small>แล็บรับสิ่งส่งตรวจแล้ว</small></span>
+                                    <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-flask-vial"></i></span>รอผล Lab <small>แล็บรับสิ่งส่งตรวจแล้ว</small></span>
                                     <span class="er-stat-value"><b id="fl_lab_result">—</b> ราย</span>
                                 </div>
                             </div>
