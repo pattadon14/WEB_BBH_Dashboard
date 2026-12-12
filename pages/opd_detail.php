@@ -476,6 +476,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <span class="er-sec-no" aria-hidden="true">1</span>
                         <div><h2 class="er-h2" id="oq-sec1">เวลาแต่ละขั้นเทียบเป้าหมาย (SLA) <?= opd_info_btn('q_sla', 'SLA') ?></h2></div>
                     </header>
+                    <div id="oq-total" aria-live="polite"></div>
                     <div class="oq-tabs-row">
                         <span class="oq-tabs-label" id="oq-groups-label">เลือกกลุ่มผู้ป่วย</span>
                         <div class="oq-tabs" role="group" aria-labelledby="oq-groups-label" id="oq-groups"></div>

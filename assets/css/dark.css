@@ -166,3 +166,6 @@ html[data-theme="dark"] body .er-theme.opd-theme { --er-canvas: #0e1210; --er-ma
 html[data-theme="dark"] body .er-theme.opd-theme.ipd-theme { --er-canvas: #0d1119; --er-mast: #1b2f63; --er-on-mast-veil: #2a4180; }
 /* หน้า ANC (ชุดชมพูกุหลาบ — anc_theme.css) */
 html[data-theme="dark"] body .er-theme.opd-theme.anc-theme { --er-canvas: #140d11; --er-mast: #6b1238; --er-on-mast-veil: #84264f; }
+/* เส้นทาง SLA: ขั้นที่ไม่มีผู้ป่วยผ่าน — วงกลมเทากลางให้เห็นบนพื้นมืด (ตัวที่ build สร้างเข้มจนกลืนพื้น) */
+html[data-theme="dark"] .oq-journey li.is-skip > span { background: #3f4650; color: #a3adbb; }
+html[data-theme="dark"] .oq-journey li.is-skip::before { background: #2c3138; }

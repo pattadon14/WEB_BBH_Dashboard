@@ -72,6 +72,8 @@ const SK_SLA = [
 const SK_GROUP_STEPS = ['gen' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx'], 'proc' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx', 'proc'],
     'lab' => ['wait_scr', 'wait_dr', 'dr_lab', 'lab', 'redr', 'exit', 'cash', 'rx'], 'pre' => ['lab', 'wait_scr', 'wait_dr', 'dr', 'exit', 'cash', 'rx']];
 const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ)', 'proc' => 'กลุ่มที่มีทำหัตถการ', 'lab' => 'สั่ง Lab หลังพบแพทย์', 'pre' => 'เจาะ Lab ก่อนพบแพทย์'];
+// เป้าเฉพาะกลุ่ม (แทน SK_SLA): เจาะ Lab ก่อนพบแพทย์ รอผล Lab ≤ 60 นาที (ผู้ใช้กำหนด 12 ธ.ค. 2569)
+const SK_GROUP_TARGET = ['pre' => ['lab' => 60]];
 // ขั้น → คอลัมน์รหัสจุดบริการใน CTE v (null = Lab จุดเดียว)
 const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep',
     'dr_lab' => 'dr_dep', 'redr' => 'dr_dep'];
@@ -120,14 +122,23 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     // คอลัมน์นาทีของแต่ละขั้น = m_<key> (ไม่ชนชื่อเวลาเช่น dr)
     $max = ['cash' => SK_CASH_MAX];
     $mcols = implode(', ', array_map(fn($k, $ab) => $min("v.{$ab[0]}", "v.{$ab[1]}", $max[$k] ?? SK_MAX_GAP) . " m_$k", array_keys($steps), $steps));
+    // เป้าเป็น SQL ตามกลุ่ม g.g (SK_GROUP_TARGET) · ยังไม่มีเป้า → NULL นับทันเป้า = 0 (sk_bands คืน null)
+    $tsql = function ($k, $t) {
+        $sql = $t === null ? 'NULL::int' : (string) $t;
+        foreach (SK_GROUP_TARGET as $g => $o) {
+            if (isset($o[$k])) $sql = "CASE WHEN g.g = '$g' THEN {$o[$k]} ELSE $sql END";
+        }
+        return "($sql)";
+    };
     $stat = [];
     foreach (SK_SLA as [$k, , , $target]) {
-        $target ??= 'NULL';   // ยังไม่มีเป้า → นับทันเป้า = 0 (sk_bands คืน null)
+        $target = $tsql($k, $target);
         $stat[] = "percentile_cont(0.5) WITHIN GROUP (ORDER BY m_$k) {$k}_p50, AVG(m_$k) {$k}_avg, MAX(m_$k) {$k}_max,
           COUNT(m_$k) {$k}_n, COUNT(*) FILTER (WHERE m_$k <= $target) {$k}_k, COUNT(*) FILTER (WHERE m_$k <= 2 * $target) {$k}_k2";
     }
     // (ขั้น, นาที, รหัสจุดบริการ, เป้า) ต่อ visit
-    $vals = implode(', ', array_map(fn($s) => "('{$s[0]}', w.m_{$s[0]}, " . (SK_STATION[$s[0]] ? 'w.' . SK_STATION[$s[0]] : 'NULL::text') . ", " . ($s[3] ?? 'NULL::int') . ")", SK_SLA));
+    // $withT: เป้าตามกลุ่ม (ต้องมี g.g) · over_json ไม่แยกกลุ่ม ไม่ใช้เป้า
+    $valsOf = fn($withT) => implode(', ', array_map(fn($s) => "('{$s[0]}', w.m_{$s[0]}, " . (SK_STATION[$s[0]] ? 'w.' . SK_STATION[$s[0]] : 'NULL::text') . ", " . ($withT ? $tsql($s[0], $s[3]) : 'NULL::int') . ")", SK_SLA));
     // เฉพาะ visit ที่ถึงจุดจบแล้ว (จ่ายยา/การเงิน) — visit ที่ยังอยู่ระหว่างบริการวันนี้ไม่นับ (fin ยังไม่ใช่เวลาจบจริง)
     $tt = "CASE WHEN w.ended THEN EXTRACT(EPOCH FROM (w.fin - w.reg))/60.0 END";
     $ttv = "CASE WHEN $tt BETWEEN 1 AND " . SK_MAX_TOTAL . " THEN $tt END";
@@ -224,11 +235,11 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           (SELECT json_agg(r) FROM (
             SELECT g.g, s.k, s.d, COUNT(*) n, AVG(s.m) av, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.m) p50, MAX(s.m) mx,
               COUNT(*) FILTER (WHERE s.m <= s.t) ok, COUNT(*) FILTER (WHERE s.m > " . SK_OVER . ") o2
-            FROM w CROSS JOIN LATERAL $grp CROSS JOIN LATERAL (VALUES $vals) s(k, m, d, t)
+            FROM w CROSS JOIN LATERAL $grp CROSS JOIN LATERAL (VALUES " . $valsOf(true) . ") s(k, m, d, t)
             WHERE NOT w.rm AND NOT w.wound AND s.m IS NOT NULL GROUP BY g.g, s.k, s.d) r) st_json,
           (SELECT json_agg(r) FROM (
             SELECT s.k, s.d, GROUPING(s.k, s.d) gs, COUNT(DISTINCT w.vn) n, MAX(s.m) mx, percentile_cont(0.5) WITHIN GROUP (ORDER BY s.m) p50
-            FROM w CROSS JOIN LATERAL (VALUES $vals) s(k, m, d, t)
+            FROM w CROSS JOIN LATERAL (VALUES " . $valsOf(false) . ") s(k, m, d, t)
             WHERE s.m > " . SK_OVER . " AND NOT w.rm AND NOT w.wound
             GROUP BY GROUPING SETS ((s.k, s.d), (s.k), ())) r) over_json,
           -- daily trend: same definition as the top cards (in-hospital visits, D2D 0-360, total 1-600 min)
@@ -285,6 +296,7 @@ function sk_steps(?array $s, string $g): array
     $def = array_column(SK_SLA, null, 0);
     foreach (SK_GROUP_STEPS[$g] as $k) {   // ลำดับตามเส้นทางของกลุ่ม
         [, $label, $desc, $target] = $def[$k];
+        $target = SK_GROUP_TARGET[$g][$k] ?? $target;
         $n = (int) ($s["{$k}_n"] ?? 0);
         $out[] = ['key' => $k, 'label' => $label, 'desc' => $desc, 'target' => $target, 'n' => $n,
             'p50' => $r($s["{$k}_p50"] ?? null), 'avg' => $r($s["{$k}_avg"] ?? null), 'max' => $r($s["{$k}_max"] ?? null)]
@@ -309,7 +321,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v21_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v22_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
