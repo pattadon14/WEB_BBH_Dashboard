@@ -98,7 +98,7 @@ body.bbh-sidebar-open { overflow: hidden; }
         transform: translateX(calc(-100% - var(--sb-gap) * 2));
     }
     html.bbh-sb-docked .bbh-sidebar { transform: none; }
-    html.bbh-sb-docked :is(.content-wrapper, .bbh-topbar) { margin-left: calc(var(--sb-w) + var(--sb-gap)) !important; }
+    html.bbh-sb-docked :is(.content-wrapper, .bbh-topbar, .bbh-footer) { margin-left: calc(var(--sb-w) + var(--sb-gap)) !important; }
     .bbh-sidebar-overlay { display: none; }
     body.bbh-sidebar-open { overflow: auto; }
 }
@@ -449,3 +449,23 @@ body.bbh-sidebar-open { overflow: hidden; }
 .bbh-sidebar-submenu a .bi { font-size: 12px; }
 .bbh-sidebar-credit { flex-shrink: 0; margin: auto 0 0; padding: 8px 18px 14px; font-size: 11px; color: var(--sb-muted); }
 .bbh-sidebar-credit a { color: inherit; text-decoration: underline; }
+
+/* แถบลิขสิทธิ์ท้ายหน้า (templates/footer.php) — สีเข้มตามโทนหน้า (--nav-solid) ตัวอักษรขาว · ผสมดำให้ contrast ≥ 4.5:1 ทุกโทน */
+.bbh-footer {
+    margin-top: 24px; padding: 12px 20px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--nav-solid, #198754) 62%, #000), color-mix(in srgb, var(--nav-solid, #198754) 80%, #000));
+    color: #fff; font-family: 'Prompt', sans-serif; font-size: .9rem; line-height: 1.6; text-align: center;
+}
+.bbh-footer p { margin: 0; }
+.bbh-footer p > span { display: inline-block; text-wrap: balance; }   /* ตัดบรรทัดทีละวลี ไม่ให้คำท้ายตกบรรทัดเดี่ยว */
+.bbh-footer-sep { margin: 0 4px; opacity: .6; }
+.bbh-footer .bbh-nw { white-space: nowrap; font-weight: inherit; }   /* ชื่อ-นามสกุล ไม่ตัดกลางคำ */
+@media (max-width: 575.98px) { .bbh-footer .bbh-footer-sep { display: none; } }
+.bbh-footer p + p { opacity: .92; }
+.bbh-footer a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.bbh-footer a:hover { color: #fff; text-decoration-thickness: 2px; }
+.bbh-footer a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
+html[data-theme="dark"] .bbh-footer {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--nav-solid, #198754) 40%, #000), color-mix(in srgb, var(--nav-solid, #198754) 55%, #000));
+    color: #e8efeb;
+}

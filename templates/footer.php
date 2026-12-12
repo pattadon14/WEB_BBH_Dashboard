@@ -1,3 +1,10 @@
+    <!-- ลิขสิทธิ์ / ผู้พัฒนา / ติดต่อ (ทุกหน้าที่ include footer · สไตล์ .bbh-footer ใน sidebar.css) -->
+    <footer class="bbh-footer">
+        <p><span>ลิขสิทธิ์ © <?= date('Y') + 543 ?> โรงพยาบาลบ้านบึง</span> <span class="bbh-footer-sep" aria-hidden="true">|</span>
+            <span>พัฒนาระบบโดย <b class="bbh-nw">นายพัทธดลย์ เนื่องจำนงค์</b> <b class="bbh-nw">นักวิชาการคอมพิวเตอร์</b></span>
+            <span>หน่วยงานเทคโนโลยีสารสนเทศและพัฒนาระบบสุขภาพดิจิทัล</span></p>
+        <p><span>หากมีข้อสงสัยหรือพบปัญหาการใช้งาน</span> <span>ติดต่อ <a href="tel:555"><i class="fa-solid fa-phone" aria-hidden="true"></i> โทร. 555</a></span></p>
+    </footer>
 </div>
 
 <script>window.BBH_CURRENT_FISCAL_YEAR = <?= date('Y') + 543 + (date('n') >= 10 ? 1 : 0) ?>;</script>
