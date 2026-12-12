@@ -11,7 +11,7 @@
     // "ต.บ้านบึง อ.บ้านบึง จ.ชลบุรี" → ['บ้านบึง', 'อ.บ้านบึง จ.ชลบุรี']
     const split = full => { const i = full.indexOf(' อ.'); return i < 0 ? [full.replace(/^ต\./, ''), ''] : [full.slice(0, i).replace(/^ต\./, ''), full.slice(i + 1)]; };
     const LEVELS = 6;
-    let geo = null, period = '30d', req = 0, shown = false;
+    let geo = null, period = '30d', req = 0, shown = false, last = null;
 
     // ระดับสี: รากที่สองของจำนวนคน — สเกลเส้นตรงเห็นแค่ ต.บ้านบึง (หลายพันคน), สเกล log ทำให้ 8 ตำบลในอำเภอเข้มเท่ากันหมด
     const levelOf = (n, max) => n <= 0 ? 0 : Math.max(1, Math.min(LEVELS - 1, Math.ceil(Math.sqrt(n / max) * (LEVELS - 1))));
@@ -52,7 +52,7 @@
             const p = f.properties, r = by[p.code] || { persons: 0, visits: 0 };
             const lv = levelOf(r.persons, max);
             const label = `ต.${p.name} อ.${p.amp}: ${fmt(r.persons)} คน ${fmt(r.visits)} ครั้ง (${pct(r.persons, tot)}% ของผู้มารับบริการ)`;
-            return `<path class="a-l${lv}${p.core ? ' is-core' : ''}" d="${path(f.geometry)}" data-code="${p.code}" tabindex="0" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title></path>`;
+            return `<path class="a-l${lv}${p.core ? ' is-core' : ''}" d="${path(f.geometry)}" data-code="${p.code}" tabindex="0" role="button" aria-label="${esc(label)} คลิกดูรายชื่อ"><title>${esc(label)}</title></path>`;
         }).join('');
         // ชื่อเฉพาะตำบลใน อ.บ้านบึง (ตำบลข้างเคียงชื่อซ้อนกันที่ขอบ ดูใน tooltip)
         const labels = feats.filter(f => f.properties.core).map(f => {
@@ -80,7 +80,7 @@
         const top = d.rows.slice(0, 10), topMax = Math.max(1, ...top.map(r => r.persons));
         $('hx-area-top').innerHTML = top.map((r, i) => {
             const [t, rest] = split(r.name);
-            return `<li data-code="${r.code}"><span class="a-rank">${i + 1}</span><span class="a-nm"><b>ต.${esc(t)}</b><small>${esc(rest)}</small></span>`
+            return `<li data-code="${r.code}" tabindex="0" role="button" aria-label="ต.${esc(t)} ${fmt(r.persons)} คน คลิกดูรายชื่อ"><span class="a-rank">${i + 1}</span><span class="a-nm"><b>ต.${esc(t)}</b><small>${esc(rest)}</small></span>`
                 + `<span class="a-num"><b>${fmt(r.persons)}</b> คน<small>${fmt(r.visits)} ครั้ง · ${pct(r.persons, tot)}%</small></span>`
                 + `<span class="a-bar" aria-hidden="true"><i style="width:${(r.persons * 100 / topMax).toFixed(1)}%"></i></span></li>`;
         }).join('');
@@ -118,6 +118,36 @@
     root.addEventListener('pointerleave', () => mark(null));
     root.addEventListener('focusin', e => mark(e.target.closest('[data-code]')?.dataset.code));
 
+    // คลิก/Enter ที่ตำบล (แผนที่หรือรายการ 10 อันดับ) → รายชื่อผู้มารับบริการ หน้าละ 50 คน (api/home_area_list.php ต้อง login)
+    const PERIOD_NAMES = { '30d': '30 วันล่าสุด', month: 'เดือนนี้', fy: 'ปีงบประมาณนี้' };
+    const fmtD = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+    function openList(code) {
+        const r = last && last.rows.find(x => x.code === code);
+        if (!r || !window.bbhDrill) return;
+        const [t, rest] = split(r.name);
+        bbhDrill.open({
+            title: `ผู้มารับบริการ ต.${t}`,
+            sub: `${rest} · ${PERIOD_NAMES[last.period]} ${thRange(last.d1, last.d2)} · ตามที่อยู่ปัจจุบันในทะเบียน`,
+            url: `api/home_area_list.php?tmb=${encodeURIComponent(code)}&p=${encodeURIComponent(last.period)}`,
+            pageSize: 50,
+            placeholder: 'ค้นหา HN / ชื่อ / หมู่',
+            cols: [['hn', 'HN', { nowrap: true }], ['name', 'ชื่อ-สกุล', { nowrap: true }], ['sex', 'เพศ', { nowrap: true }],
+                ['age', 'อายุ (ปี)', { nowrap: true }], ['moo', 'หมู่ที่', { nowrap: true, sort: x => Number(x.moo) || null }],
+                ['visits', 'จำนวนครั้ง', { nowrap: true }],
+                ['first_visit', 'มาครั้งแรกในช่วง', { nowrap: true, display: fmtD }], ['last_visit', 'มาล่าสุด', { nowrap: true, display: fmtD }]],
+            filters: [['moo', 'หมู่ที่'], ['sex', 'เพศ']],
+            searchKeys: ['hn', 'name', 'moo'],
+            unit: 'คน',
+            file: `area_${code}_${last.d1}_${last.d2}.csv`,
+            summary: rows => `${fmt(rows.length)} คน · ${fmt(rows.reduce((s, x) => s + x.visits, 0))} ครั้ง`
+        });
+    }
+    root.addEventListener('click', e => { const c = e.target.closest('[data-code]'); if (c) openList(c.dataset.code); });
+    root.addEventListener('keydown', e => {
+        const c = e.target.closest('[data-code]');
+        if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openList(c.dataset.code); }
+    });
+
     async function load() {
         const my = ++req, box = $('hx-area-body');
         try {
@@ -133,6 +163,7 @@
             if (!res.ok || d.error) throw new Error(d.error || res.status);
             $('hx-area-tools').hidden = false;
             render(d);
+            last = d;
             shown = true;
         } catch (e) {
             console.error('home_area:', e);

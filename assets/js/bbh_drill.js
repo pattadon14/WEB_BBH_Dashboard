@@ -19,13 +19,14 @@
  *   cell: (row, key) => html | undefined,   // แสดงเซลล์พิเศษ (ค่าที่คืนต้อง escape เองด้วย bbhDrill.esc)
  *   rowLink: row => url | null,           // คลิกที่แถวเปิด url ในแท็บใหม่ (ปุ่ม/ลิงก์ในแถวทำงานของตัวเอง)
  *   unit: 'ครั้ง', file: 'ER_xxx.csv',
+ *   pageSize: 50,                          // แถวต่อหน้า (ไม่ใส่ = 10)
  *   summary: (rows, data) => ข้อความต่อท้ายหัวรอง เช่น "12 ครั้ง (11 คน)"
  * })
  */
 window.bbhDrill = (function () {
     'use strict';
 
-    const PAGE_SIZE = 10;
+    const PAGE_SIZE = 10;   // ค่าเริ่มต้น · เปลี่ยนต่อหน้าต่างด้วย opts.pageSize (หน้าแรก: รายชื่อตามตำบล 50)
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = n => Number(n || 0).toLocaleString();
     // รหัสนำหน้าชื่อจาก HOSxP: "115 ", "77- ", "5." — ชื่อเต็มยังอยู่ใน tooltip / ค้นหา / Export
@@ -192,10 +193,11 @@ window.bbhDrill = (function () {
             return;
         }
 
-        const last = Math.ceil(rows.length / PAGE_SIZE);
+        const size = state.opts.pageSize || PAGE_SIZE;
+        const last = Math.ceil(rows.length / size);
         const page = state.page = Math.min(Math.max(state.page, 1), last);
-        const start = (page - 1) * PAGE_SIZE;
-        const pageRows = rows.slice(start, start + PAGE_SIZE);
+        const start = (page - 1) * size;
+        const pageRows = rows.slice(start, start + size);
 
         el.body.innerHTML = `
             <table class="opd-drill-table">

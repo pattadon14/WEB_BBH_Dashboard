@@ -209,7 +209,7 @@ $services = [
                     <div class="hx-sec-h">
                         <div>
                             <h2 id="hx-area-title"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>ผู้มารับบริการตามพื้นที่ตำบล</h2>
-                            <p>อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก</p>
+                            <p>อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก คลิกตำบลเพื่อดูรายชื่อ</p>
                         </div>
                         <div class="hx-tools" id="hx-area-tools" hidden>
                             <div class="fin-seg" role="group" aria-label="ช่วงเวลา">
@@ -346,6 +346,7 @@ $services = [
 <script src="assets/lib/highcharts/13.1.1/modules/heatmap.js"></script>
 <script src="assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/assets/js/dashboard.js') ?>"></script>
 <script src="assets/js/service_detail.js?v=<?= filemtime(__DIR__ . '/assets/js/service_detail.js') ?>"></script>
+<script src="assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/assets/js/bbh_drill.js') ?>"></script>
 <script src="assets/js/home_area.js?v=<?= filemtime(__DIR__ . '/assets/js/home_area.js') ?>"></script>
 <script src="assets/js/home_quality.js?v=<?= filemtime(__DIR__ . '/assets/js/home_quality.js') ?>"></script>
 <script src="assets/js/home_info.js?v=<?= filemtime(__DIR__ . '/assets/js/home_info.js') ?>"></script>

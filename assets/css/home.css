@@ -479,6 +479,8 @@ html[data-theme="dark"] #hx .area-map .a-amp { stroke: #0b100e; }
 #hx .area-top { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 #hx .area-top li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 4px; padding: 6px 8px; border-radius: 12px; }
 #hx .area-top li.is-hl { background: var(--accent-soft); }
+#hx .area-top li { cursor: pointer; }
+#hx .area-top li:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #hx .area-top .a-rank { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 700; }
 #hx .area-top .a-nm b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
 #hx .area-top small { display: block; font-size: 12px; color: var(--muted); }
