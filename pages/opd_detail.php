@@ -33,7 +33,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
             ====================================================== -->
             <!-- แถบบน: กลับหน้าแรก | แท็บ | หน้า 3D Monitor -->
             <div class="opd-toolbar">
-            <a class="opd-tool-btn" href="<?= BASE_URL ?>index.php">
+            <a class="opd-tool-btn is-3d" href="<?= BASE_URL ?>index.php">
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> หน้าแรก
             </a>
             <div class="opd-page-tabs" role="tablist" aria-label="ประเภทผู้รับบริการ OPD">

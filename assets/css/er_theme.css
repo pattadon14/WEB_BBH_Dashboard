@@ -97,10 +97,15 @@
 .er-theme .er-mast-title { margin: 0; font-size: 2.1rem; font-weight: 700; line-height: 1.2; color: var(--er-on-mast); overflow-wrap: break-word; }
 .er-theme .er-mast-sub { margin: 4px 0 0; color: var(--er-on-mast-dim); }
 :root .er-theme .er-mast .opd-delta { color: var(--er-on-mast); font-weight: 700; }
-:root .er-theme .er-mast .oq-seg { background: var(--er-on-mast-veil); border-color: var(--er-on-mast-rule); }
-:root .er-theme .er-mast .oq-seg button { color: var(--er-on-mast); }
-:root .er-theme .er-mast .oq-seg button:hover { background: var(--er-on-mast-veil); }
-:root .er-theme .er-mast .oq-seg button[aria-pressed="true"] { background: var(--er-page-bg); color: var(--er-text); box-shadow: none; }
+/* ตัวเลือกช่วงเวลาบนแถบหัว: รางพื้นขาว ปุ่มที่เลือกนูน 3D สีธีม (แบบเดียวกับ .bbh-seg ของหน้า IPD) */
+:root .er-theme .er-mast .oq-seg { background: var(--er-page-bg); border-color: transparent; }
+:root .er-theme .er-mast .oq-seg button { color: var(--er-text); }
+:root .er-theme .er-mast .oq-seg button:hover { background: var(--er-tint); }
+:root .er-theme .er-mast .oq-seg button[aria-pressed="true"] {
+    color: var(--er-on-solid);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 8px 16px -8px var(--er-solid);
+}
 :root .er-theme .er-mast .oq-range { background: var(--er-page-bg); border-color: transparent; color: var(--er-ink-text); }
 :root .er-theme .er-mast .oq-range > i { color: var(--er-text); }
 :root .er-theme .er-mast :is(button, input):focus-visible { outline: 2px solid var(--er-on-mast); outline-offset: 2px; }

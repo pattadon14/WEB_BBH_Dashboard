@@ -503,6 +503,9 @@ html[data-theme="dark"] .er-theme {
     --er-on-mast-rule: rgba(56, 56, 56, 0.3);
     --opd-live-bg: rgba(22, 22, 22, 0.16);
 }
+html[data-theme="dark"] .er-theme .er-mast .oq-seg button[aria-pressed="true"] {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+}
 html[data-theme="dark"] .er-theme .er-info-dlg::backdrop {
     background: rgba(20, 8, 8, .45);
 }
