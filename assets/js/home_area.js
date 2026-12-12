@@ -74,16 +74,19 @@
         // สรุป + 10 ตำบลสูงสุด (รวมนอกแผนที่)
         const outP = tot - d.home.persons;
         $('hx-area-sum').innerHTML =
-            `<div><b>${fmt(tot)}</b><span>คน · ${fmt(d.total.visits)} ครั้ง</span></div>`
+            `<div title="${fmt(tot)} คน ${fmt(d.total.visits)} ครั้ง"><b>${fmt(tot)}</b><span>คน</span></div>`
             + `<div><b>${pct(d.home.persons, tot)}%</b><span>อยู่ใน อ.บ้านบึง</span></div>`
-            + `<div><b>${pct(outP, tot)}%</b><span>นอกอำเภอ (${fmt(outP)} คน)</span></div>`;
+            + `<div title="นอกอำเภอ ${fmt(outP)} คน"><b>${pct(outP, tot)}%</b><span>นอกอำเภอ</span></div>`;
         const top = d.rows.slice(0, 10), topMax = Math.max(1, ...top.map(r => r.persons));
         $('hx-area-top').innerHTML = top.map((r, i) => {
             const [t, rest] = split(r.name);
-            const amp = rest.replace(/\s*จ\.\S+$/, '');   // "อ.บ้านบึง จ.ชลบุรี" → "อ.บ้านบึง" (ตัด จ. เพื่อให้พอดีช่องแคบ ชื่อเต็มอยู่ใน title)
-            return `<li data-code="${r.code}" tabindex="0" role="button" title="ต.${esc(t)} ${esc(rest)}: ${fmt(r.persons)} คน ${fmt(r.visits)} ครั้ง" aria-label="ต.${esc(t)} ${esc(amp)} ${fmt(r.persons)} คน ${fmt(r.visits)} ครั้ง คลิกดูรายชื่อ">`
-                + `<span class="a-rank">${i + 1}</span><span class="a-nm"><b>ต.${esc(t)}</b><small>${esc(amp)}</small></span>`
-                + `<span class="a-num"><b>${fmt(r.persons)}</b><small>${pct(r.persons, tot)}%</small></span>`
+            const amp = rest.replace(/\s*จ\.\S+$/, '');   // "อ.บ้านบึง จ.ชลบุรี" → "อ.บ้านบึง"
+            // ข้อความน้อยที่สุด: ชื่อตำบล + จำนวนคน · บอกอำเภอเฉพาะตำบลนอก อ.บ้านบึง · ครั้ง/% อยู่ใน tooltip
+            const away = r.code.slice(0, 4) !== d.home_amp;
+            const info = `ต.${t} ${amp}: ${fmt(r.persons)} คน (${pct(r.persons, tot)}%) ${fmt(r.visits)} ครั้ง`;
+            return `<li data-code="${r.code}" tabindex="0" role="button" title="${esc(info)}" aria-label="${esc(info)} คลิกดูรายชื่อ">`
+                + `<span class="a-rank">${i + 1}</span><span class="a-nm"><b>${esc(t)}</b>${away ? `<small>${esc(amp)}</small>` : ''}</span>`
+                + `<span class="a-num">${fmt(r.persons)}</span>`
                 + `<span class="a-bar" aria-hidden="true"><i style="width:${(r.persons * 100 / topMax).toFixed(1)}%"></i></span></li>`;
         }).join('');
         $('hx-area-note').textContent = `${thRange(d.d1, d.d2)} · นับเฉพาะผู้ที่ยังมีชีวิต ตามที่อยู่ปัจจุบันในทะเบียนผู้ป่วย`
@@ -130,9 +133,9 @@
         const src = r || last.total, n = src.persons;
         $('hx-area-age-h').innerHTML = `กลุ่มอายุ <small>${r ? 'ต.' + esc(split(r.name)[0]) : 'ทุกพื้นที่'} · ${fmt(n)} คน</small>`;
         $('hx-area-age').innerHTML = src.ages.map((v, i) => i === 4 && !v ? '' :
-            `<div class="age-row"><span class="age-lbl">${AGE_GROUPS[i]}</span>`
+            `<div class="age-row" title="${AGE_GROUPS[i]}: ${fmt(v)} คน (${pct(v, n)}%)"><span class="age-lbl">${AGE_GROUPS[i]}</span>`
             + `<span class="age-bar" aria-hidden="true"><i style="width:${n ? (v * 100 / n).toFixed(1) : 0}%"></i></span>`
-            + `<span class="age-val"><b>${fmt(v)}</b> ${pct(v, n)}%</span></div>`).join('');
+            + `<span class="age-val">${pct(v, n)}%<span class="sr-only"> ${fmt(v)} คน</span></span></div>`).join('');
     }
     root.addEventListener('pointerover', e => mark(e.target.closest('[data-code]')?.dataset.code));
     root.addEventListener('pointerleave', () => mark(null));
