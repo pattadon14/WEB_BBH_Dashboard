@@ -203,6 +203,37 @@ $services = [
                     <div class="fin-body" id="hx-fin" aria-live="polite"><p class="fin-msg">กำลังโหลด…</p></div>
                 </section>
 
+                <!-- ============ ผู้มารับบริการตามพื้นที่ตำบล (api/home_area.php · ต้อง login · assets/js/home_area.js) ============ -->
+                <section class="glass hx-sec hx-area" id="hx-area" aria-labelledby="hx-area-title"
+                    data-geo="assets/geo/banbueng_tambon.geojson?v=<?= filemtime(__DIR__ . '/assets/geo/banbueng_tambon.geojson') ?>">
+                    <div class="hx-sec-h">
+                        <div>
+                            <h2 id="hx-area-title"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>ผู้มารับบริการตามพื้นที่ตำบล</h2>
+                            <p>อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก</p>
+                        </div>
+                        <div class="hx-tools" id="hx-area-tools" hidden>
+                            <div class="fin-seg" role="group" aria-label="ช่วงเวลา">
+                                <button type="button" data-p="30d" aria-pressed="true">30 วัน</button>
+                                <button type="button" data-p="month" aria-pressed="false">เดือนนี้</button>
+                                <button type="button" data-p="fy" aria-pressed="false">ปีงบนี้</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="area-body" id="hx-area-body" aria-live="polite">
+                        <div class="area-map">
+                            <div id="hx-area-map"><p class="fin-msg">กำลังโหลด…</p></div>
+                            <div class="area-legend" aria-hidden="true"><span>น้อย</span><i class="a-l1"></i><i class="a-l2"></i><i class="a-l3"></i><i class="a-l4"></i><i class="a-l5"></i><span>มาก</span></div>
+                            <p class="area-src">ขอบเขตตำบล: OpenGISData-Thailand (CC BY 4.0)</p>
+                        </div>
+                        <div class="area-side">
+                            <div class="area-sum" id="hx-area-sum"></div>
+                            <h3 class="area-h">10 ตำบลที่มีผู้มารับบริการมากที่สุด</h3>
+                            <ol class="area-top" id="hx-area-top"></ol>
+                        </div>
+                    </div>
+                    <p class="area-note" id="hx-area-note"></p>
+                </section>
+
                 <!-- ============ สถานะเตียงรายหอผู้ป่วย (api/index_ward_bed.php · คลิกการ์ด = login.js เปิดหน้า Ward) ============ -->
                 <section class="glass hx-sec" aria-labelledby="hx-ward-title">
                     <div class="hx-sec-h">
@@ -315,6 +346,7 @@ $services = [
 <script src="assets/lib/highcharts/13.1.1/modules/heatmap.js"></script>
 <script src="assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/assets/js/dashboard.js') ?>"></script>
 <script src="assets/js/service_detail.js?v=<?= filemtime(__DIR__ . '/assets/js/service_detail.js') ?>"></script>
+<script src="assets/js/home_area.js?v=<?= filemtime(__DIR__ . '/assets/js/home_area.js') ?>"></script>
 <script src="assets/js/home_quality.js?v=<?= filemtime(__DIR__ . '/assets/js/home_quality.js') ?>"></script>
 <script src="assets/js/home_info.js?v=<?= filemtime(__DIR__ . '/assets/js/home_info.js') ?>"></script>
 <script src="assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/assets/js/er_info.js') ?>"></script>

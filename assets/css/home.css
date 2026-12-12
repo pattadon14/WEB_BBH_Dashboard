@@ -443,3 +443,44 @@ html[data-theme="dark"] #hx .hx-select select option { background: #1a201d; colo
 /* การ์ดหอ: ชื่อหอจางและบางลง ช่องไฟกว้างขึ้น · % ไม่หนาเกิน */
 #hx .ward-name { font-weight: 500; color: var(--muted); letter-spacing: .04em; }
 #hx .wc-pc { font-weight: 600; }
+/* ---------- ผู้มารับบริการตามพื้นที่ตำบล (index.php #hx-area · assets/js/home_area.js) ----------
+   สีระดับ a-l0 (ไม่มีผู้ป่วย) … a-l5 (มากสุด, สเกลรากที่สอง) · โทนเขียวเดียวไล่อ่อน→เข้ม · ชื่อตำบลบนสีเข้ม (ระดับ 4–5) ใช้ตัวขาว */
+#hx { --a-l0: #e3eae6; --a-l1: #d3efe1; --a-l2: #a6dbc2; --a-l3: #6cbf9b; --a-l4: #1f7d5a; --a-l5: #0b5b3f; --a-edge: #ffffff; --a-core: #0b5b3f; }
+html[data-theme="dark"] #hx { --a-l0: #1b2420; --a-l1: #1d3a2e; --a-l2: #1f5640; --a-l3: #247757; --a-l4: #3aa57c; --a-l5: #79d8ad; --a-edge: #0b100e; --a-core: #9be8c4; }
+#hx .area-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; }
+#hx .area-map { position: relative; padding: 12px; border-radius: 16px; border: 1px solid var(--rim); background: var(--glass-2); }
+#hx .area-map svg { display: block; width: 100%; height: auto; max-height: 520px; }
+#hx .area-map path { fill: var(--a-l0); stroke: var(--a-edge); stroke-width: 1; stroke-linejoin: round; cursor: pointer; transition: fill 150ms ease; }
+#hx .area-map path.is-core { stroke: var(--a-core); stroke-width: 1.4; }
+#hx .area-map path.a-l1 { fill: var(--a-l1); } #hx .area-map path.a-l2 { fill: var(--a-l2); } #hx .area-map path.a-l3 { fill: var(--a-l3); }
+#hx .area-map path.a-l4 { fill: var(--a-l4); } #hx .area-map path.a-l5 { fill: var(--a-l5); }
+#hx .area-map path.is-hl, #hx .area-map path:focus-visible { stroke: var(--ink); stroke-width: 2.6; outline: none; }
+#hx .area-map .a-name { font: 600 1em var(--font);   /* ขนาดจริงตั้งที่ svg ใน home_area.js fitText() */ fill: var(--ink); text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: var(--a-l1); stroke-width: 3px; }
+#hx .area-map .a-name.is-on-dark { fill: #ffffff; stroke: var(--a-l5); }
+html[data-theme="dark"] #hx .area-map .a-name { fill: #e7f2ec; stroke: #12201a; }
+html[data-theme="dark"] #hx .area-map .a-name.is-on-dark { fill: #06140d; stroke: var(--a-l5); }
+#hx .area-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+#hx .area-legend i { width: 28px; height: 10px; border-radius: 3px; }
+#hx .area-legend i.a-l1 { background: var(--a-l1); } #hx .area-legend i.a-l2 { background: var(--a-l2); } #hx .area-legend i.a-l3 { background: var(--a-l3); }
+#hx .area-legend i.a-l4 { background: var(--a-l4); } #hx .area-legend i.a-l5 { background: var(--a-l5); }
+#hx .area-legend span:first-child { margin-right: 4px; } #hx .area-legend span:last-child { margin-left: 4px; }
+#hx .area-src { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+#hx .area-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+#hx .area-sum > div { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rim); background: var(--glass-2); }
+#hx .area-sum b { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
+#hx .area-sum span { font-size: 13px; color: var(--muted); }
+#hx .area-h { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+#hx .area-top { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+#hx .area-top li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 4px; padding: 6px 8px; border-radius: 12px; }
+#hx .area-top li.is-hl { background: var(--accent-soft); }
+#hx .area-top .a-rank { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 700; }
+#hx .area-top .a-nm b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+#hx .area-top small { display: block; font-size: 12px; color: var(--muted); }
+#hx .area-top .a-num { text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+#hx .area-top .a-num b { font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+#hx .area-top .a-bar { grid-column: 2 / -1; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+#hx .area-top .a-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+#hx .area-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 991.98px) { #hx .area-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 575.98px) { #hx .area-sum b { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { #hx .area-map path { transition: none; } }

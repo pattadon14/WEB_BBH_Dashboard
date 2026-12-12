@@ -1,0 +1,142 @@
+/* ผู้มารับบริการตามพื้นที่ตำบล — การ์ดแผนที่หน้าแรก (index.php #hx-area)
+ * ข้อมูล api/home_area.php (ต้อง login) · ขอบเขตตำบล assets/geo/banbueng_tambon.geojson (ตัดด้วย tools/geo_cut_banbueng.py)
+ * วาดเป็น SVG เอง (22 ตำบล ไม่ต้องใช้ไลบรารีแผนที่) · สีระดับ a-l0..a-l5 อยู่ใน home.css (โหมดมืดกำหนดเอง) */
+(function () {
+    const root = document.getElementById('hx-area');
+    if (!root) return;
+    const $ = id => document.getElementById(id);
+    const fmt = n => Number(n).toLocaleString('th-TH');
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pct = (a, b) => b ? (a * 100 / b).toFixed(1) : '0.0';
+    // "ต.บ้านบึง อ.บ้านบึง จ.ชลบุรี" → ['บ้านบึง', 'อ.บ้านบึง จ.ชลบุรี']
+    const split = full => { const i = full.indexOf(' อ.'); return i < 0 ? [full.replace(/^ต\./, ''), ''] : [full.slice(0, i).replace(/^ต\./, ''), full.slice(i + 1)]; };
+    const LEVELS = 6;
+    let geo = null, period = '30d', req = 0, shown = false;
+
+    // ระดับสี: รากที่สองของจำนวนคน — สเกลเส้นตรงเห็นแค่ ต.บ้านบึง (หลายพันคน), สเกล log ทำให้ 8 ตำบลในอำเภอเข้มเท่ากันหมด
+    const levelOf = (n, max) => n <= 0 ? 0 : Math.max(1, Math.min(LEVELS - 1, Math.ceil(Math.sqrt(n / max) * (LEVELS - 1))));
+
+    function project(features) {
+        const pts = features.flatMap(f => rings(f.geometry).flat());
+        const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
+        const minX = Math.min(...lons), maxX = Math.max(...lons), minY = Math.min(...lats), maxY = Math.max(...lats);
+        const kx = Math.cos((minY + maxY) / 2 * Math.PI / 180);   // ย่อแนวนอนตามละติจูด ไม่ให้แผนที่ยืด
+        const W = 600, s = W / ((maxX - minX) * kx), H = Math.round((maxY - minY) * s);
+        return { W, H, xy: ([lon, lat]) => [((lon - minX) * kx * s).toFixed(1), ((maxY - lat) * s).toFixed(1)] };
+    }
+    function rings(g) { return g.type === 'Polygon' ? g.coordinates : g.coordinates.flat(); }
+    // จุดวางชื่อ = จุดศูนย์ถ่วงของวงที่ใหญ่ที่สุด
+    function centroid(g, xy) {
+        let best = null, bestA = 0;
+        for (const r of rings(g)) {
+            const p = r.map(xy).map(([x, y]) => [+x, +y]);
+            let a = 0, cx = 0, cy = 0;
+            for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+                const f = p[j][0] * p[i][1] - p[i][0] * p[j][1];
+                a += f; cx += (p[j][0] + p[i][0]) * f; cy += (p[j][1] + p[i][1]) * f;
+            }
+            if (Math.abs(a) > bestA) { bestA = Math.abs(a); best = [cx / (3 * a), cy / (3 * a)]; }
+        }
+        return best;
+    }
+
+    function render(d) {
+        const by = Object.fromEntries(d.rows.map(r => [r.code, r]));
+        const feats = geo.features;
+        const max = Math.max(1, ...feats.map(f => (by[f.properties.code] || {}).persons || 0));
+        const { W, H, xy } = project(feats);
+        const path = g => rings(g).map(r => 'M' + r.map(xy).map(p => p.join(',')).join('L') + 'Z').join('');
+        const tot = d.total.persons;
+
+        const shapes = feats.map(f => {
+            const p = f.properties, r = by[p.code] || { persons: 0, visits: 0 };
+            const lv = levelOf(r.persons, max);
+            const label = `ต.${p.name} อ.${p.amp}: ${fmt(r.persons)} คน ${fmt(r.visits)} ครั้ง (${pct(r.persons, tot)}% ของผู้มารับบริการ)`;
+            return `<path class="a-l${lv}${p.core ? ' is-core' : ''}" d="${path(f.geometry)}" data-code="${p.code}" tabindex="0" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title></path>`;
+        }).join('');
+        // ชื่อเฉพาะตำบลใน อ.บ้านบึง (ตำบลข้างเคียงชื่อซ้อนกันที่ขอบ ดูใน tooltip)
+        const labels = feats.filter(f => f.properties.core).map(f => {
+            const c = centroid(f.geometry, xy), r = by[f.properties.code] || { persons: 0 };
+            const dark = levelOf(r.persons, max) >= 4 ? ' is-on-dark' : '';
+            return c ? `<text class="a-name${dark}" data-n="${r.persons}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(f.properties.name)}</text>` : '';
+        }).join('');
+        $('hx-area-map').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="แผนที่ตำบล อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก">${shapes}<g aria-hidden="true">${labels}</g></svg>`;
+        fitText();
+
+        // สรุป + 10 ตำบลสูงสุด (รวมนอกแผนที่)
+        const outP = tot - d.home.persons;
+        $('hx-area-sum').innerHTML =
+            `<div><b>${fmt(tot)}</b><span>คน · ${fmt(d.total.visits)} ครั้ง</span></div>`
+            + `<div><b>${pct(d.home.persons, tot)}%</b><span>อยู่ใน อ.บ้านบึง</span></div>`
+            + `<div><b>${pct(outP, tot)}%</b><span>นอกอำเภอ (${fmt(outP)} คน)</span></div>`;
+        const top = d.rows.slice(0, 10), topMax = Math.max(1, ...top.map(r => r.persons));
+        $('hx-area-top').innerHTML = top.map((r, i) => {
+            const [t, rest] = split(r.name);
+            return `<li data-code="${r.code}"><span class="a-rank">${i + 1}</span><span class="a-nm"><b>ต.${esc(t)}</b><small>${esc(rest)}</small></span>`
+                + `<span class="a-num"><b>${fmt(r.persons)}</b> คน<small>${fmt(r.visits)} ครั้ง · ${pct(r.persons, tot)}%</small></span>`
+                + `<span class="a-bar" aria-hidden="true"><i style="width:${(r.persons * 100 / topMax).toFixed(1)}%"></i></span></li>`;
+        }).join('');
+        $('hx-area-note').textContent = `${thRange(d.d1, d.d2)} · นับตามที่อยู่ปัจจุบันในทะเบียนผู้ป่วย`
+            + (d.other.persons ? ` · พื้นที่นอกแผนที่ที่มีน้อยกว่า ${d.small_n} คน และที่อยู่ไม่ระบุ รวม ${fmt(d.other.persons)} คน ไม่แสดงรายตำบล` : '');
+    }
+
+    // ชื่อตำบลอยู่ในหน่วยของ viewBox (กว้าง 600) จึงย่อ/ขยายตามแผนที่ — ปรับให้บนจอได้ 13px (จอแคบ 12px)
+    // แล้วซ่อนชื่อที่ทับกัน (เก็บตำบลที่ผู้ป่วยมากไว้ก่อน) — ชื่อครบอยู่ในรายการ 10 อันดับและ tooltip
+    function fitText() {
+        const svg = $('hx-area-map').querySelector('svg');
+        if (!svg || !svg.clientWidth) return;
+        svg.style.fontSize = ((svg.clientWidth < 480 ? 12 : 13) * 600 / svg.clientWidth).toFixed(1) + 'px';
+        const kept = [];
+        [...svg.querySelectorAll('.a-name')].sort((a, b) => b.dataset.n - a.dataset.n).forEach(t => {
+            t.style.display = '';
+            const r = t.getBBox();
+            const hit = kept.some(k => r.x < k.x + k.width && k.x < r.x + r.width && r.y < k.y + k.height && k.y < r.y + r.height);
+            if (hit) t.style.display = 'none'; else kept.push(r);
+        });
+    }
+    new ResizeObserver(fitText).observe($('hx-area-map'));
+
+    function thRange(a, b) {
+        const f = (s, y) => new Date(s + 'T00:00:00').toLocaleDateString('th-TH', y ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
+        return `${f(a, a.slice(0, 4) !== b.slice(0, 4))} – ${f(b, true)}`;
+    }
+
+    // ชี้/โฟกัสตำบลบนแผนที่ ↔ แถวในรายการ
+    function mark(code) {
+        root.querySelectorAll('[data-code].is-hl').forEach(e => e.classList.remove('is-hl'));
+        if (code) root.querySelectorAll(`[data-code="${code}"]`).forEach(e => e.classList.add('is-hl'));
+    }
+    root.addEventListener('pointerover', e => mark(e.target.closest('[data-code]')?.dataset.code));
+    root.addEventListener('pointerleave', () => mark(null));
+    root.addEventListener('focusin', e => mark(e.target.closest('[data-code]')?.dataset.code));
+
+    async function load() {
+        const my = ++req, box = $('hx-area-body');
+        try {
+            if (!geo) geo = await (await fetch(root.dataset.geo)).json();
+            const res = await fetch('api/home_area.php?p=' + period);
+            if (my !== req) return;
+            if (res.status === 401) {
+                box.innerHTML = '<p class="fin-msg"><i class="fa-solid fa-lock" aria-hidden="true"></i> เข้าสู่ระบบ Provider ID เพื่อดูผู้มารับบริการตามพื้นที่</p>';
+                return;
+            }
+            const d = await res.json();
+            if (my !== req) return;
+            if (!res.ok || d.error) throw new Error(d.error || res.status);
+            $('hx-area-tools').hidden = false;
+            render(d);
+            shown = true;
+        } catch (e) {
+            console.error('home_area:', e);
+            if (my === req && !shown) $('hx-area-map').innerHTML = '<p class="fin-msg">โหลดข้อมูลพื้นที่ไม่สำเร็จ</p>';
+        }
+    }
+    $('hx-area-tools').addEventListener('click', e => {
+        const b = e.target.closest('button[data-p]');
+        if (!b || b.dataset.p === period) return;
+        period = b.dataset.p;
+        $('hx-area-tools').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        load();
+    });
+    load();
+})();
