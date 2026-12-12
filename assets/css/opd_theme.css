@@ -44,7 +44,7 @@
 /* แถบบน: กลับหน้าแรก | แท็บ | 3D Monitor — ปุ่มพื้นฐาน (.opd-toolbar / .opd-tool-btn) อยู่ใน er_theme.css ใช้ร่วมกับหน้า ER / IPD */
 .er-theme.opd-theme .opd-toolbar .opd-page-tabs { flex: 0 1 auto; }
 /* ปุ่ม Real time Monitor ชิดขวา · หน้าตาปุ่มนูน 3D (.is-3d) อยู่ใน er_theme.css */
-.er-theme.opd-theme .opd-toolbar > .opd-tool-btn.is-3d:last-child { margin-left: auto; }
+.er-theme.opd-theme .opd-toolbar > .opd-tool-btn.is-3d:not(:first-child) { margin-left: auto; }
 
 /* ป้าย Live บนแถบหัว: อยู่ใน er_theme.css (ใช้ร่วมกับหน้า ER / IPD) */
 
@@ -306,7 +306,7 @@
     .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 991.98px) {
-    .er-theme.opd-theme .opd-toolbar > .opd-tool-btn.is-3d:last-child { margin-left: 0; }
+    .er-theme.opd-theme .opd-toolbar > .opd-tool-btn.is-3d:not(:first-child) { margin-left: 0; }
 }
 @media (max-width: 575.98px) {
     .er-theme.opd-theme .opd-ring small { display: none; }   /* วงเล็ก: เหลือไอคอน + ตัวเลข */
