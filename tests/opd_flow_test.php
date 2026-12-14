@@ -184,7 +184,7 @@ check('special clinic cashier never closing', array_slice(flow_segments(visit(['
 [$s, $e] = flow_segments(visit(['reg' => 650.0, 'md' => '']), [[680.0, null, null, '120']], $deps, 800.0);
 check('no main dep to inpatient ward', [$s, $e], [[[650.0, 'REG']], 665.0]);
 check('fixed department groups',[flow_place($deps, '120', false, null), flow_place($deps, '230', true, null), flow_place($deps, '149', false, null)],
-    [[null, null], ['DRWA', 'DRWA'], ['LAB', 'LAB']]);
+    [[null, null], ['DRWW', 'DRWW'], ['LAB', 'LAB']]);   // Fast Track อยู่ฝั่งทั่วไปแม้เป็นผู้ป่วยนัด
 
 // station ที่รู้ฝั่ง: walk-in ถูกส่ง 129 → ฝั่งนัด · ผู้ป่วยนัดถูกส่ง 002 → ฝั่งทั่วไป
 $deps['002'] = ['name' => '002 หน้าห้องตรวจ 1(ทั่วไป)', 'group' => 'DRW'];
