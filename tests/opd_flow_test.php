@@ -154,7 +154,7 @@ check('after-hours opd walk-in side', $s[1][1], 'SCRW');
 $deps['039'] = ['name' => '039 คลินิคเบาหวาน GP', 'group' => 'SPC'];
 $deps['209'] = ['name' => '209 จุดซักประวัติ ศัลยกรรม', 'group' => null];
 [$s] = flow_segments(visit(['md' => '039', 'ap' => true]), [[480.0, null, null, '039'], [520.0, null, null, '129']], $deps, null);
-check('appointment at chronic clinic', [$s[1][1], $s[2][1]], ['SPC', 'DRWW']);
+check('appointment at chronic clinic', [$s[1][1], $s[2][1]], ['SPC', 'DRWA']);   // 129 ล็อกฝั่งนัดตาม station
 [$s] = flow_segments(visit(['md' => '209', 'ap' => true]), [[480.0, null, null, '209'], [520.0, null, null, '129']], $deps, null);
 check('appointment via 209', [$s[1][1], $s[2][1]], ['SCRA', 'DRWA']);
 [$s] = flow_segments(visit(['md' => '115']), [[480.0, null, null, '115'], [520.0, 525.0, 530.0, '109']], $deps, null);
@@ -186,6 +186,13 @@ check('no main dep to inpatient ward', [$s, $e], [[[650.0, 'REG']], 665.0]);
 check('fixed department groups',[flow_place($deps, '120', false, null), flow_place($deps, '230', true, null), flow_place($deps, '149', false, null)],
     [[null, null], ['DRWA', 'DRWA'], ['LAB', 'LAB']]);
 
+// station ที่รู้ฝั่ง: walk-in ถูกส่ง 129 → ฝั่งนัด · ผู้ป่วยนัดถูกส่ง 002 → ฝั่งทั่วไป
+$deps['002'] = ['name' => '002 หน้าห้องตรวจ 1(ทั่วไป)', 'group' => 'DRW'];
+check('station side lock', [flow_place($deps, '129', false, null)[0], flow_place($deps, '002', true, null)[0]], ['DRWA', 'DRWW']);
+// คลินิกกระดูก: ซักประวัติ 191 หน้าห้อง 14 → ห้อง 14 → เสร็จกลับหน้าห้อง 14 → Exit กระดูก จุดเดิม
+$deps['177'] = ['name' => '177 ห้องตรวจโรค14', 'group' => 'R14'];
+[$s] = flow_segments(visit(['md' => '191', 'ap' => true]), [[480.0, 482.0, 490.0, '191'], [490.0, 500.0, 510.0, '177'], [510.0, null, null, '176']], $deps, null);
+check('orthopedic clinic', $s, [[480.0, 'REG'], [482.0, 'W14'], [500.0, 'R14'], [510.0, 'W14']]);
 check('exit stations',[flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['DRWA', 'DRWW']);
 
 // ---- แพทย์ประจำห้อง: ตรวจต่อเนื่อง = ช่วงเดียว · แพทย์คนใหม่ใช้เครื่องเดียวกัน = คนเดิมออก · คนละเครื่อง = อยู่พร้อมกัน · หายเกิน 30 นาที = ช่วงใหม่
