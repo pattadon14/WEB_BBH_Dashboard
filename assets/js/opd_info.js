@@ -53,17 +53,17 @@
             idea: ['คลิกช่องเพื่อดูรายชื่อ']
         },
         sec2: {
-            title: 'ประเภทการมารับบริการ',
+            title: 'ผู้ป่วยประเภท Walk-in',
             sql: [['opd_visit_today', /oapp_success|walk_id|k\.department/]],
             src: [`${T('ovst')}, ${T('oapp')} นัดหมาย`],
             cond: [SET, DAY],
             def: [UNIT, CAME, 'Walk-in = visit ที่ไม่ถูกผูกกับนัดใดเลย', 'Walk-in + มาตามนัด = ผู้มารับบริการทั้งหมดเสมอ',
-                  'แยกตามประเภทคลินิค = แผนกที่ลงทะเบียน (main_dep) รวม Walk-in และนัด ทุกแถวรวมได้ยอดทั้งหมด',
+                  'แยกตามประเภทคลินิค = แผนกที่ลงทะเบียน (main_dep) เฉพาะ Walk-in ทุกแถวรวมได้ยอด Walk-in · คลิกแถวดูรายชื่อ Walk-in ของแผนกนั้น',
                   'รถนั่ง / รถนอน = ที่พยาบาลลงไว้ตอนซักประวัติ (opdscreen.walk_id 3 = รถเข็น, 4 = รถนอน) นับเฉพาะ Walk-in · ที่มาตามนัดอยู่ในการ์ดนัดหมาย (สองการ์ดรวมกัน = ทั้งหมด ไม่ซ้ำกัน)'],
             limit: ['นัดที่มาแล้วแต่เจ้าหน้าที่ไม่ได้ผูก visit กับนัด จะถูกนับเป็น Walk-in']
         },
         sec3: {
-            title: 'นัดหมาย',
+            title: 'ผู้ป่วยที่มีนัดหมาย',
             sql: [['opd_visit_today', /oapp_success|walk_id|oapp_pending_log/], ['opd_general_today', /JOIN clinic/]],
             src: [`${T('oapp')} นัดหมาย, ${T('patient.death')} สถานะเสียชีวิต`,
                   `${T('oapp_pending_log')} ประวัติเลื่อนนัด, ${T('oapp_cancel')} เหตุผลยกเลิกนัด`],

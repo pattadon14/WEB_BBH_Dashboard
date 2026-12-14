@@ -78,6 +78,7 @@ $VISIT_FILTERS = [
     'admit'       => "COALESCE(o.an, '') <> ''",
     'refer'       => 'EXISTS (SELECT 1 FROM referout r WHERE r.vn = o.vn)',
     'dept'        => 'COALESCE(k.department, o.main_dep) = :key',
+    'walkin_dept' => 'NOT ' . opd_appt_came_sql() . ' AND COALESCE(k.department, o.main_dep) = :key',   // การ์ด 2 แยกประเภทคลินิก (เฉพาะ Walk-in)
     'payer'       => "pt.hipdata_code = ANY(string_to_array(:key, ','))",
     'nation'      => "COALESCE(n.name, 'ไม่ระบุ') = :key",
     // แท่งกราฟรายชั่วโมง / จุดตรวจ (api/opd_general_today.php): มาลงทะเบียน = ชั่วโมงของ vsttime,
@@ -99,7 +100,7 @@ $APPT_FILTERS = [
 // นัดที่ถูกเลื่อน/ยกเลิกออกจากวันนั้น (ไม่อยู่ในยอดนัดทั้งหมด) — รายการละ 1 นัด
 $CHANGE_TYPES = ['appt_moved', 'appt_cancel'];
 
-$needsKey = in_array($type, ['dept', 'payer', 'nation', 'hour_in', 'hour_seen', 'room', 'pdx'], true);
+$needsKey = in_array($type, ['dept', 'walkin_dept', 'payer', 'nation', 'hour_in', 'hour_seen', 'room', 'pdx'], true);
 if ((!isset($VISIT_FILTERS[$type]) && !isset($APPT_FILTERS[$type]) && !in_array($type, $CHANGE_TYPES, true))
     || ($needsKey && $key === '')) {
     http_response_code(400);

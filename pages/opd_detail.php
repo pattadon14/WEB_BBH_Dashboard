@@ -139,7 +139,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="opd-sec2">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">2</span>
-                            <div><h2 class="er-h2" id="opd-sec2">ประเภทการมารับบริการ <?= opd_info_btn('sec2', 'ประเภทการมารับบริการ') ?></h2><p class="er-sec-sub">ผู้รับบริการประเภท Walk-in</p></div>
+                            <div><h2 class="er-h2" id="opd-sec2">ผู้ป่วยประเภท Walk-in <?= opd_info_btn('sec2', 'ผู้ป่วยประเภท Walk-in') ?></h2><p class="er-sec-sub">มารับบริการโดยไม่มีนัดล่วงหน้า</p></div>
                         </header>
                         <div class="opd-split"><div>
                         <div class="er-stat er-stat-lead" data-drill="walkin">
@@ -173,7 +173,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <section class="er-panel er-col" aria-labelledby="appt-section-title">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">3</span>
-                            <div><h2 class="er-h2"><span id="appt-section-title">นัดหมายวันนี้</span> <?= opd_info_btn('sec3', 'นัดหมาย') ?></h2><p class="er-sec-sub">ผู้รับบริการประเภทนัดหมาย</p></div>
+                            <div><h2 class="er-h2"><span id="appt-section-title">ผู้ป่วยที่มีนัดหมายวันนี้</span> <?= opd_info_btn('sec3', 'ผู้ป่วยที่มีนัดหมาย') ?></h2><p class="er-sec-sub">ผู้รับบริการประเภทนัดหมาย</p></div>
                             <!-- นัดของวันนี้ที่เลื่อน/ยกเลิก ไม่อยู่ใน "นัดทั้งหมด" (config/opd.php) -->
                             <div class="opd-head-chips" aria-label="เลื่อน / ยกเลิกนัด ไม่นับในนัดทั้งหมด">
                                 <div class="opd-head-chip" data-drill="appt_moved" title="นัดของวันนี้ที่แจ้งเลื่อนไปวันอื่นก่อนถึงวันนัด (ไม่นับในนัดทั้งหมด)">

@@ -490,7 +490,9 @@ function renderOpdExtras(data, isToday) {
     // รอใบนัด/รอแล็บมีความหมายเฉพาะวันนี้ (เหมือนรอซักประวัติ/รอตรวจ)
     Object.entries(data.follow || {}).forEach(([k, n]) =>
         setText('fl_' + k, !isToday && TODAY_ONLY.includes(k) ? '—' : fmtN(n)));
-    renderShare('visit-clinic-share', data.depts || [], 'dept');
+    // การ์ด Walk-in: แยกคลินิกเฉพาะ Walk-in (ไม่ปนผู้มาตามนัด) · คลิกเปิดรายชื่อ Walk-in ของแผนกนั้น
+    renderShare('visit-clinic-share', (data.depts || []).filter(d => d.walkin)
+        .map(d => ({ name: d.name, total: d.walkin })).sort((a, b) => b.total - a.total), 'walkin_dept');
 
     // วงแหวนช่วงเวลา: % ของยอดรวม (3 วงรวมกัน = ผู้มารับบริการทั้งหมด)
     ['before_time', 'worktime', 'after_time'].forEach(id => {
@@ -763,7 +765,7 @@ function initOpdServiceDateFilter() {
 
         const dayText = selected === todayString ? 'วันนี้' : 'วันที่ ' + formatThaiDate(selected);
         setText('opd-day-title', 'ข้อมูลผู้มารับบริการ' + dayText);
-        setText('appt-section-title', 'นัดหมาย' + dayText);
+        setText('appt-section-title', 'ผู้ป่วยที่มีนัดหมาย' + dayText);
 
         loadOpdTodaySummary();
         loadPttypeChart();
@@ -1011,7 +1013,7 @@ const DRILL_TITLES = {
     night: 'ก่อนเวลาราชการ (20:01–07:59 น.)', morning: 'ในเวลาราชการ (08:00–15:59 น.)', evening: 'นอกเวลาราชการ (16:00–20:00 น.)',
     wait_triage: 'รอซักประวัติ', wait_exam: 'รอตรวจ', finish: 'ตรวจเสร็จแล้ว', no_doctor: 'ไม่มีบันทึกพบแพทย์', not_seen: 'ไม่มีบันทึกพบแพทย์',
     home: 'กลับบ้านแล้ว', admit: 'Admit', refer: 'Refer ส่งต่อ',
-    dept: 'แผนก', payer: 'สิทธิ์', nation: 'สัญชาติ',
+    dept: 'แผนก', walkin_dept: 'Walk-in', payer: 'สิทธิ์', nation: 'สัญชาติ',
     hour_in: 'มาลงทะเบียน', hour_seen: 'พบแพทย์ (ครั้งแรก)', room: 'จุดตรวจ',
     wheel: 'Walk-in: รถนั่ง', bed: 'Walk-in: รถนอน', appt_wheel: 'มาตามนัด: รถนั่ง', appt_bed: 'มาตามนัด: รถนอน',
     next_appt: 'มีนัดครั้งต่อไป', wait_slip: 'รอรับใบนัด', lab_draw: 'รอเจาะเลือด', lab_result: 'รอผล Lab'
@@ -1063,6 +1065,7 @@ const STAY = { cols: [...BASE, 'main_dep', 'visit_type', 'doctor_at', 'cur_dep',
 const DRILL_SPECS = {
     all:  { cols: [...BASE, 'main_dep', 'visit_type', 'pttype', 'nation', 'cur_dep', 'los'], filters: ['main_dep', 'visit_type', 'cur_dep', 'pttype', 'nation', 'ptkind'] },
     walkin: { cols: [...BASE, 'main_dep', 'pttype', 'screen_at', 'doctor_at', 'cur_dep', 'los'], filters: ['main_dep', 'cur_dep', 'pttype', 'nation', 'ptkind'] },
+    get walkin_dept() { return this.walkin; },   // แถวแยกคลินิกในการ์ด Walk-in ใช้คอลัมน์เดียวกับ Walk-in
     night: STAY, morning: STAY, evening: STAY, wheel: STAY, bed: STAY, appt_wheel: STAY, appt_bed: STAY,
     wait_triage: { cols: [...BASE, 'main_dep', 'visit_type', 'cur_dep', 'wait_now'], filters: ['main_dep', 'cur_dep', 'visit_type', 'ptkind'],
         labels: { wait_now: 'รอมาแล้ว (นับจากเวลามา)' } },

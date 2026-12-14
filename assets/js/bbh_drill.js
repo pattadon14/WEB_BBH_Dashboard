@@ -136,17 +136,18 @@ window.bbhDrill = (function () {
     }
 
     // ตัวเลือกสร้างจากข้อมูลจริงของรายการนั้น เรียงตามจำนวนมากไปน้อย · ช่องว่างเป็นตัวเลือก "ไม่ระบุ" จึงผลรวมทุกตัวเลือก = ทั้งหมด
-    // ทุกตัวกรองแสดงเสมอ (ค่าเดียวปิดไว้) ให้ทุกหน้าต่างมีโครงเดียวกัน
+    // ตัวกรองที่มีค่าเดียว (เช่น รายชื่อของแผนกเดียว) ไม่แสดง — ช่องสีเทาที่กดไม่ได้ทำให้ผู้ใช้คิดว่าเสีย (14 ธ.ค. 2569)
     function renderFilters() {
         el.filters.innerHTML = state.opts.filters.map(([k, label]) => {
             const counts = new Map();
             state.rows.forEach(r => { const v = String(r[k] ?? '') || EMPTY; counts.set(v, (counts.get(v) || 0) + 1); });
+            if (counts.size < 2) return '';
             const o = colOpt(k);
             const name = v => v === EMPTY ? 'ไม่ระบุ' : o.display ? o.display(v) : o.short ? stripCode(v) : v;
             const opts = [...counts].sort((a, b) => (a[0] === EMPTY) - (b[0] === EMPTY) || b[1] - a[1])
                 .map(([v, n]) => `<option value="${esc(v)}">${esc(name(v))} (${fmt(n)})</option>`).join('');
             return `<label class="opd-drill-filter"><span>${esc(label)}</span>
-                <select data-filter="${esc(k)}"${counts.size < 2 ? ' disabled' : ''}><option value="">ทั้งหมด</option>${opts}</select></label>`;
+                <select data-filter="${esc(k)}"><option value="">ทั้งหมด</option>${opts}</select></label>`;
         }).join('');
     }
 

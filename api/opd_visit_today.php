@@ -7,7 +7,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../config/opd.php';
 require_once '../config/cache.php';
 $scope = opd_scope(); // ?scope=general (ตรวจโรคทั่วไป) | special (คลินิกพิเศษ)
-api_cache_by_date("opd_visit_today_$scope"); // คำตอบเดียวกันทุกจอ รีเฟรชทุก 60 วินาที
+api_cache_by_date("opd_visit_today_v2_$scope"); // คำตอบเดียวกันทุกจอ รีเฟรชทุก 60 วินาที
 require_once '../config/database.php';
 
 try {
@@ -202,7 +202,9 @@ try {
 
     $sql_depts = "SELECT
             COALESCE(k.department, o.main_dep) AS name,
-            COUNT(*)                           AS total
+            COUNT(*)                           AS total,
+            -- เฉพาะ Walk-in (นิยามเดียวกับยอด Walk-in) ใช้ในรายการแยกประเภทคลินิกของการ์ด 2
+            COUNT(*) FILTER (WHERE NOT " . opd_appt_came_sql('o.vn') . ") AS walkin
         FROM ovst o
         LEFT JOIN kskdepartment k ON k.depcode = o.main_dep
         WHERE o.vstdate = :targetDate
@@ -214,7 +216,7 @@ try {
     $stmt = $conn->prepare($sql_depts);
     $stmt->execute([':targetDate' => $targetDate]);
     $depts = array_map(
-        fn($r) => ['name' => $r['name'], 'total' => (int)$r['total']],
+        fn($r) => ['name' => $r['name'], 'total' => (int)$r['total'], 'walkin' => (int)$r['walkin']],
         $stmt->fetchAll(PDO::FETCH_ASSOC)
     );
 
