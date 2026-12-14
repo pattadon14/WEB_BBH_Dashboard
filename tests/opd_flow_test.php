@@ -12,10 +12,12 @@ $names = ['193 ห้องบัตร OPD', '207 จุดซักประ�
     '129 หน้าห้องตรวจ3(นัด)', '131 Exit นัด', '014 ห้องเก็บเงิน', '203 ห้องจ่ายยาผู้ป่วยนอก', '999 กลับบ้าน',
     '011 คัดกรองผู้ป่วย ER', '065 ห้องอุบัติเหตุ ER', "078 คัดกรองห้องท\u{0E4D}\u{0E32}แผล", '047 ห้องทำแผลตึกใหม่',
     '023 OPDนอกเวลา', '035 ห้องตรวจ พิเศษ 1', '134 จุดซักประวัติคลินิกเด็ก', '108 ห้องตรวจโรค 6',
-    '143 ส่งเวชภัณฑ์ทางไปรษณีย์', '068 กายภาพบำบัด', '091 ห้องตรวจตา', '127 ห้องตรวจโรค 11', '005 ห้องผ่าตัด'];
+    '143 ส่งเวชภัณฑ์ทางไปรษณีย์', '068 กายภาพบำบัด', '091 ห้องตรวจตา', '127 ห้องตรวจโรค 11', '005 ห้องผ่าตัด',
+    '007 คลินิกสุขภาพจิต', '225 การเงินคลินิกพิเศษ', '120 SNB(ทารกแรกเกิดป่วย)', '230 Fast Track', '149 เจาะเลือด ARV'];
 $deps = [];
 foreach ($names as $n) {
-    $deps[substr($n, 0, 3)] = ['name' => $n, 'group' => flow_classify($n)];
+    $c = substr($n, 0, 3);
+    $deps[$c] = ['name' => $n, 'group' => FLOW_DEP_GROUP[$c] ?? flow_classify($n)];    // แบบเดียวกับ flow_deps()
 }
 function visit(array $v): array
 {
@@ -168,7 +170,23 @@ check('special clinic places', array_map(fn($c) => flow_place($deps, $c, true, n
     [['WS1', 'RS1'], ['WMH', 'RMH'], ['SPC', 'ROB'], ['SRX', 'SRX'], ['SCASH', 'SCASH']]);
 check('special clinic doctor room', array_keys(flow_room_doctors([['035', 'A', 'ก', 480.0, 490.0]], $deps)), ['RS1']);
 
-check('exit stations', [flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['DRWA', 'DRWW']);
+// สุขภาพจิต 007: ส่งคิวมา = รอหน้าห้อง · รับคิว = ในห้อง · เสร็จ = กลับมารอหน้าห้อง (ไม่ไปอาคารผู้ป่วยนอก)
+[$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [500.0, 505.0, 520.0, '007']], $deps, null);
+check('mental health room', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'WMH'], [505.0, 'RMH'], [520.0, 'WMH']]);
+// HOSxP เขียนเวลาส่งคิวทับหลังรับคิว (HN จริง 14 ธ.ค. 2569: รับ 08:55 ส่ง 10:08 เสร็จ 12:40) → ไม่นับเป็นกลับมารอ
+[$s] = flow_segments(visit(['reg' => 530.0, 'md' => '007']), [[608.0, 535.0, 760.0, '007']], $deps, null);
+check('mental health queue time rewritten', $s, [[530.0, 'REG'], [533.0, 'WMH'], [535.0, 'RMH'], [760.0, 'WMH']]);
+// รอปิดสิทธิ์เฉพาะ 014 · 225 การเงินคลินิกพิเศษไม่มีรอปิดสิทธิ์ (ตัดที่ 30 นาทีตามปกติ)
+check('special clinic cashier never closing', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]),
+    [[420.0, null, null, '207'], [500.0, null, null, '225']], $deps, 800.0), 1), [530.0, null]);
+// แผนกที่ผู้ใช้กำหนด: ward ผู้ป่วยใน ไม่แสดง · Fast Track รอที่โถงตามฝั่ง · เจาะเลือด ARV = ห้องแล็บ
+// ไม่มีแผนกหลัก ส่งคิวไป ward ผู้ป่วยใน (SNB) → ไม่ไปซักประวัติ Walk-in · ออกจากผังหลัง 15 นาที
+[$s, $e] = flow_segments(visit(['reg' => 650.0, 'md' => '']), [[680.0, null, null, '120']], $deps, 800.0);
+check('no main dep to inpatient ward', [$s, $e], [[[650.0, 'REG']], 665.0]);
+check('fixed department groups',[flow_place($deps, '120', false, null), flow_place($deps, '230', true, null), flow_place($deps, '149', false, null)],
+    [[null, null], ['DRWA', 'DRWA'], ['LAB', 'LAB']]);
+
+check('exit stations',[flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['DRWA', 'DRWW']);
 
 // ---- แพทย์ประจำห้อง: ตรวจต่อเนื่อง = ช่วงเดียว · แพทย์คนใหม่ใช้เครื่องเดียวกัน = คนเดิมออก · คนละเครื่อง = อยู่พร้อมกัน · หายเกิน 30 นาที = ช่วงใหม่
 check('room doctors', flow_room_doctors([['109', 'A', 'ก', 480.0, 490.0], ['109', 'A', 'ก', 500.0, 505.0], ['109', 'B', 'ค', 501.0, 510.0],

@@ -119,6 +119,18 @@ const FLOW_EXIT_AREA = ['076' => 'DRWW', '131' => 'DRWA'];
 // station ของคลินิกพิเศษที่ชื่อไม่บอก (ผู้ใช้กำหนด 8 ธ.ค. 2569) → อาคารคลินิกพิเศษ ไม่ใช่ฝั่ง walk-in/นัด ของอาคารผู้ป่วยนอก
 // 213 หลังพบแพทย์ med · 218 หลังพบแพทย์ NCD · 239 NCD (เจ้าหน้าที่) · คลินิกอื่นในรายการเข้ากลุ่ม SPC จากชื่ออยู่แล้ว
 const FLOW_SPC_DEPS = ['213', '218', '239'];
+// กลุ่มที่ชื่อแผนกบอกไม่ได้ (เดิมตกไปซักประวัติ Walk-in · ผู้ใช้กำหนด 14 ธ.ค. 2569) — ชนะกฎจากชื่อ
+//  REMOTE = นอก รพ. ไม่นับ (227 CMU, 226 เยี่ยมบ้าน, 049 ศูนย์ HHC) · SKIP = ไม่ใช่ OPD ไม่แสดง (ward ผู้ป่วยใน 120 246 106, 145 ควบคุมโรค, 123 CT)
+//  149 เจาะเลือด ARV = ห้องแล็บ · DRW = จุดของ OPD ที่ยังไม่มีตำแหน่งบนผัง รอที่โถงหน้าห้องตรวจตามฝั่ง walk-in/นัด
+//  (230 Fast Track, 224 ตรวจสุขภาพ, 061 ห้อง Treatment, 201 อายุรกรรม GP, 121 ห้องส่องกล้อง, 223 ห้องทำหัตถการ 13)
+const FLOW_DEP_GROUP = [
+    '227' => 'REMOTE', '226' => 'REMOTE', '049' => 'REMOTE',
+    '120' => 'SKIP', '246' => 'SKIP', '106' => 'SKIP', '145' => 'SKIP', '123' => 'SKIP',
+    '149' => 'LAB',
+    '230' => 'DRW', '224' => 'DRW', '061' => 'DRW', '201' => 'DRW', '121' => 'DRW', '223' => 'DRW',
+];
+// รอปิดสิทธิ์มีเฉพาะห้องเก็บเงิน OPD — 225 การเงินคลินิกพิเศษปิดสิทธิ์ตามขั้นตอนปกติ ไม่ค้างรอปิดช่วงเย็น (ผู้ใช้แจ้ง 14 ธ.ค. 2569)
+const FLOW_CLOSING_DEP = '014';
 const FLOW_CASH_RX = '/เก็บเงิน|การเงิน|ชำระเงิน/u';
 const FLOW_PHARM_RX = '/จ่ายยา|ห้องยา/u';
 // แผนกที่ไม่ใช่ OPD — ไม่นับ visit ที่ลงทะเบียนแผนกนี้ในผัง: 133 PP (หลังคลอด)
@@ -193,7 +205,8 @@ function flow_deps(PDO $conn): array
     $deps = [];
     foreach ($conn->query('SELECT depcode, department FROM kskdepartment') as $r) {
         $code = (string) $r['depcode'];
-        $deps[$code] = ['name' => (string) $r['department'], 'group' => in_array($code, FLOW_SPC_DEPS, true) ? 'SPC' : flow_classify($r['department'])];
+        $deps[$code] = ['name' => (string) $r['department'], 'group' => FLOW_DEP_GROUP[$code]
+            ?? (in_array($code, FLOW_SPC_DEPS, true) ? 'SPC' : flow_classify($r['department']))];
     }
     foreach (explode(',', flow_env('FLOW_DEP_MAP')) as $pair) {
         if (strpos($pair, '=') !== false) {
@@ -392,7 +405,9 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $dr = $v['dr'] ?? null;
     $ok = fn($t) => $t !== null && $t >= $reg - 1 && $t <= $reg + FLOW_MAX_TOTAL;
 
-    $main = flow_place($deps, $v['md'] ?? null, $appt, $dr)[0];
+    // ไม่มีแผนกหลัก (เช่น ทารกลงทะเบียนส่ง SNB ตรง) → ใช้แผนกของคิวแรก ไม่ใช่ซักประวัติ Walk-in
+    $md = (string) ($v['md'] ?? '') !== '' ? $v['md'] : ($q[0][3] ?? null);
+    $main = flow_place($deps, $md, $appt, $dr)[0];
     // [เวลา, ลำดับ, จุด, อยู่ต่อได้กี่นาทีถ้าเป็นเหตุการณ์สุดท้าย (null = ไม่จำกัด)] · ห้องบัตร ER/ARI อยู่ในอาคารนั้น
     $ev = [[$reg, 0, in_array($main, ['ER', 'ARI'], true) ? $main : 'REG', $main === null ? FLOW_LINGER_HIDDEN : null]];
     if (!array_filter($q, fn($r) => $ok($r[0]) && $r[0] <= $reg + FLOW_EST_SEND) && $main !== null) {
@@ -414,7 +429,8 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
             continue;
         }
         $linger = flow_linger($deps, $dep);
-        $room = $in[0] === 'R' && ctype_digit(substr($in, 1));
+        $room = $in === 'R11' || in_array($in, FLOW_ROOMS, true);   // รวมห้องในอาคารคลินิกพิเศษ (สุขภาพจิต, พิเศษ 1–4, สูติ)
+        $spcRoom = $room && (isset(FLOW_SPC_PLACE[(string) $dep]) || $in === 'R14');
         // ห้องตรวจรับคิวไปแล้ว แต่ HOSxP เขียนเวลาส่งคิวทับตอนตรวจเสร็จ — ไม่ใช่การกลับมารอใหม่
         if ($room && $ok($ta) && $tq !== null && $ta < $tq && ($tf === null || $tq <= $tf + 2)) {
             $tq = null;
@@ -428,13 +444,14 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
                     $t = ($j !== $i && $t > $a && $t < $b) ? $b : $t;
                 }
             }
-            $ev[] = [$t, 1, $wait, $linger];
+            $ev[] = [$t, 1, $wait, $linger, (string) $dep === FLOW_CLOSING_DEP];
         }
         if ($wait !== 'OUT' && $ok($ta)) {
-            $ev[] = [max($ta, $reg), 2, $in, $linger];
+            $ev[] = [max($ta, $reg), 2, $in, $linger, (string) $dep === FLOW_CLOSING_DEP];
             if ($in !== $wait && $ok($tf) && $tf > $ta) {
                 // ออกจากห้องตรวจ → โถง ไม่ใช่หน้าห้อง (ไม่ได้รอตรวจแล้ว) — ถ้ามีคิวถัดไปเวลาเดียวกัน คิวนั้นชนะ
-                $ev[] = [$tf, 0, $in === 'R6' ? 'PED' : ($appt ? 'DRWA' : 'DRWW')];
+                // ห้องในอาคารคลินิกพิเศษ: กลับไปรอหน้าห้องเดิม ไม่ข้ามไปอาคารผู้ป่วยนอก (ผู้ใช้กำหนด 14 ธ.ค. 2569)
+                $ev[] = [$tf, 0, $spcRoom ? $wait : ($in === 'R6' ? 'PED' : ($appt ? 'DRWA' : 'DRWW'))];
             }
         }
     }
@@ -452,6 +469,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $segs = [];
     $home = null;    // จุดล่าสุดที่ไม่ใช่แล็บ/X-Ray/Ultrasound
     $homeLinger = null;
+    $homeClose = false;
     $out = null;
     $cap = null;     // นาทีที่ถือว่าออกแล้วถ้าไม่มีขั้นถัดไป
     $cash = null;    // นาทีที่ถึงการเงิน ถ้าการเงินเป็นคิวสุดท้าย
@@ -463,9 +481,10 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
         }
         if ($a === 'BACK') {
             $e[3] = $homeLinger;              // กลับมาการเงิน/ห้องยา ใช้เกณฑ์ของจุดนั้นต่อ
+            $e[4] = $homeClose;
         }
         $cap = isset($e[3]) ? $t + $e[3] : null;
-        $cash = ($e[3] ?? null) === FLOW_LINGER_CASH ? ($cash ?? $t) : null;
+        $cash = !empty($e[4]) ? ($cash ?? $t) : null;   // อยู่ที่ห้องเก็บเงิน 014 (จุดเดียวที่มีรอปิดสิทธิ์)
         if ($a === 'STAY') {
             continue;
         }
@@ -477,6 +496,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
         } elseif (!in_array($a, ['LAB', 'XRAY', 'US'], true)) {
             $home = $a;
             $homeLinger = $e[3] ?? null;
+            $homeClose = !empty($e[4]);
         }
         if ($segs && end($segs)[0] == $t) {
             array_pop($segs);                 // เหตุการณ์เวลาเดียวกัน — ตัวหลังชนะ
