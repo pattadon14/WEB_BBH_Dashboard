@@ -60,7 +60,7 @@ foreach ([
     [446.0, null, null, '115'], [595.0, 598.0, 599.0, '129'], [599.0, 619.0, 623.0, '109'],
     [623.0, 626.0, 628.0, '131'], [628.0, null, null, '014'], [903.0, null, null, '999']], $deps, null);
 check('appointment path', $s, [[446.0, 'REG'], [449.0, 'SCRA'], [595.0, 'DRWA'], [599.0, 'W7'], [619.0, 'R7'], [623.0, 'DRWA'], [628.0, 'CASH']]);
-check('cashier capped at 30 min', $e, 658.0);
+check('cashier capped at 60 min', $e, 688.0);
 
 // ---- ทำแผล: ส่งการเงินล่วงหน้าระหว่างทำแผล → ไปการเงินเมื่อทำแผลเสร็จ
 [$s, $e] = flow_segments(visit(['reg' => 521.0, 'md' => '078']), [
@@ -117,14 +117,14 @@ check('waiting over 2 h stays', $e, 805.0);
 [$s, $e] = flow_segments(visit(['reg' => 420.0]), [...$q, [1050.0, null, null, '999']], $deps, 1100.0);
 check('go-home after 10 h', $e, 1052.0);
 [$s, $e] = flow_segments(visit(['reg' => 420.0]), [...$q, [500.0, null, null, '014']], $deps, 800.0);
-check('cashier leaves after 30 min', $e, 530.0);
+check('cashier leaves after 60 min', $e, 560.0);
 // รอปิดสิทธิ์: ค้างที่การเงินจนกว่าจะปิดหรือส่งกลับบ้าน · ห้องยาใช้เกณฑ์เดิม 60 นาที
 $cash = [...$q, [500.0, null, null, '014']];
 check('unclosed stays at cashier', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
 check('unclosed sent home', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$cash, [510.0, null, null, '999']], $deps, 800.0), 1), [512.0, null]);
 check('unclosed at pharmacy', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$q, [500.0, null, null, '203']], $deps, 800.0), 1), [560.0, null]);
 check('x-ray then cashier still closing', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true, 'xr' => 499.0]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
-check('x-ray then cashier leaves', flow_segments(visit(['reg' => 420.0, 'xr' => 499.0]), $cash, $deps, 800.0)[1], 539.0);
+check('x-ray then cashier leaves', flow_segments(visit(['reg' => 420.0, 'xr' => 499.0]), $cash, $deps, 800.0)[1], 569.0);
 // ลงทะเบียนย้อนหลัง: ส่งกลับบ้านก่อนเวลาลงทะเบียน
 check('sent home before registration', flow_segments(visit(['reg' => 600.0]), [[55.0, null, null, '999']], $deps, 800.0)[1], 605.0);
 // ค้างในระบบ: หลัง 16:30 และไม่มีความเคลื่อนไหว 3 ชม.
@@ -178,7 +178,7 @@ check('mental health room', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'WMH']
 check('mental health queue time rewritten', $s, [[530.0, 'REG'], [533.0, 'WMH'], [535.0, 'RMH'], [760.0, 'WMH']]);
 // รอปิดสิทธิ์เฉพาะ 014 · 225 การเงินคลินิกพิเศษไม่มีรอปิดสิทธิ์ (ตัดที่ 30 นาทีตามปกติ)
 check('special clinic cashier never closing', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]),
-    [[420.0, null, null, '207'], [500.0, null, null, '225']], $deps, 800.0), 1), [530.0, null]);
+    [[420.0, null, null, '207'], [500.0, null, null, '225']], $deps, 800.0), 1), [560.0, null]);
 // แผนกที่ผู้ใช้กำหนด: ward ผู้ป่วยใน ไม่แสดง · Fast Track รอที่โถงตามฝั่ง · เจาะเลือด ARV = ห้องแล็บ
 // ไม่มีแผนกหลัก ส่งคิวไป ward ผู้ป่วยใน (SNB) → ไม่ไปซักประวัติ Walk-in · ออกจากผังหลัง 15 นาที
 [$s, $e] = flow_segments(visit(['reg' => 650.0, 'md' => '']), [[680.0, null, null, '120']], $deps, 800.0);
