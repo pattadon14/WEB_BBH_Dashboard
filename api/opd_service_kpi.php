@@ -7,7 +7,7 @@
  *    ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 และแผนก Telemed/PCU/ส่งยาไปรษณีย์
  *    (flow_remote_deps) — ชุดเดียวกับ 3D Monitor
  *  - ขั้น SLA (SK_SLA) — ช่วงที่ติดลบหรือเกิน 360 นาที = กดผิด/ลืมกด ไม่นับ · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้นนั้น
- *    รอซักประวัติ = ลงทะเบียน → OPD-SCREEN ครั้งแรก (ไม่นับที่จุด Exit และ 078 ห้องทำแผล/ฉีดยา ซึ่งไม่ใช่ของแผนก OPD — ผู้ใช้แจ้ง 15 ธ.ค. 2569)
+ *    รอซักประวัติ = ลงทะเบียน → OPD-SCREEN ครั้งแรก (ไม่นับที่จุด Exit และ OPD_NOT_SCREEN_DEPS ใน config/opd.php)
  *    รอตรวจ      = OPD-SCREEN เสร็จครั้งสุดท้ายก่อนพบแพทย์ → OPD-DOCTOR ครั้งแรกเริ่ม (แพทย์เข้าชื่อคนไข้)
  *    พบแพทย์     = OPD-DOCTOR ครั้งแรก เริ่ม → เสร็จ (แพทย์กดบันทึก ส่งออกจากห้องตรวจ)
  *    รอผล Lab    = lab_head สั่งใบแรก → รายงานผลใบสุดท้าย (ต้องยืนยันผลครบทุกใบ confirm_report = 'Y')
@@ -153,7 +153,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         CASE WHEN w.has_lab THEN CASE WHEN w.lo >= w.dr THEN 'lab' ELSE 'pre' END END], NULL)) g(g)";
     $sql = "
         WITH p AS (
-          SELECT CAST(:exits AS text[]) exits, CAST(:exits AS text[]) || '{078}'::text[] noscr, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
+          SELECT CAST(:exits AS text[]) exits, CAST(:exits AS text[]) || CAST(:noscr AS text[]) noscr, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
             CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
@@ -268,7 +268,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
         ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS), ':rx' => $codes(SK_RX_RX),
-        ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
+        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
     return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'med' => $dec($r['med_json']), 'skip' => (int) $r['skip_n']];

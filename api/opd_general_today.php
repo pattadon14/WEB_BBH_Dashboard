@@ -28,7 +28,7 @@ if (!bbh_is_date($date)) {
 
 $deps = opd_dep_sql($scope);
 // เวลาพบแพทย์/ซักประวัติครั้งแรกต่อ visit (ซักประวัติต้องก่อนพบแพทย์ — ตัดการซักที่จุด Exit หลังตรวจ)
-// ไม่นับซักประวัติที่ 078 ห้องทำแผล/ฉีดยา — ไม่ใช่ของ OPD (ผู้ใช้แจ้ง 15 ธ.ค. 2569 · เหมือน opd_service_kpi.php)
+// ไม่นับซักประวัติที่แผนก OPD_NOT_SCREEN_DEPS (config/opd.php)
 $visits = "
     WITH v AS (
         SELECT o.vn, o.vsttime
@@ -45,7 +45,7 @@ $visits = "
         FROM dr
         JOIN ovst_service_time t ON t.vn = dr.vn
         WHERE t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_begin_datetime <= dr.dr_at
-          AND t.depcode <> '078'
+          AND t.depcode NOT IN ('" . implode("','", OPD_NOT_SCREEN_DEPS) . "')
         GROUP BY dr.vn
     )";
 

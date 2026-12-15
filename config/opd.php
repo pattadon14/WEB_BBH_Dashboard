@@ -102,6 +102,11 @@ function opd_appt_rebooked_sql(string $a = 'oa'): string
         AND oa_f.oapp_status_id IS DISTINCT FROM 4)";
 }
 
+// แผนกที่กดซักประวัติ (OPD-SCREEN) แต่ไม่ใช่การซักประวัติของ OPD — ไม่นับในขั้นซักประวัติ/รอแพทย์ ทุกหน้า
+// (opd_service_kpi.php แท็บเวลารอ, opd_general_today.php ตารางรายห้อง, opd_flow.php 3D Monitor)
+//  - 078 คัดกรองห้องทำแผล/ฉีดยา — ห้องรับส่งทำหัตถการ ไม่ใช่ของแผนก OPD (ผู้ใช้แจ้ง 15 ธ.ค. 2569)
+const OPD_NOT_SCREEN_DEPS = ['078'];
+
 // จุดหลังพบแพทย์ที่พยาบาลออกใบนัด: Exit ทั่วไป/นัด/กระดูก/คลินิกพิเศษ, หลังพบแพทย์ med/NCD
 // ไม่รวม 199 Exit ARI — ผู้ป่วยที่ผ่านจุดนี้มีนัดต่อแค่ 15% (ตรวจ 23 พ.ย.–2 ธ.ค. 2569)
 const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
