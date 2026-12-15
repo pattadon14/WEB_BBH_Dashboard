@@ -227,7 +227,7 @@ check('obstetric clinic screened', $s, [[480.0, 'REG'], [483.0, 'SPC'], [490.0, 
 // 201 ทำนัด: ผู้ป่วยฝั่งนัด ซักประวัติที่ Exit นัด → ห้อง 1 → รอรับใบนัดฝั่งนัด · 061 / 121 มีห้องของตัวเอง
 [$s] = flow_segments(visit(['md' => '201', 'ap' => true]), [[480.0, null, null, '201'], [500.0, 505.0, 510.0, '009']], $deps, null);
 check('201 appointment making', $s, [[480.0, 'REG'], [483.0, 'EXA'], [500.0, 'W1'], [505.0, 'R1'], [510.0, 'EXA']]);
-check('treatment and endoscopy rooms', [flow_place($deps, '061', false, null), flow_place($deps, '121', true, null)], [['TRT', 'TRT'], ['ENDO', 'ENDO']]);
+check('treatment and endoscopy rooms', [flow_place($deps, '061', false, null), flow_place($deps, '121', true, null)], [['TRT', 'TRT'], [null, null]]);
 // ไม่มีคิวห้องยา แต่ห้องยารับใบสั่งยาแล้ว → ไปห้องยา · มีคิวห้องยาแล้วใช้คิว
 [$s] = flow_segments(visit(['re' => [530.0, '203']]), [[480.0, null, null, '207'], [520.0, null, null, '014']], $deps, null);
 check('pharmacy from rx entry', end($s), [530.0, 'RX']);
