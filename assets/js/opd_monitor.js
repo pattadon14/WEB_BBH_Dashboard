@@ -1501,8 +1501,10 @@
     ctx.fillText(b.cnt, bx + 6, y0 + h / 2 + 1);
   }
   // ห้องตรวจที่ใช้จุดรอ w (หน้าห้องตรวจ walk-in / ผู้ป่วยนัด / คลินิกเด็ก)
-  function roomsServed(w) { var s = 0; areas.forEach(function (a) { if (a.L.wait === w.id) s += a.served; }); return s; }
-  function roomsIn(w) { var s = 0; areas.forEach(function (a) { if (a.L.wait === w.id) s += a.n; }); return s; }
+  // ห้องตรวจ x ใช้จุดรอ id (ห้อง 6 มี 2 จุดรอ: คลินิกเด็ก / ฝั่งนัด)
+  function waitsAt(x, id) { return x.L.wait === id || x.L.wait2 === id; }
+  function roomsServed(w) { var s = 0; areas.forEach(function (a) { if (waitsAt(a, w.id)) s += a.served; }); return s; }
+  function roomsIn(w) { var s = 0; areas.forEach(function (a) { if (waitsAt(a, w.id)) s += a.n; }); return s; }
 
   // แพทย์ที่อยู่ในห้องตรวจ ณ เวลาที่เลือก (ชื่อเต็ม) — มีเฉพาะผู้ที่เข้าสู่ระบบ
   function doctorsIn(room) {
@@ -2043,7 +2045,7 @@
       put('.c', (a.L.front ? 'รอ ' : '') + '<b>' + a.n + '</b> คน');
       put('.v', v.join(' · '));
       put('.d', a.n && a.cap && !a.nowait ? DENS[a.dl].t + ' ' + Math.round(a.dens * 100) + '%' : '');
-      var room = a.L.front && areas.find(function (x) { return x.L.wait === a.id; });
+      var room = a.L.front && areas.find(function (x) { return waitsAt(x, a.id); });
       put('.dr', room ? doctorsIn(room.id).map(esc).join(', ') : '');
       el.classList.toggle('zero', !a.n);
       var bar = el.querySelector('i');
@@ -2328,7 +2330,7 @@
     data.deps.forEach(function (d) { dname[d.code] = d.name.replace(/^\d+\s*/, ''); });
     people.forEach(function (p) {
       var x = areas[p.area];
-      if (!x || (a ? x !== a && x.L.wait !== a.id : parked(p))) return;
+      if (!x || (a ? x !== a && !waitsAt(x, a.id) : parked(p))) return;
       var room = a ? x !== a : !!x.L.room, over = isWait(x) && !parked(p) && p.lv !== 'ok', t = [p.ap ? 'appt' : 'walk'];
       if (over) t.push('over');
       t.forEach(function (k) { cnt[k]++; });
@@ -2344,7 +2346,7 @@
         [mins(state.T - p.total), state.T - p.total],
         '<i class="urg" style="background:' + (SHIRT[p.u] || SHIRT[5]) + '"></i>' + r.urg + '<small>' + (p.ap ? 'ผู้ป่วยนัด' : 'Walk-in') + '</small>'];
     });
-    var drs = !a ? [] : areas.filter(function (x) { return x.L.wait === a.id; }).reduce(function (o, x) { return o.concat(doctorsIn(x.id)); }, []);
+    var drs = !a ? [] : areas.filter(function (x) { return waitsAt(x, a.id); }).reduce(function (o, x) { return o.concat(doctorsIn(x.id)); }, []);
     var tiles = !a ? [['อยู่ใน รพ.', ps.length, 'คน'], ['กำลังพบแพทย์', ps.filter(function (r) { return r.room; }).length, 'คน'], ['รอเกินเป้า', cnt.over, 'คน'], ['รอ (ค่ากลาง)', Math.round(state.stats.wait), 'นาที']]
       : [[a.L.front ? 'รอตรวจ' : 'อยู่ที่จุดนี้', a.n, 'คน']];
     if (a && a.L.front) tiles.push(['พบแพทย์ / ตรวจแล้ว', roomsIn(a) + ' / ' + roomsServed(a), 'คน']);

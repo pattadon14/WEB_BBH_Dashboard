@@ -96,6 +96,9 @@ check('same doctor same room', flow_room_for('D9', true), flow_room_for('D9', tr
 // ---- คลินิกเด็ก: รอในคลินิกเด็ก ตรวจห้อง 6
 [$s] = flow_segments(visit(['md' => '134']), [[480.0, null, null, '134'], [520.0, 525.0, 530.0, '108']], $deps, null);
 check('pediatric', $s, [[480.0, 'REG'], [483.0, 'PED'], [520.0, 'W6'], [525.0, 'R6'], [530.0, 'PED']]);
+// ผู้ใหญ่ฝั่งนัดตรวจห้อง 6 (บ่าย) → รอหน้าห้อง 6 ฝั่งนัด
+[$s] = flow_segments(visit(['reg' => 780.0, 'md' => '115', 'ap' => true]), [[780.0, null, null, '115'], [820.0, 825.0, 830.0, '108']], $deps, null);
+check('adult room 6', $s, [[780.0, 'REG'], [783.0, 'SCRA'], [820.0, 'W6A'], [825.0, 'R6'], [830.0, 'EXA']]);
 // ห้องตรวจรับคิวแล้ว HOSxP เขียนเวลาส่งทับตอนตรวจเสร็จ → ไม่กลับไปนับเป็นรอ
 [$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [530.0, 525.0, 530.0, '109'], [531.0, null, null, '014']], $deps, null);
 check('queue time rewritten at finish', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [525.0, 'R7'], [530.0, 'EXW'], [531.0, 'CASH']]);
