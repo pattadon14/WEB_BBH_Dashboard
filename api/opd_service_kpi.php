@@ -119,6 +119,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $lit = fn(array $cs) => '{' . implode(',', array_filter(array_map('strval', $cs), fn($c) => preg_match('/^\w+$/', $c))) . '}';
     $codes = fn($rx) => $lit(array_keys(array_filter($deps, fn($x) => preg_match($rx, $x['name']))));
     $ty = fn($code) => "t.ovst_service_time_type_code = '$code'";
+    $ig = 'opd_ignore_sql';   // ไม่นับแถวของแผนก admin (config/opd.php OPD_IGNORE_DEPS)
     $min = fn($a, $b, $max = SK_MAX_GAP) => "CASE WHEN EXTRACT(EPOCH FROM ($b - $a))/60.0 BETWEEN 0 AND $max THEN EXTRACT(EPOCH FROM ($b - $a))/60.0 END";
     $steps = ['wait_scr' => ['reg', 'scr'], 'wait_dr' => ['scre', 'dr'], 'dr' => ['dr', 'dre'], 'lab' => ['lo', 'lr'],
         'exit' => ['eq', 'ef'], 'cash' => ['cq', 'cf'], 'rx' => ['rxin', 'rxout'], 'proc' => ['pq0', 'pa'], 'd2d' => ['reg', 'dr'],
@@ -176,14 +177,14 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
               ('OPD-SCREEN', 'OPD-DOCTOR', 'OPD-RX-ENTRY', 'OPD-RX-DISPENSE', 'OPD-FINANCE', 'OPD-DENTAL', 'OPD-ER')) fin,
             BOOL_OR({$ty('OPD-FINANCE')}) fi, BOOL_OR({$ty('OPD-RX-DISPENSE')}) rxd
           FROM ovst_service_time t CROSS JOIN p
-          WHERE t.service_date BETWEEN :s1 AND :s2 AND t.vn IN (SELECT vn FROM o)
+          WHERE t.service_date BETWEEN :s1 AND :s2 AND t.vn IN (SELECT vn FROM o) AND {$ig('t.depcode')}
           GROUP BY t.vn
         ), se AS (
           -- ซักประวัติเสร็จ = OPD-SCREEN (ไม่ใช่จุด Exit/078) ที่เสร็จหลังสุดก่อนแพทย์เรียก
           SELECT x.vn, MAX(x.service_end_datetime) scre
           FROM ovst_service_time x JOIN t ON t.vn = x.vn CROSS JOIN p
           WHERE x.service_date BETWEEN :s3 AND :s4 AND x.ovst_service_time_type_code = 'OPD-SCREEN'
-            AND NOT x.depcode = ANY(p.noscr) AND x.service_end_datetime <= t.dr
+            AND NOT x.depcode = ANY(p.noscr) AND {$ig('x.depcode')} AND x.service_end_datetime <= t.dr
           GROUP BY x.vn
         ), lb AS (
           SELECT vn, MIN(order_date + order_time) lo,
@@ -199,7 +200,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.rx)) rq0,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.rx)))[1] rq_dep,
             BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.anyt)) aq
-          FROM opd_dep_queue q CROSS JOIN p WHERE q.vn IN (SELECT vn FROM o) GROUP BY q.vn
+          FROM opd_dep_queue q CROSS JOIN p WHERE q.vn IN (SELECT vn FROM o) AND {$ig('q.depcode')} GROUP BY q.vn
         ), pr AS (
           -- คิวห้องหัตถการแถวแรกหลังแพทย์เข้าชื่อ (SK_PROC_ANYTIME นับทุกแถว ไม่ต้องพบแพทย์): เวลาส่งคิวและเวลารับจากแถวเดียวกัน
           SELECT DISTINCT ON (z.vn) z.vn, z.depcode p_dep, z.queue_datetime pq0, z.accept_datetime pa
@@ -214,7 +215,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           SELECT o.*, t.scr, t.dr, t.dre, v0.rxin, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
             -- จบ: ห้องจ่ายยาส่งกลับบ้าน (999) หรือส่งไปจุดอื่น = คิวแรกหลังเริ่มที่ไม่ใช่ห้องยา
             (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z CROSS JOIN p
-              WHERE z.vn = o.vn AND z.queue_datetime >= v0.rxin AND NOT z.depcode = ANY(p.rx)) rxout,
+              WHERE z.vn = o.vn AND z.queue_datetime >= v0.rxin AND NOT z.depcode = ANY(p.rx) AND {$ig('z.depcode')}) rxout,
             t.scr_dep, t.dr_dep, v0.rx_dep, q.e_dep, q.c_dep, pr.p_dep, pr.pq0, pr.pa,
             -- ส่งคิวกลับห้องตรวจแรกหลังผล Lab ออก เฉพาะสั่ง Lab หลังพบแพทย์ (เจาะก่อนพบแพทย์ = คิวพบแพทย์ครั้งแรก ไม่ใช่ครั้งที่ 2, รอเกิน 2 ชม. ไม่แยกกลุ่ม)
             CASE WHEN lb.lo >= t.dr THEN (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode = t.dr_dep AND z.queue_datetime > lb.lr) END rq,
@@ -334,7 +335,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v26_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v27_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {

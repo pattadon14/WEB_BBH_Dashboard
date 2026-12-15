@@ -38,14 +38,14 @@ $visits = "
         SELECT DISTINCT ON (t.vn) t.vn, t.service_begin_datetime AS dr_at, t.depcode
         FROM ovst_service_time t
         JOIN v ON v.vn = t.vn
-        WHERE t.ovst_service_time_type_code = 'OPD-DOCTOR'
+        WHERE t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . "
         ORDER BY t.vn, t.service_begin_datetime
     ), sc AS (
         SELECT dr.vn, MIN(t.service_begin_datetime) AS sc_at
         FROM dr
         JOIN ovst_service_time t ON t.vn = dr.vn
         WHERE t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_begin_datetime <= dr.dr_at
-          AND t.depcode NOT IN ('" . implode("','", OPD_NOT_SCREEN_DEPS) . "')
+          AND t.depcode NOT IN ('" . implode("','", OPD_NOT_SCREEN_DEPS) . "') AND " . opd_ignore_sql('t.depcode') . "
         GROUP BY dr.vn
     )";
 

@@ -57,12 +57,12 @@ try {
           (SELECT {$m('MIN(l.receive_time)')} FROM lab_head l WHERE l.vn = o.vn AND l.receive_date = o.vstdate) lr,
           $xr xr, $us us,
           EXISTS (SELECT 1 FROM oapp a WHERE a.visit_vn = o.vn) ap,
-          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.depcode NOT IN ('" . implode("','", OPD_NOT_SCREEN_DEPS) . "')) has_scr,
+          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.depcode NOT IN ('" . implode("','", OPD_NOT_SCREEN_DEPS) . "') AND " . opd_ignore_sql('t.depcode') . ") has_scr,
           (SELECT json_agg(json_build_array({$mt('t.service_end_datetime')}, t.depcode)) FROM ovst_service_time t
-            WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_end_datetime IS NOT NULL) se,
+            WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_end_datetime IS NOT NULL AND " . opd_ignore_sql('t.depcode') . ") se,
           (SELECT json_build_array({$mt('t.service_begin_datetime')}, t.depcode) FROM ovst_service_time t
-            WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-RX-ENTRY' ORDER BY t.service_begin_datetime LIMIT 1) re,
-          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR') has_dr
+            WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-RX-ENTRY' AND " . opd_ignore_sql('t.depcode') . " ORDER BY t.service_begin_datetime LIMIT 1) re,
+          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . ") has_dr
         FROM ovst o LEFT JOIN patient p ON p.hn = o.hn
         WHERE o.vstdate = :d";
     $stmt = $conn->prepare($sql);
@@ -73,7 +73,7 @@ try {
     $qs = $conn->prepare("
         SELECT q.vn, {$mt('q.queue_datetime')} tq, {$mt('q.accept_datetime')} ta, {$mt('q.finish_datetime')} tf, q.depcode
         FROM opd_dep_queue q JOIN ovst o ON o.vn = q.vn
-        WHERE o.vstdate = :d ORDER BY q.vn, q.queue_datetime, q.opd_dep_queue_id");
+        WHERE o.vstdate = :d AND " . opd_ignore_sql('q.depcode') . " ORDER BY q.vn, q.queue_datetime, q.opd_dep_queue_id");
     $qs->execute([':d' => $d]);
     $queue = [];
     $num = fn($x) => $x === null ? null : round((float) $x, 1);

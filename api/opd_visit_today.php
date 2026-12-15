@@ -113,9 +113,9 @@ try {
                 o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999'
                     AND o.main_dep NOT IN (" . OPD_REMOTE_DEPS_SQL . ") AS in_service,
                 EXISTS (SELECT 1 FROM ovst_service_time s
-                        WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-SCREEN') AS screen,
+                        WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-SCREEN' AND " . opd_ignore_sql('s.depcode') . ") AS screen,
                 EXISTS (SELECT 1 FROM ovst_service_time s
-                        WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-DOCTOR') AS doctor
+                        WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('s.depcode') . ") AS doctor
             FROM ovst o
             WHERE o.vstdate = :targetDate
               AND o.main_dep IN (" . opd_dep_sql($scope) . ")

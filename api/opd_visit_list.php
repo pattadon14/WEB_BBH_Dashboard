@@ -87,7 +87,7 @@ $VISIT_FILTERS = [
     'hour_seen'   => 'st.doctor_at::date = o.vstdate AND EXTRACT(HOUR FROM st.doctor_at)::int = CAST(:key AS int)',
     'room'        => "(SELECT COALESCE(k2.department, t.depcode) FROM ovst_service_time t
                          LEFT JOIN kskdepartment k2 ON k2.depcode = t.depcode
-                        WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR'
+                        WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . "
                         ORDER BY t.service_begin_datetime LIMIT 1) = :key",
     // ส่วนช่วงเวลา: การวินิจฉัยหลัก (นิยามเดียวกับ api/opd_top10_disease.php)
     'pdx'         => 'EXISTS (SELECT 1 FROM vn_stat vs WHERE vs.vn = o.vn AND vs.pdx = :key)',
@@ -248,7 +248,7 @@ try {
                     (ARRAY_AGG(s.doctor ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS doctor_code,
                     (ARRAY_AGG(s.depcode ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS room_dep
                 FROM ovst_service_time s
-                WHERE s.vn = o.vn
+                WHERE s.vn = o.vn AND " . opd_ignore_sql('s.depcode') . "
             ) st ON TRUE
             LEFT JOIN doctor d         ON d.code = st.doctor_code
             LEFT JOIN kskdepartment kr ON kr.depcode = st.room_dep

@@ -17,6 +17,7 @@
 // เซิร์ฟเวอร์ตั้งเป็น UTC — วันที่/นาทีปัจจุบันต้องเป็นเวลาไทยให้ตรงกับเวลาใน HOSxP
 date_default_timezone_set('Asia/Bangkok');
 require_once __DIR__ . '/../config/period.php';   // bbh_is_date()
+require_once __DIR__ . '/../config/opd.php';      // opd_ignore_sql() ไม่นับบันทึกของแผนก admin (085)
 
 const FLOW_MAX_TOTAL = 600;     // นาที — เวลาที่บันทึกเกินลงทะเบียน + 10 ชม. = กดผิดวัน ไม่นับ
 const FLOW_EST_SEND = 3;        // ไม่มีคิวแรกตอนลงทะเบียน → เดินไปแผนกหลักหลังลงทะเบียน 3 นาที
@@ -618,7 +619,7 @@ function flow_exams(PDO $conn, string $d): array
           EXTRACT(EPOCH FROM (t.service_begin_datetime - o.vstdate))/60.0,
           EXTRACT(EPOCH FROM (t.service_end_datetime - o.vstdate))/60.0
         FROM ovst_service_time t JOIN ovst o ON o.vn = t.vn JOIN doctor d ON d.code = t.doctor
-        WHERE o.vstdate = :d AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND d.position_id = 1
+        WHERE o.vstdate = :d AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND d.position_id = 1 AND " . opd_ignore_sql('t.depcode') . "
           AND t.service_end_datetime >= t.service_begin_datetime
         ORDER BY t.service_begin_datetime");
     $st->execute([':d' => $d]);

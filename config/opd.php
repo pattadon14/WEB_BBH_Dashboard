@@ -102,6 +102,17 @@ function opd_appt_rebooked_sql(string $a = 'oa'): string
         AND oa_f.oapp_status_id IS DISTINCT FROM 4)";
 }
 
+// แผนกที่บันทึกไม่ใช่งานบริการจริง — แถว ovst_service_time / opd_dep_queue ที่ depcode อยู่ในชุดนี้ไม่นับทุกที่
+// (เวลาแต่ละขั้น สถานะการตรวจ จุดตรวจ/แพทย์ 3D Monitor)
+//  - 085 งานสารสนเทศ: admin เข้าตรวจสอบข้อมูลเท่านั้น ไม่มีการบันทึกจริง (ผู้ใช้แจ้ง 15 ธ.ค. 2569)
+const OPD_IGNORE_DEPS = ['085'];
+
+// เงื่อนไข SQL: แถวไม่ได้มาจากแผนกใน OPD_IGNORE_DEPS (depcode ว่างยังนับ) — ค่าคงที่ในโค้ด ต่อสตริงได้
+function opd_ignore_sql(string $col): string
+{
+    return "COALESCE($col, '') NOT IN ('" . implode("','", OPD_IGNORE_DEPS) . "')";
+}
+
 // แผนกที่กดซักประวัติ (OPD-SCREEN) แต่ไม่ใช่การซักประวัติของ OPD — ไม่นับในขั้นซักประวัติ/รอแพทย์ ทุกหน้า
 // (opd_service_kpi.php แท็บเวลารอ, opd_general_today.php ตารางรายห้อง, opd_flow.php 3D Monitor)
 //  - 078 คัดกรองห้องทำแผล/ฉีดยา — ห้องรับส่งทำหัตถการ ไม่ใช่ของแผนก OPD (ผู้ใช้แจ้ง 15 ธ.ค. 2569)
@@ -122,7 +133,7 @@ const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
 function opd_visit_conditions(): array
 {
     $here = "o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999'";
-    $seen = "EXISTS (SELECT 1 FROM ovst_service_time sd WHERE sd.vn = o.vn AND sd.ovst_service_time_type_code = 'OPD-DOCTOR')";
+    $seen = "EXISTS (SELECT 1 FROM ovst_service_time sd WHERE sd.vn = o.vn AND sd.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('sd.depcode') . ")";
     $next = "EXISTS (SELECT 1 FROM oapp oa_n WHERE oa_n.vn = o.vn AND oa_n.nextdate > o.vstdate AND oa_n.oapp_status_id IS DISTINCT FROM 4)";
     $walk = fn(int $id) => "EXISTS (SELECT 1 FROM opdscreen sw WHERE sw.vn = o.vn AND sw.walk_id = $id)";
     $lab = fn(string $cond) => "EXISTS (SELECT 1 FROM lab_head h
