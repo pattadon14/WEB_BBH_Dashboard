@@ -471,7 +471,7 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
         // อาคารคลินิกพิเศษ: ยังไม่ซักประวัติ → โถงซักประวัติ · ซักประวัติเสร็จ → หน้าห้องตรวจพิเศษ / รอส่งตรวจคลินิกพิเศษ
         $front = $wait;
         $after = null;
-        if (in_array($wait, FLOW_SPC_SCREEN_FIRST, true) || ($wait === 'SPC' && $in === 'SPC')) {
+        if (in_array($wait, FLOW_SPC_SCREEN_FIRST, true) || ($wait === 'SPC' && in_array($in, ['SPC', 'ROB'], true))) {
             $after = $wait === 'SPC' ? 'SDR' : $wait;
             $wait = 'SPC';
         }
