@@ -202,7 +202,10 @@ check('exit stations',[flow_place($deps, '131', false, null)[0], flow_place($dep
 // ---- ผู้ใช้กำหนด 15 ธ.ค. 2569
 // 029 ซักประวัติหน้าห้อง 10 · 236 health rider นอก รพ. · 016 ไม่ใช่ OPD · 213 หลังพบแพทย์ = รอรับใบนัดคลินิกพิเศษ
 check('029 / 236 / 016 / 213', array_map(fn($c) => flow_place($deps, $c, false, null), ['029', '236', '016', '213']),
-    [['W10', 'W10'], [null, null], [null, null], ['SEX', 'SEX']]);
+    [['S10', 'S10'], [null, null], [null, null], ['SEX', 'SEX']]);
+// 029 ซักประวัติหน้าห้อง 10 → ซักเสร็จรอตรวจห้อง 10
+[$s] = flow_segments(visit(['md' => '029', 'se' => [490.0]]), [[480.0, 482.0, null, '029']], $deps, null);
+check('room 10 screening', $s, [[480.0, 'REG'], [482.0, 'S10'], [490.0, 'W10']]);
 // ห้อง 12 EKG: ไปตรวจแล้วกลับจุดเดิม (รอผล Lab หน้าห้องตรวจ 1)
 [$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [500.0, null, null, '002'], [510.0, 512.0, 520.0, '128']], $deps, null);
 check('ekg and back', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'DRWW'], [510.0, 'EKG'], [520.0, 'DRWW']]);

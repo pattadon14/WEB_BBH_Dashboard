@@ -23,7 +23,7 @@ window.OPD_LAYOUT = (function () {
     // ขยาย 15 ธ.ค. 2569: ไปทาง −y (ห้องสูติ-นรีเวชหลังห้องการเงิน/ห้องยา) และทาง −x (ฝั่งคลินิกกระดูก/ห้องยา ให้โถงกว้างขึ้น)
     SPC: { name: 'อาคารคลินิกพิเศษ', r: [40, 82, 40, 32], door: [80, 104], node: 'OPD', sign: [60, 115.5], inner: 'OPD' },
     // 121 ห้องส่องกล้อง: ฝั่งนัด ยื่นออกจากผนังข้างหน้าห้อง 10 (ผู้ใช้ชี้ตำแหน่ง 15 ธ.ค. 2569) · ประตูผนังข้าง = ไม่มีกันสาด (อาคารเดียวกัน) · shortcut: ขนาดกะเอง
-    ENDO: { name: 'ห้องส่องกล้อง', r: [51, 128, 6, 7], door: [57, 131.5], node: 'OPD', inner: 'OPD' },
+    ENDO: { name: 'ห้องส่องกล้อง', r: [51, 128, 6, 7], door: [57, 133.25], node: 'OPD', inner: 'OPD' },
     // ศูนย์พิทักษ์สิทธิ์ = ซ้ายมือของทางเดินไปคลินิกพิเศษ หลังอาคารผู้ป่วยนอก (หน่วยงานแจ้ง 4 ธ.ค. 2569)
     RIGHT: { name: 'ศูนย์พิทักษ์สิทธิ์', r: [72, 116, 9, 7], door: [81, 119.5], node: 'OPD', inner: 'OPD' }
   };
@@ -73,9 +73,11 @@ window.OPD_LAYOUT = (function () {
     W9:   { b: 'OPD', r: [57, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 9' },
     W8:   { b: 'OPD', r: [61.5, 151.2, 4.5, 4.8], kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 8' },
     W7:   { b: 'OPD', r: [66, 151.2, 4.5, 4.8],   kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 7' },
-    W10:  { b: 'OPD', r: [57, 128, 6, 7],         kind: 'appt', cap: 5, open: true, front: 'x+', short: 'หน้าห้อง 10 ซักประวัติ/รอตรวจ' },
+    // หน้าห้อง 10: โต๊ะซักประวัติของ 029 (รอซักประวัติ) + รอตรวจห้อง 10 (ผู้ใช้กำหนด 15 ธ.ค. 2569)
+    S10:  { b: 'OPD', r: [57, 128, 6, 3.5],       kind: 'appt', cap: 2, open: true, edge: true, front: 'x+', short: 'หน้าห้อง 10 รอซักประวัติ' },
+    W10:  { b: 'OPD', r: [57, 131.5, 6, 3.5],     kind: 'appt', cap: 3, open: true, edge: true, front: 'x+', short: 'รอตรวจห้อง 10' },
     W11:  { b: 'OPD', r: [75, 137, 6, 4],         kind: 'appt', cap: 3, open: true, front: 'y+', short: 'รอตรวจห้อง 11' },
-    R10:  { b: 'OPD', r: [63, 128, 6, 7], kind: 'roomA', room: true, wait: 'W10', short: 'ห้อง 10', gate: [[63, 131.5]] },
+    R10:  { b: 'OPD', r: [63, 128, 6, 7], kind: 'roomA', room: true, wait: 'W10', short: 'ห้อง 10', gate: [[63, 133.25]] },
     // 061 ห้อง Treatment พ่นยา ติดห้อง 10 (OPD แจ้ง 15 ธ.ค. 2569) · shortcut: ขนาดและที่นั่ง (6) กะเอง
     TRT:  { b: 'OPD', r: [69, 128, 6, 7], kind: 'lab', cap: 6, top: 3.4, face: 'y-', walls4: true, short: 'Treatment พ่นยา', gate: [[72, 135]] },
     // 128 ห้องตรวจ 12 (EKG) ถัดจากห้อง Treatment (ผู้ใช้กำหนด 15 ธ.ค. 2569) · รอและตรวจในห้อง · shortcut: ขนาดกะเอง
@@ -113,16 +115,17 @@ window.OPD_LAYOUT = (function () {
     RS3:  { b: 'SPC', r: [68, 108, 4, 6], kind: 'roomA', room: true, wait: 'WS3', short: 'ห้องพิเศษ 3', gate: [[70, 108]] },
     RS4:  { b: 'SPC', r: [64, 108, 4, 6], kind: 'roomA', room: true, wait: 'WS4', short: 'ห้องพิเศษ 4', gate: [[66, 108]] },
     RMH:  { b: 'SPC', r: [60, 108, 4, 6], kind: 'roomA', room: true, wait: 'WMH', short: 'สุขภาพจิต', gate: [[62, 108]] },
-    // คลินิกกระดูก (x 40–60): เข้ามาด้านหน้า = โต๊ะซักประวัติ (รอซักประวัติ + รอรับใบนัด) · ถัดเข้าไป = ห้องตรวจ 14 + รอตรวจหน้าห้อง (ผู้ใช้กำหนด 15 ธ.ค. 2569)
-    OSC:  { b: 'SPC', r: [50, 105, 10, 4.5], kind: 'appt', cap: 6, open: true, edge: true, face: 'x-', top: 3.2, short: 'กระดูก รอซักประวัติ' },
-    OEX:  { b: 'SPC', r: [50, 109.5, 10, 4.5], kind: 'exit', stand: true, open: true, edge: true, short: 'กระดูก รอรับใบนัด' },
-    W14:  { b: 'SPC', r: [40, 105, 10, 3.5], kind: 'appt', cap: 4, open: true, edge: true, front: 'y+', short: 'กระดูก รอตรวจห้อง 14' },
-    R14:  { b: 'SPC', r: [40, 108.5, 10, 5.5], kind: 'roomA', room: true, wait: 'W14', short: 'ห้อง 14 กระดูก', gate: [[45, 108.5]] },
+    // คลินิกกระดูก = ห้องใหญ่ (DECOR) ประตูจากทางเดินกลางด้าน −x · เข้ามาเจอโต๊ะซักประวัติ → รอซักประวัติ → รอส่งตรวจ / รอรับใบนัด
+    // ห้องตรวจ 14 อยู่ซ้ายมือเมื่อเดินเข้า (ด้าน +x) ประตูหันมาทางจุดรอ (ผู้ใช้กำหนด 15 ธ.ค. 2569) · shortcut: ขนาดกะเอง
+    OSC:  { b: 'SPC', r: [44, 105, 4, 9], kind: 'appt', cap: 6, open: true, edge: true, short: 'กระดูก รอซักประวัติ' },
+    W14:  { b: 'SPC', r: [48, 105, 5, 4.5], kind: 'appt', cap: 3, open: true, edge: true, front: 'x+', short: 'กระดูก รอส่งตรวจห้อง 14' },
+    OEX:  { b: 'SPC', r: [48, 109.5, 5, 4.5], kind: 'exit', stand: true, open: true, edge: true, short: 'กระดูก รอรับใบนัด' },
+    R14:  { b: 'SPC', r: [53, 105, 7, 9], kind: 'roomA', room: true, wait: 'W14', short: 'ห้อง 14 กระดูก', gate: [[53, 107.25]] },
     // ฝั่ง y ต่ำ (จากในสุด): ห้องยา → การเงิน → โถงซักประวัติ (โต๊ะ 3 ตัวชิดผนังการเงิน) → รอส่งตรวจ / รอรับใบนัด → ช่องเดินไปด้านหลัง
     // shortcut: ขนาดห้องและที่นั่งของ โถง (40) ห้องยา (6) การเงิน (6) กะเอง — แก้เมื่อหน่วยงานแจ้ง
     SRX:  { b: 'SPC', r: [40, 90, 6, 11], kind: 'rx', counter: true, cap: 6 },
     SCASH: { b: 'SPC', r: [46, 90, 6, 11], kind: 'rx', counter: true, cap: 6 },
-    SPC:  { b: 'SPC', r: [52, 90, 12, 11], kind: 'spc', cap: 40, face: 'x-', top: 3.2, short: 'ซักประวัติ' },
+    SPC:  { b: 'SPC', r: [52, 90, 12, 11], kind: 'spc', cap: 40, face: 'x-', top: 3.9, short: 'ซักประวัติ' },
     SDR:  { b: 'SPC', r: [64, 90, 10, 5.5], kind: 'spc', stand: true, open: true, edge: true, short: 'รอส่งตรวจ' },
     SEX:  { b: 'SPC', r: [64, 95.5, 10, 5.5], kind: 'exit', stand: true, open: true, edge: true, short: 'รอรับใบนัด' },
     // สูติ-นรีเวช หลังห้องยา/การเงิน ประตูหันไปทาง +x ออกสู่ทางเดินหลัง (ผู้ใช้กำหนด 15 ธ.ค. 2569) · shortcut: ขนาดกะเอง
@@ -148,6 +151,8 @@ window.OPD_LAYOUT = (function () {
   ];
   // พื้นที่ไม่มีจุดบริการ · open = ไม่มีผนัง · gate = ประตู
   var DECOR = [
+    // ห้องใหญ่คลินิกกระดูก: ผนังรอบ + ประตูจากทางเดินกลาง
+    { b: 'SPC', r: [40, 105, 20, 9], kind: 'appt', walls4: true, gate: [[42, 105, 1.6]] }
   ];
   // โมเดลประกอบฉาก: desk = โต๊ะคอมพิวเตอร์ซักประวัติ (เจ้าหน้าที่นั่งเมื่อจุด on เปิดบริการ)
   var PROPS = [
@@ -163,7 +168,8 @@ window.OPD_LAYOUT = (function () {
     { t: 'desk', x: 53.3, y: 95.5, name: '', on: 'SPC' },
     { t: 'desk', x: 53.3, y: 98.5, name: '', on: 'SPC' },
     // คลินิกกระดูก: โต๊ะซักประวัติ/ออกใบนัด ด้านหน้า · ห้อง Treatment / ห้อง 12 EKG: เจ้าหน้าที่ 1 คน ชิดผนังหลัง
-    { t: 'desk', x: 51.3, y: 107.2, name: 'โต๊ะซักประวัติกระดูก', on: 'OSC' },
+    { t: 'desk', dir: 'y', x: 42, y: 109, name: 'โต๊ะซักประวัติกระดูก', on: 'OSC' },
+    { t: 'desk', x: 58.2, y: 129.75, name: '', on: 'S10' },
     { t: 'desk', dir: 'y-', x: 72, y: 129.6, name: '', on: 'TRT' },
     { t: 'desk', dir: 'y-', x: 78, y: 129.6, name: '', on: 'EKG' }
   ];
@@ -183,7 +189,7 @@ window.OPD_LAYOUT = (function () {
     { a: 'OPD', b: 'RIGHT', rs: [[81, 118.3, 1.5, 2.4]], pts: [[84, 129.5], [84, 128], [84, 119.5], [81, 119.5], [79.5, 119.5]] },
     { a: 'RIGHT', b: 'SPC', rs: [], pts: [[79.5, 119.5], [81, 119.5], [84, 119.5], [84, 104], [80, 104], [78.5, 104]] },
     // ห้องส่องกล้อง: ประตูผนังข้างอาคารตรงหน้าห้อง 10
-    { a: 'OPD', b: 'ENDO', rs: [], pts: [[58.5, 131.5], [57, 131.5], [55.5, 131.5]] }
+    { a: 'OPD', b: 'ENDO', rs: [], pts: [[58.5, 133.25], [57, 133.25], [55.5, 133.25]] }
   ];
 
   return { BLD: BLD, LAYOUT: LAYOUT, ZONES: ZONES, AISLES: AISLES, DECOR: DECOR, PROPS: PROPS, LINKS: LINKS };

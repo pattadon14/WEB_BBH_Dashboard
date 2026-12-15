@@ -138,6 +138,21 @@
     return L;
   }
 
+  // พื้นที่ของโต๊ะคอม (PROPS t: desk) รวมเก้าอี้ผู้ป่วยหน้าโต๊ะและเจ้าหน้าที่ — ขนาดตาม propParts()
+  function deskParts(o) {
+    var y2 = o.dir === 'y' || o.dir === 'y-';
+    return { box: y2 ? [o.x - 1.1, o.y, o.x + 1.1, o.y + 1] : [o.x, o.y - 1.1, o.x + 1, o.y + 1.1],
+      pts: y2 ? [[o.x, o.dir === 'y-' ? o.y + 1.6 : o.y - 0.6], [o.x, o.dir === 'y-' ? o.y - 0.7 : o.y + 1.7]] : [[o.x + 1.6, o.y], [o.x - 0.7, o.y]] };
+  }
+  function onDesk(x, y) {
+    return PROPS.some(function (o) {
+      if (o.t !== 'desk') return false;
+      var d = deskParts(o), b = d.box;
+      return (x > b[0] - 0.35 && x < b[2] + 0.35 && y > b[1] - 0.35 && y < b[3] + 0.35) ||
+        d.pts.some(function (q) { return Math.hypot(q[0] - x, q[1] - y) < 0.7; });
+    });
+  }
+
   function buildAreas() {
     spare = 0;
     areas = data.areas.map(function (a) {
@@ -175,6 +190,9 @@
         }
       }
       if (L.rev) seats.reverse();
+      // ไม่วางเก้าอี้/ที่ยืนทับโต๊ะคอม เก้าอี้ผู้ป่วยหน้าโต๊ะ และเจ้าหน้าที่ (PROPS)
+      seats = seats.filter(function (s) { return !onDesk(s[0], s[1]); });
+      grid = grid.filter(function (s) { return !onDesk(s[0], s[1]); });
       if (L.cap && !L.room) seats = seats.slice(0, L.cap);   // วาดเก้าอี้ไม่เกินจำนวนจริง (ห้องเล็กวาดได้น้อยกว่า)
       var stand = grid;
       if (!L.front && !L.stand) for (var k = 0; k < 4; k++) {
@@ -188,7 +206,7 @@
         id: a.id, name: a.name, title: a.name.replace(/^หน้า(?=ห้องตรวจ)/, ''),   // title = ชื่อในการ์ด/รายงาน (รวมคนรอและคนในห้อง) · name = ตำแหน่งของผู้ป่วยแต่ละคน
         target: a.target, nowait: !!a.nowait, deps: a.deps || [], L: L,
         x: x, y: y, w: w, d: d, cx: x + w / 2, cy: y + d / 2,
-        chairs: L.queue ? [] : L.room ? seats.slice(0, 1) : seats, spots: seats.concat(stand), used: [],   // ห้องตรวจ: เก้าอี้ผู้ป่วยตัวเดียว
+        chairs: L.queue ? [] : L.room ? seats.slice(0, 1) : seats, spots: seats.concat(stand.filter(function (s) { return !onDesk(s[0], s[1]); })), used: [],   // ห้องตรวจ: เก้าอี้ผู้ป่วยตัวเดียว
         door: door, node: L.node || bld.node, n: 0, avg: 0, max: 0
       };
     });
@@ -450,6 +468,25 @@
       (a.L.gate || []).forEach(function (g) {
         var edge = Math.abs(g[0] - a.x) < 0.01 || Math.abs(g[0] - a.x - a.w) < 0.01 || Math.abs(g[1] - a.y) < 0.01 || Math.abs(g[1] - a.y - a.d) < 0.01;
         if (!edge) bad.push({ type: 'ประตูไม่อยู่บนขอบห้อง', where: a.id + ' gate ' + g.join(',') });
+      });
+      // จุดทับกัน / อยู่นอกอาคาร
+      var br = BLD[a.L.b].r;
+      if (a.x < br[0] - 0.01 || a.y < br[1] - 0.01 || a.x + a.w > br[0] + br[2] + 0.01 || a.y + a.d > br[1] + br[3] + 0.01) bad.push({ type: 'จุดเกินอาคาร', where: a.id });
+      areas.forEach(function (b) {
+        if (b.id <= a.id || b.L.b !== a.L.b) return;
+        if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.05 && Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y) > 0.05) bad.push({ type: 'จุดทับกัน', where: a.id + ' / ' + b.id });
+      });
+      // ที่นั่งทับโต๊ะ/เก้าอี้โต๊ะ/เจ้าหน้าที่ · ที่นั่งชนกันเอง · เดินจากกลางจุดไปที่นั่งไม่ทะลุผนัง
+      a.spots.forEach(function (s, i) {
+        if (onDesk(s[0], s[1])) bad.push({ type: 'ที่นั่ง/ที่ยืนทับโต๊ะ', where: a.id + ' #' + i });
+      });
+      a.chairs.forEach(function (s, i) {
+        a.chairs.forEach(function (t, k) { if (k > i && Math.hypot(t[0] - s[0], t[1] - s[1]) < 0.75) bad.push({ type: 'ที่นั่งชนกัน', where: a.id + ' #' + i + '/#' + k }); });
+        areas.forEach(function (b) {
+          if (b !== a && b.L.b === a.L.b) b.chairs.forEach(function (t, k) { if (Math.hypot(t[0] - s[0], t[1] - s[1]) < 0.75 && b.id > a.id) bad.push({ type: 'ที่นั่งชนกัน', where: a.id + ' #' + i + ' / ' + b.id + ' #' + k }); });
+        });
+        if (s[0] < a.x || s[0] > a.x + a.w || s[1] < a.y || s[1] > a.y + a.d) bad.push({ type: 'ที่นั่งนอกจุด', where: a.id + ' #' + i });
+        check(a.L.b, [a.cx, a.cy], s, a.id + ' → ที่นั่ง #' + i);
       });
     });
     var res = { ok: !bad.length, routes: routes, problems: bad.length, list: bad };
@@ -810,7 +847,7 @@
       if (!eq(y + d, r[1] + r[3])) wallX(x, x + w, y + d);
       if (!eq(x + w, r[0] + r[2])) wallY(y, y + d, x + w);
     }
-    DECOR.forEach(function (o) { if (!o.open) roomWalls(o.r[0], o.r[1], o.r[2], o.r[3], 'OPD', !!o.gate); });
+    DECOR.forEach(function (o) { if (!o.open) roomWalls(o.r[0], o.r[1], o.r[2], o.r[3], o.b || 'OPD', !!o.gate); });
     // ชิ้นส่วนแต่ละชิ้นเรียงความลึกของตัวเอง (เจ้าหน้าที่ / โต๊ะ / เก้าอี้) — วาดรวมก้อนเดียวทำให้ซ้อนผิดชั้นกับของรอบข้าง
     PROPS.forEach(function (o) { propParts(o).forEach(function (pt) { statics.push(pt); }); });
     areas.forEach(function (a) {
@@ -1283,9 +1320,12 @@
       if (t) rect(a.x, a.y, a.w, a.d, 0.003, t);
     });
     // เส้นประรอบจุดรอที่ไม่มีผนัง (edge) — แยกเขตรอส่งตรวจ / รอรับใบนัด / รอซักประวัติ ที่อยู่ติดกัน
-    ctx.setLineDash([5, 4]);
-    areas.forEach(function (a) { if (a.L.edge) rect(a.x + 0.1, a.y + 0.1, a.w - 0.2, a.d - 0.2, 0.004, null, '#64748b', 1.4); });
-    ctx.setLineDash([]);
+    // แสดงเฉพาะตอนซูมใกล้ (ระดับเดียวกับป้ายโซน) และจาง ไม่รกตอนดูภาพรวม
+    if (cam.k >= LOD_POINT) {
+      ctx.setLineDash([4, 4]);
+      areas.forEach(function (a) { if (a.L.edge) rect(a.x + 0.1, a.y + 0.1, a.w - 0.2, a.d - 0.2, 0.004, null, 'rgba(100,116,139,.45)', 1); });
+      ctx.setLineDash([]);
+    }
     drawWallAO();
 
     var dyn = [];
@@ -2465,7 +2505,7 @@
     'ไม่แสดงการส่งคิวไป 107 แพทย์แผนจีน, 124 กิจกรรมบำบัด, 005 ห้องผ่าตัด, 004 ห้องคลอด, 216 เวชปฏิบัติทั่วไป (อาคารอเนกประสงค์ กลุ่มเวชควบคุมโรค), Ward / ผู้ป่วยพิเศษ, ลงทะเบียน Admit และ 069 ไตเทียม (ผู้ป่วยอยู่ที่จุดเดิม)'];
   var FRONT = ['รอตรวจห้องนี้ = ส่งคิวไปห้องตรวจนี้แล้ว แต่ห้องตรวจยังไม่รับคิว', 'ห้องตรวจรับคิว (เวลารับคิวใน ' + Q + ') = เข้าห้องพบแพทย์ ไม่นับเป็นรอแล้ว',
     'ผู้ที่ถูกส่งไป "หน้าห้องตรวจ" โดยยังไม่ระบุห้อง นับที่ รอส่งตรวจ', 'ชื่อแพทย์ = ผู้บันทึกตรวจล่าสุดในห้องนั้น ขึ้นหลังตรวจรายแรกเสร็จ และหายไปเมื่อไม่มีรายใหม่เกิน 30 นาที (ต้องเข้าสู่ระบบ)',
-    'หน้าห้อง 10: 029 หน้าห้องตรวจ 10 ซักประวัติที่หน้าห้องเอง (รถนั่ง/รถนอน)'];
+    'หน้าห้อง 10: 029 หน้าห้องตรวจ 10 ซักประวัติที่โต๊ะหน้าห้องเอง (รถนั่ง/รถนอน) แล้วรอตรวจที่นี่'];
   var ROOM = ['รอส่งตรวจ = ถูกส่งคิวไป 002 หน้าห้องตรวจ 1(ทั่วไป) / 129 หน้าห้องตรวจ3(นัด) (รอผล Lab ก่อนหรือหลังพบแพทย์) · ระบุห้องแล้วย้ายไปรอตรวจห้องนั้น',
     'ฝั่งตาม station ที่ส่งไปจริง: 002 = ฝั่งทั่วไป · 129 = ฝั่งนัด (เช้าเฉพาะผู้ป่วยนัด บ่ายรับทั้งนัดและ Walk-in) · จุดอื่นใช้ฝั่งของผู้ป่วย',
     'ชื่อห้องไม่มีเลข (เช่น ห้องตรวจตา) = รอที่นี่ แล้วจัดห้องตามรหัสแพทย์ ให้แพทย์คนเดียวกันอยู่ห้องเดิมทั้งวัน (ประมาณ)'];
@@ -2495,6 +2535,7 @@
       'สูติ-นรีเวช (059, 248, 249) ซักประวัติที่โถงนี้ ห้องตรวจอยู่หลังห้องยา/การเงิน · สุขภาพจิต (007) รอหน้าห้องของตัวเอง · ห้องยา (204, 025) และการเงิน (225) เป็นจุดแยก',
       'ยกเว้น คลินิกเด็ก, ARI, ทันตกรรม ซึ่งนับที่จุดของตัวเอง · คลินิกกระดูก (191, 177 ห้อง 14, 176) นับที่จุดของคลินิกกระดูก',
       'ขนาดอาคาร ห้อง และจำนวนที่นั่ง (40) บนผังเป็นค่าชั่วคราว รอหน่วยงานแจ้งค่าจริง'],
+    S10:  ['ส่งคิวไป 029 หน้าห้องตรวจ 10 = รอซักประวัติที่โต๊ะหน้าห้อง 10 (รถนั่ง/รถนอน)', 'ซักประวัติเสร็จ (OPD-SCREEN) แล้วไปรอตรวจห้อง 10 · บ่ายส่งต่อห้อง 6–9 ตามคิว'],
     EKG:  ['ส่งคิวไป 128 ห้องตรวจโรค 12 (ตรวจ EKG) · รอและตรวจในห้อง ตรวจเสร็จกลับจุดเดิม (เช่น 002 / 129 / ARI)', 'ไม่ใช่ห้องแพทย์ · ขนาดห้องบนผังเป็นค่าประมาณ'],
     OSC:  ['ส่งคิวไป 191 ศัลยกรรมกระดูก คลินิกพิเศษ และยังไม่ซักประวัติ = รอที่โต๊ะซักประวัติด้านหน้าคลินิกกระดูก', 'ซักประวัติเสร็จ (OPD-SCREEN) แล้วไปรอตรวจหน้าห้อง 14'],
     OEX:  ['ส่งคิวไป 176 Exit กระดูก หรือห้อง 14 ตรวจเสร็จแล้วยังไม่มีคิวถัดไป = รอรับใบนัดที่โต๊ะด้านหน้า', 'เป้าหมาย 25 นาที'],
