@@ -106,6 +106,35 @@
     const JOURNEY_PROC = [...J_HEAD, ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา', 'fa-pills', 'rx'],
         ['ทำหัตถการ (078/061)', 'fa-syringe', 'proc'], ['Observe/กลับบ้าน', 'fa-eye', { text: '5–10 นาที', title: 'Observe หลังฉีดยา 5–10 นาที (ไม่มีบันทึกเวลาใน HOSxP) อาการปกติกลับบ้าน ผิดปกติกลับพบแพทย์' }]];
     let slaData = null, slaGroup = 'gen';
+    // การ์ด SLA แยกอาคาร (ผู้ใช้สั่ง 15 ธ.ค. 2569): general = อาคารผู้ป่วยนอก, special = อาคารคลินิกพิเศษ ตาม main_dep (config/opd.php ชุดเดียวกับแท็บ)
+    // ส่วนอื่นของแท็บยังเป็นรวมทั้งสองอาคาร · slaAll = คำตอบรวมจาก load()
+    const BLD_NAME = { general: 'อาคารผู้ป่วยนอก', special: 'อาคารคลินิกพิเศษ', all: 'รวมทั้งสองอาคาร' };
+    let slaAll = null, bld = 'general', slaSeq = 0;
+    async function loadSla() {
+        const seq = ++slaSeq;
+        let j = slaAll;
+        if (bld !== 'all') {
+            $('oq-total').innerHTML = '<p class="oq-note">กำลังโหลดข้อมูล…</p>';
+            try {
+                const res = await fetch(`../api/opd_service_kpi.php?d1=${encodeURIComponent(slaAll.period.d1)}&d2=${encodeURIComponent(slaAll.period.d2)}&shift=${shift}&scope=${bld}`);
+                j = await res.json();
+                if (!res.ok || j.error) throw new Error(j.error || res.status);
+            } catch (e) {
+                if (seq === slaSeq) $('oq-total').innerHTML = `<p class="oq-note">โหลดข้อมูล${BLD_NAME[bld]}ไม่สำเร็จ: ${esc(e.message)}</p>`;
+                return;
+            }
+        }
+        if (seq !== slaSeq) return;   // ผู้ใช้กดอาคาร/ช่วงอื่นระหว่างโหลด
+        slaData = j;
+        sla();
+    }
+    $('oq-bld').addEventListener('click', e => {
+        const b = e.target.closest('[data-oq-bld]');
+        if (!b || !slaAll || b.dataset.oqBld === bld) return;
+        bld = b.dataset.oqBld;
+        $('oq-bld').querySelectorAll('[data-oq-bld]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        loadSla();
+    });
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
@@ -145,7 +174,7 @@
         // เวลารวมต่อราย = การ์ดใหญ่ใต้หัวข้อ (ผู้ใช้กำหนด 12 ธ.ค. 2569) ตามกลุ่มที่เลือก
         const t = slaData.totals[slaGroup];
         const total = `<div class="oq-sc oq-sc-total oq-sc-hero${lvPct(t) ? ' is-' + lvPct(t) : ''}"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>${pill(lvPct(t))}</span>`
-            + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
+            + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${BLD_NAME[bld]} · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
             + body(t, slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.p50, t.p50_prev),
                 // ใต้แถบ: เฉพาะส่วนที่เกินเป้า (% ทันเป้าอยู่เหนือแถบแล้ว)
                 `<span>${t.ok_pct === null ? bandText(t, t.target) : `ถึง ${dur(t.target * 2)} ${t.mid_pct}% · เกิน ${dur(t.target * 2)} ${t.bad_pct}%`}</span>`)
@@ -193,7 +222,7 @@
         const row = r => `<tr><td>${esc(r.name)}</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.p50)}</td>`
             + `<td class="num">${fmt(r.avg)}</td><td class="num">${fmt(r.max)}</td>`
             + `<td class="num${s.target !== null && r.ok_pct !== null && r.ok_pct < PASS ? ' oq-bad' : ''}">${r.ok_pct ?? '–'}%</td><td class="num">${fmt(r.over2)}</td></tr>`;
-        pop.innerHTML = `<header class="opd-drill-head"><div><h3 id="oq-pop-title">${esc(s.label)} — ${esc(g.name)}</h3>`
+        pop.innerHTML = `<header class="opd-drill-head"><div><h3 id="oq-pop-title">${esc(s.label)} — ${esc(g.name)} · ${BLD_NAME[bld]}</h3>`
             + `<p>${esc(s.desc)} · ${esc($('oq-period').textContent.split(' · ')[0])}</p></div>`
             + '<button type="button" class="opd-drill-close" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>'
             + '<div class="opd-drill-body"><div class="oq-pop-stats">'
@@ -352,8 +381,8 @@
             $('oq-period').textContent = `${j.period.label} · ${j.period.days} วัน · ${j.period.shift_label} · ข้อมูล ณ ${j.generated} น.`;
             PASS = j.targets.pass ?? PASS;
             kpis(j.kpi, j.targets, j.targets.d2d, j.groups);
-            slaData = j;
-            sla();
+            slaAll = j;
+            loadSla();
             over2(j.over2);
             funnel(j.funnel);
             trend(j.trend, j.targets);
