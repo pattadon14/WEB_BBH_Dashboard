@@ -106,9 +106,9 @@
     const JOURNEY_PROC = [...J_HEAD, ['Exit/ใบนัด', 'fa-calendar-check', 'exit'], ['การเงิน', 'fa-money-bill-wave', 'cash'], ['รับยา', 'fa-pills', 'rx'],
         ['ทำหัตถการ (078/061)', 'fa-syringe', 'proc'], ['Observe/กลับบ้าน', 'fa-eye', { text: '5–10 นาที', title: 'Observe หลังฉีดยา 5–10 นาที (ไม่มีบันทึกเวลาใน HOSxP) อาการปกติกลับบ้าน ผิดปกติกลับพบแพทย์' }]];
     let slaData = null, slaGroup = 'gen';
-    // การ์ด SLA แยกอาคาร (ผู้ใช้สั่ง 15 ธ.ค. 2569): general = อาคารผู้ป่วยนอก, special = อาคารคลินิกพิเศษ ตาม main_dep (config/opd.php ชุดเดียวกับแท็บ)
-    // ส่วนอื่นของแท็บยังเป็นรวมทั้งสองอาคาร · slaAll = คำตอบรวมจาก load()
-    const BLD_NAME = { general: 'อาคารผู้ป่วยนอก', special: 'อาคารคลินิกพิเศษ', all: 'รวมทั้งสองอาคาร' };
+    // การ์ด SLA แยกแผนก (ผู้ใช้สั่ง 15 ธ.ค. 2569): general = OPD ตรวจโรคทั่วไป, special = คลินิคพิเศษ ตาม main_dep (config/opd.php ชุดเดียวกับแท็บ)
+    // ส่วนอื่นของแท็บยังเป็นภาพรวมทั้งหมด · slaAll = คำตอบรวมจาก load()
+    const BLD_NAME = { general: 'OPD ตรวจโรคทั่วไป', special: 'คลินิคพิเศษ', all: 'ภาพรวมทั้งหมด' };
     let slaAll = null, bld = 'general', slaSeq = 0;
     async function loadSla() {
         const seq = ++slaSeq;

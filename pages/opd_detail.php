@@ -477,11 +477,11 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div><h2 class="er-h2" id="oq-sec1">เวลาแต่ละขั้นเทียบเป้าหมาย (SLA) <?= opd_info_btn('q_sla', 'SLA') ?></h2></div>
                     </header>
                     <div class="oq-tabs-row">
-                        <span class="oq-tabs-label" id="oq-bld-label">เลือกอาคาร</span>
+                        <span class="oq-tabs-label" id="oq-bld-label">เลือกแผนก</span>
                         <div class="oq-tabs" role="group" aria-labelledby="oq-bld-label" id="oq-bld">
-                            <button type="button" data-oq-bld="general" aria-pressed="true"><i class="fa-solid fa-hospital" aria-hidden="true"></i>อาคารผู้ป่วยนอก</button>
-                            <button type="button" data-oq-bld="special" aria-pressed="false"><i class="fa-solid fa-house-medical" aria-hidden="true"></i>อาคารคลินิกพิเศษ</button>
-                            <button type="button" data-oq-bld="all" aria-pressed="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>รวมทั้งสองอาคาร</button>
+                            <button type="button" data-oq-bld="general" aria-pressed="true"><i class="fa-solid fa-hospital" aria-hidden="true"></i>OPD ตรวจโรคทั่วไป</button>
+                            <button type="button" data-oq-bld="special" aria-pressed="false"><i class="fa-solid fa-house-medical" aria-hidden="true"></i>คลินิคพิเศษ</button>
+                            <button type="button" data-oq-bld="all" aria-pressed="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>ภาพรวมทั้งหมด</button>
                         </div>
                     </div>
                     <div id="oq-total" aria-live="polite"></div>
