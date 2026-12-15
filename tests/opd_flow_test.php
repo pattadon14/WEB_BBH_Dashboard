@@ -194,7 +194,9 @@ check('station side lock', [flow_place($deps, '129', false, null)[0], flow_place
 // คลินิกกระดูก: ซักประวัติ 191 หน้าห้อง 14 → ห้อง 14 → เสร็จกลับหน้าห้อง 14 → Exit กระดูก จุดเดิม
 $deps['177'] = ['name' => '177 ห้องตรวจโรค14', 'group' => 'R14'];
 [$s] = flow_segments(visit(['md' => '191', 'ap' => true]), [[480.0, 482.0, 490.0, '191'], [490.0, 500.0, 510.0, '177'], [510.0, null, null, '176']], $deps, null);
-check('orthopedic clinic', $s, [[480.0, 'REG'], [482.0, 'W14'], [500.0, 'R14'], [510.0, 'W14']]);
+check('orthopedic clinic', $s, [[480.0, 'REG'], [482.0, 'OSC'], [490.0, 'W14'], [500.0, 'R14'], [510.0, 'OEX']]);
+[$s] = flow_segments(visit(['md' => '191', 'ap' => true, 'se' => [486.0]]), [[480.0, 482.0, null, '191']], $deps, null);
+check('orthopedic screened waits for room 14', end($s), [486.0, 'W14']);
 check('exit stations',[flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['EXA', 'EXW']);
 
 // ---- ผู้ใช้กำหนด 15 ธ.ค. 2569
@@ -203,7 +205,7 @@ check('029 / 236 / 016 / 213', array_map(fn($c) => flow_place($deps, $c, false, 
     [['W10', 'W10'], [null, null], [null, null], ['SEX', 'SEX']]);
 // ห้อง 12 EKG: ไปตรวจแล้วกลับจุดเดิม (รอผล Lab หน้าห้องตรวจ 1)
 [$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [500.0, null, null, '002'], [510.0, 512.0, 520.0, '128']], $deps, null);
-check('ekg and back', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'DRWW'], [510.0, 'W10'], [512.0, 'R10'], [520.0, 'DRWW']]);
+check('ekg and back', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'DRWW'], [510.0, 'EKG'], [520.0, 'DRWW']]);
 check('ekg is not a doctor room', flow_room_doctors([['128', 'A', 'ก', 480.0, 490.0]], $deps), []);
 // ห้อง 6 ช่วงบ่ายตรวจผู้ใหญ่ (ไม่ผ่านคลินิกเด็ก) → รอรับใบนัดฝั่งทั่วไป
 [$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [800.0, 805.0, 810.0, '108']], $deps, null);

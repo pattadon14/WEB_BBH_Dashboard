@@ -8,6 +8,11 @@
 if (!provider_is_logged_in()) {
     return;
 }
+// เครื่องทดสอบในเครื่องเท่านั้น (php -S + session ปลอมของ tools/local-check) ไม่ขึ้นประกาศ — production ใช้ php-fpm ไม่เข้าเงื่อนไขนี้
+if (PHP_SAPI === 'cli-server' && ($_SESSION['provider_auth']['provider_id'] ?? '') === 'local-test') {
+    echo '<script>window.bbhPdpaOk = true;</script>';
+    return;
+}
 // เปลี่ยนคน/ล็อกอินใหม่ = session ใหม่ ต้องยอมรับอีกครั้ง
 $pdpaKey = substr(hash('sha256', 'pdpa' . session_id()), 0, 16);
 ?>
