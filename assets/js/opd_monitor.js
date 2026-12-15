@@ -160,17 +160,20 @@
       var L = LAYOUT[a.id] || spareSpot(a.id);
       var r = L.r, x = r[0], y = r[1], w = r[2], d = r[3];
       var bld = BLD[L.b] || BLD.OPD, door = L.door || bld.door;
-      var seats = [], grid = [];
+      // L.seats = วางเก้าอี้เองทีละตัว [x, y, ทิศที่หัน?] แทนการเรียงอัตโนมัติ
+      var seats = L.seats ? L.seats.map(function (s) { return s.slice(); }) : [], grid = [];
       if (L.front || L.stand) {
         // หน้าห้องตรวจ: เก้าอี้ชิดด้านประตูห้อง ที่เหลือยืนเรียงเป็นแถว (ใกล้ประตูก่อน) · โถงรอ: ยืนอย่างเดียว
         var fx1 = L.front === 'x+', gap = L.front ? 0.75 : 0.95;
-        for (var ci = 0; ci < (L.cap || 0); ci++) seats.push(fx1 ? [x + w - 0.8, y + 0.7 + ci * 1.1] : [x + 0.9 + ci * 1.3, y + d - 0.8]);
+        for (var ci = 0; !L.seats && ci < (L.cap || 0); ci++) seats.push(fx1 ? [x + w - 0.8, y + 0.7 + ci * 1.1] : [x + 0.9 + ci * 1.3, y + d - 0.8]);
         for (var gy = y + (L.counter || L.desk ? 2.2 : 0.6); gy <= y + d - 0.5; gy += gap) {   // มีเคาน์เตอร์: ยืนหน้าเคาน์เตอร์
           for (var gx = x + 0.6; gx <= x + w - 0.5; gx += gap) {
             if (seats.every(function (s) { return Math.hypot(s[0] - gx, s[1] - gy) > 0.7; })) grid.push([gx, gy]);
           }
         }
         grid.sort(function (p, q) { return fx1 ? q[0] - p[0] : L.front === 'y-' ? p[1] - q[1] : q[1] - p[1]; });
+      } else if (L.seats) {
+        // วางเองแล้ว
       } else if (L.room) {
         // จุดยืนในห้องตรวจ: เก้าอี้ผู้ป่วยหน้าโต๊ะ + ที่ว่างฝั่ง −x (เตียงชิดผนัง +x ด้านหลัง)
         seats = [[x + w / 2, y + d - 3.2], [x + 1.0, y + 1.3], [x + 1.0, y + 2.4], [x + 2.0, y + 1.3], [x + 2.0, y + 2.4]];
@@ -867,7 +870,7 @@
         } }]);
       }
       a.chairs.forEach(function (c) {
-        statics.push({ k: c[0] + c[1] - 0.2, c: 'chair', x: c[0], y: c[1], r: 1, draw: function () { drawChair(c[0], c[1], a.L.front || a.L.face); } });
+        statics.push({ k: c[0] + c[1] - 0.2, c: 'chair', x: c[0], y: c[1], r: 1, draw: function () { drawChair(c[0], c[1], c[2] || a.L.front || a.L.face); } });
       });
     });
     TREES.forEach(function (t) {
