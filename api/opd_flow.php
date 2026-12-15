@@ -56,7 +56,7 @@ try {
           (SELECT {$m('MIN(l.receive_time)')} FROM lab_head l WHERE l.vn = o.vn AND l.receive_date = o.vstdate) lr,
           $xr xr, $us us,
           EXISTS (SELECT 1 FROM oapp a WHERE a.visit_vn = o.vn) ap,
-          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN') has_scr,
+          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.depcode <> '078') has_scr,
           (SELECT json_agg(json_build_array({$mt('t.service_end_datetime')}, t.depcode)) FROM ovst_service_time t
             WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_end_datetime IS NOT NULL) se,
           (SELECT json_build_array({$mt('t.service_begin_datetime')}, t.depcode) FROM ovst_service_time t
@@ -110,9 +110,9 @@ try {
         $r['uc'] = isset($unclosed[$r['vn']]);
         $re = json_decode($r['re'] ?? 'null', true);
         $r['re'] = $re ? [$num($re[0]), (string) $re[1]] : null;
-        // ซักประวัติเสร็จ ไม่นับจุดหลังพบแพทย์ (Exit, 213/218) ที่บันทึกเป็น OPD-SCREEN
+        // ซักประวัติเสร็จ ไม่นับจุดหลังพบแพทย์ (Exit, 213/218) ที่บันทึกเป็น OPD-SCREEN และ 078 ห้องทำแผล/ฉีดยา (ไม่ใช่ของ OPD ผู้ใช้แจ้ง 15 ธ.ค. 2569)
         $r['se'] = array_values(array_map(fn($x) => $num($x[0]), array_filter(json_decode($r['se'] ?? 'null', true) ?: [],
-            fn($x) => $x[0] !== null && flow_group($deps, $x[1]) !== 'EXIT' && (FLOW_SPC_PLACE[(string) $x[1]][0] ?? '') !== 'SEX')));
+            fn($x) => $x[0] !== null && (string) $x[1] !== '078' && flow_group($deps, $x[1]) !== 'EXIT' && (FLOW_SPC_PLACE[(string) $x[1]][0] ?? '') !== 'SEX')));
         [$segs, $end, $closing] = flow_segments($r, $queue[$r['vn']] ?? [], $deps, $now);
         $stuck = $now !== null && $closing === null && $end > $now ? flow_stuck($segs, $queue[$r['vn']] ?? [], $now) : null;
         $md = (string) $r['md'];
