@@ -13,7 +13,8 @@ $names = ['193 ห้องบัตร OPD', '207 จุดซักประ�
     '011 คัดกรองผู้ป่วย ER', '065 ห้องอุบัติเหตุ ER', "078 คัดกรองห้องท\u{0E4D}\u{0E32}แผล", '047 ห้องทำแผลตึกใหม่',
     '023 OPDนอกเวลา', '035 ห้องตรวจ พิเศษ 1', '134 จุดซักประวัติคลินิกเด็ก', '108 ห้องตรวจโรค 6',
     '143 ส่งเวชภัณฑ์ทางไปรษณีย์', '068 กายภาพบำบัด', '091 ห้องตรวจตา', '127 ห้องตรวจโรค 11', '005 ห้องผ่าตัด',
-    '007 คลินิกสุขภาพจิต', '225 การเงินคลินิกพิเศษ', '120 SNB(ทารกแรกเกิดป่วย)', '230 Fast Track', '149 เจาะเลือด ARV'];
+    '007 คลินิกสุขภาพจิต', '225 การเงินคลินิกพิเศษ', '120 SNB(ทารกแรกเกิดป่วย)', '230 Fast Track', '149 เจาะเลือด ARV',
+    '029 หน้าห้องตรวจ 10', '128 ห้องตรวจโรค 12', '236 ส่งเวชภัณฑ์ทาง health rider', '016 งานประกันสังคม', '213 หลังพบแพทย์ med'];
 $deps = [];
 foreach ($names as $n) {
     $c = substr($n, 0, 3);
@@ -59,8 +60,8 @@ foreach ([
 [$s, $e] = flow_segments(visit(['reg' => 446.0, 'md' => '115', 'ap' => true]), [
     [446.0, null, null, '115'], [595.0, 598.0, 599.0, '129'], [599.0, 619.0, 623.0, '109'],
     [623.0, 626.0, 628.0, '131'], [628.0, null, null, '014'], [903.0, null, null, '999']], $deps, null);
-check('appointment path', $s, [[446.0, 'REG'], [449.0, 'SCRA'], [595.0, 'DRWA'], [599.0, 'W7'], [619.0, 'R7'], [623.0, 'DRWA'], [628.0, 'CASH']]);
-check('cashier capped at 60 min', $e, 688.0);
+check('appointment path', $s, [[446.0, 'REG'], [449.0, 'SCRA'], [595.0, 'DRWA'], [599.0, 'W7'], [619.0, 'R7'], [623.0, 'EXA'], [628.0, 'CASH']]);
+check('cashier capped at 30 min', $e, 658.0);
 
 // ---- ทำแผล: ส่งการเงินล่วงหน้าระหว่างทำแผล → ไปการเงินเมื่อทำแผลเสร็จ
 [$s, $e] = flow_segments(visit(['reg' => 521.0, 'md' => '078']), [
@@ -78,7 +79,7 @@ check('er exit', $e, 539.0);
 // ---- เจาะเลือดก่อนพบแพทย์ → กลับไปรอที่ซักประวัติ
 [$s, $e] = flow_segments(visit(['reg' => 400.0, 'md' => '115', 'ap' => true, 'lo' => 405.0, 'lr' => 415.0]), [
     [400.0, null, null, '115'], [470.0, 480.0, 485.0, '109'], [485.0, null, null, '999']], $deps, null);
-check('lab and back', $s, [[400.0, 'REG'], [403.0, 'SCRA'], [405.0, 'LAB'], [415.0, 'SCRA'], [470.0, 'W7'], [480.0, 'R7'], [485.0, 'DRWA']]);
+check('lab and back', $s, [[400.0, 'REG'], [403.0, 'SCRA'], [405.0, 'LAB'], [415.0, 'SCRA'], [470.0, 'W7'], [480.0, 'R7'], [485.0, 'EXA']]);
 check('lab visit exit', $e, 487.0);
 
 // ---- X-Ray มีแค่เวลาส่ง → อยู่ 10 นาทีแล้วกลับ · ไม่มีส่งกลับบ้าน (วันก่อน) → ค้างได้ 120 นาที
@@ -96,7 +97,7 @@ check('same doctor same room', flow_room_for('D9', true), flow_room_for('D9', tr
 check('pediatric', $s, [[480.0, 'REG'], [483.0, 'PED'], [520.0, 'W6'], [525.0, 'R6'], [530.0, 'PED']]);
 // ห้องตรวจรับคิวแล้ว HOSxP เขียนเวลาส่งทับตอนตรวจเสร็จ → ไม่กลับไปนับเป็นรอ
 [$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [530.0, 525.0, 530.0, '109'], [531.0, null, null, '014']], $deps, null);
-check('queue time rewritten at finish', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [525.0, 'R7'], [530.0, 'DRWW'], [531.0, 'CASH']]);
+check('queue time rewritten at finish', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [525.0, 'R7'], [530.0, 'EXW'], [531.0, 'CASH']]);
 
 // ---- แผนกนอก รพ. กลางทาง (ส่งยาไปรษณีย์) ไม่ย้ายผู้ป่วย
 [$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [490.0, null, null, '143']], $deps, null);
@@ -117,14 +118,14 @@ check('waiting over 2 h stays', $e, 805.0);
 [$s, $e] = flow_segments(visit(['reg' => 420.0]), [...$q, [1050.0, null, null, '999']], $deps, 1100.0);
 check('go-home after 10 h', $e, 1052.0);
 [$s, $e] = flow_segments(visit(['reg' => 420.0]), [...$q, [500.0, null, null, '014']], $deps, 800.0);
-check('cashier leaves after 60 min', $e, 560.0);
+check('cashier leaves after 30 min', $e, 530.0);
 // รอปิดสิทธิ์: ค้างที่การเงินจนกว่าจะปิดหรือส่งกลับบ้าน · ห้องยาใช้เกณฑ์เดิม 60 นาที
 $cash = [...$q, [500.0, null, null, '014']];
 check('unclosed stays at cashier', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
 check('unclosed sent home', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$cash, [510.0, null, null, '999']], $deps, 800.0), 1), [512.0, null]);
 check('unclosed at pharmacy', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]), [...$q, [500.0, null, null, '203']], $deps, 800.0), 1), [560.0, null]);
 check('x-ray then cashier still closing', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true, 'xr' => 499.0]), $cash, $deps, 800.0), 1), [805.0, 500.0]);
-check('x-ray then cashier leaves', flow_segments(visit(['reg' => 420.0, 'xr' => 499.0]), $cash, $deps, 800.0)[1], 569.0);
+check('x-ray then cashier leaves', flow_segments(visit(['reg' => 420.0, 'xr' => 499.0]), $cash, $deps, 800.0)[1], 539.0);
 // ลงทะเบียนย้อนหลัง: ส่งกลับบ้านก่อนเวลาลงทะเบียน
 check('sent home before registration', flow_segments(visit(['reg' => 600.0]), [[55.0, null, null, '999']], $deps, 800.0)[1], 605.0);
 // ค้างในระบบ: หลัง 16:30 และไม่มีความเคลื่อนไหว 3 ชม.
@@ -162,7 +163,7 @@ check('walk-in at 115 and room 7', [$s[1][1], $s[2][1], $s[3][1]], ['SCRW', 'W7'
 
 // ---- ห้อง 11 แพทย์ช่วยตรวจ: รอหน้าห้อง 11 ถึงคิวค่อยเข้าห้อง · แผนกที่ตัดออก (ห้องผ่าตัด) ไม่ย้ายผู้ป่วย
 [$s] = flow_segments(visit(['md' => '115', 'ap' => true]), [[480.0, null, null, '115'], [520.0, 525.0, 530.0, '127'], [540.0, null, null, '005']], $deps, null);
-check('room 11 waits at its door, skip dep', $s, [[480.0, 'REG'], [483.0, 'SCRA'], [520.0, 'W11'], [525.0, 'R11'], [530.0, 'DRWA']]);
+check('room 11 waits at its door, skip dep', $s, [[480.0, 'REG'], [483.0, 'SCRA'], [520.0, 'W11'], [525.0, 'R11'], [530.0, 'EXA']]);
 
 // ---- รอรับใบนัด: อยู่ฝั่งของ station เสมอ ไม่ขึ้นกับว่าเป็นผู้ป่วยนัดหรือไม่
 // ---- อาคารคลินิกพิเศษ: ห้องตรวจพิเศษ/สุขภาพจิต รอหน้าห้อง · สูติรอที่โถง · ยา/การเงินจุดของอาคาร (ไม่ขึ้นกับฝั่งนัด)
@@ -178,7 +179,7 @@ check('mental health room', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'WMH']
 check('mental health queue time rewritten', $s, [[530.0, 'REG'], [533.0, 'WMH'], [535.0, 'RMH'], [760.0, 'WMH']]);
 // รอปิดสิทธิ์เฉพาะ 014 · 225 การเงินคลินิกพิเศษไม่มีรอปิดสิทธิ์ (ตัดที่ 30 นาทีตามปกติ)
 check('special clinic cashier never closing', array_slice(flow_segments(visit(['reg' => 420.0, 'uc' => true]),
-    [[420.0, null, null, '207'], [500.0, null, null, '225']], $deps, 800.0), 1), [560.0, null]);
+    [[420.0, null, null, '207'], [500.0, null, null, '225']], $deps, 800.0), 1), [530.0, null]);
 // แผนกที่ผู้ใช้กำหนด: ward ผู้ป่วยใน ไม่แสดง · Fast Track รอที่โถงตามฝั่ง · เจาะเลือด ARV = ห้องแล็บ
 // ไม่มีแผนกหลัก ส่งคิวไป ward ผู้ป่วยใน (SNB) → ไม่ไปซักประวัติ Walk-in · ออกจากผังหลัง 15 นาที
 [$s, $e] = flow_segments(visit(['reg' => 650.0, 'md' => '']), [[680.0, null, null, '120']], $deps, 800.0);
@@ -193,8 +194,27 @@ check('station side lock', [flow_place($deps, '129', false, null)[0], flow_place
 $deps['177'] = ['name' => '177 ห้องตรวจโรค14', 'group' => 'R14'];
 [$s] = flow_segments(visit(['md' => '191', 'ap' => true]), [[480.0, 482.0, 490.0, '191'], [490.0, 500.0, 510.0, '177'], [510.0, null, null, '176']], $deps, null);
 check('orthopedic clinic', $s, [[480.0, 'REG'], [482.0, 'W14'], [500.0, 'R14'], [510.0, 'W14']]);
-check('exit stations',[flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['DRWA', 'DRWW']);
+check('exit stations',[flow_place($deps, '131', false, null)[0], flow_place($deps, '076', true, null)[0]], ['EXA', 'EXW']);
 
+// ---- ผู้ใช้กำหนด 15 ธ.ค. 2569
+// 029 ซักประวัติหน้าห้อง 10 · 236 health rider นอก รพ. · 016 ไม่ใช่ OPD · 213 หลังพบแพทย์ = รอรับใบนัดคลินิกพิเศษ
+check('029 / 236 / 016 / 213', array_map(fn($c) => flow_place($deps, $c, false, null), ['029', '236', '016', '213']),
+    [['W10', 'W10'], [null, null], [null, null], ['SEX', 'SEX']]);
+// ห้อง 12 EKG: ไปตรวจแล้วกลับจุดเดิม (รอผล Lab หน้าห้องตรวจ 1)
+[$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [500.0, null, null, '002'], [510.0, 512.0, 520.0, '128']], $deps, null);
+check('ekg and back', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [500.0, 'DRWW'], [510.0, 'W10'], [512.0, 'R10'], [520.0, 'DRWW']]);
+check('ekg is not a doctor room', flow_room_doctors([['128', 'A', 'ก', 480.0, 490.0]], $deps), []);
+// ห้อง 6 ช่วงบ่ายตรวจผู้ใหญ่ (ไม่ผ่านคลินิกเด็ก) → รอรับใบนัดฝั่งทั่วไป
+[$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [800.0, 805.0, 810.0, '108']], $deps, null);
+check('adult in room 6', end($s), [810.0, 'EXW']);
+// ห้องตรวจพิเศษ 1: ยังไม่ซักประวัติ → โถงซักประวัติ → ซักเสร็จรอหน้าห้อง → ตรวจ → รอรับใบนัดคลินิกพิเศษ
+[$s] = flow_segments(visit(['md' => '035', 'se' => [495.0]]), [[482.0, 500.0, 510.0, '035']], $deps, null);
+check('special room screens at hall first', $s, [[480.0, 'REG'], [483.0, 'SPC'], [495.0, 'WS1'], [500.0, 'RS1'], [510.0, 'SEX']]);
+[$s] = flow_segments(visit(['md' => '207', 'se' => [490.0]]), [[480.0, null, null, '207'], [500.0, null, null, '035']], $deps, null);
+check('screened before special room', end($s), [500.0, 'WS1']);
+// คลินิกเฉพาะโรค: ซักประวัติเสร็จ → รอส่งตรวจคลินิกพิเศษ
+[$s] = flow_segments(visit(['md' => '039', 'se' => [490.0]]), [[480.0, null, null, '039']], $deps, null);
+check('chronic clinic screened', $s, [[480.0, 'REG'], [483.0, 'SPC'], [490.0, 'SDR']]);
 // ---- แพทย์ประจำห้อง: ตรวจต่อเนื่อง = ช่วงเดียว · แพทย์คนใหม่ใช้เครื่องเดียวกัน = คนเดิมออก · คนละเครื่อง = อยู่พร้อมกัน · หายเกิน 30 นาที = ช่วงใหม่
 check('room doctors', flow_room_doctors([['109', 'A', 'ก', 480.0, 490.0], ['109', 'A', 'ก', 500.0, 505.0], ['109', 'B', 'ค', 501.0, 510.0],
     ['109', 'A', 'ข', 507.0, 520.0], ['109', 'A', 'ข', 600.0, 605.0], ['207', 'C', 'ง', 480.0, 490.0]], $deps),
