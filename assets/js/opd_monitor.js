@@ -778,9 +778,10 @@
     var BACK = { h: 2.6, t: 0.35, face: '#edf1f4', side: '#d0d9e1', cap: WALL_TOP };
     var FRONT = { h: 0.45, t: 0.3, face: '#cbd5de', side: '#b6c3cf', cap: WALL_TOP };
     Object.keys(BLD).forEach(function (id) {
-      var r = BLD[id].r, dd = function (p) { DOORS.push([p[0], p[1], 1.7]); };
+      var r = BLD[id].r, dd = function (p, w) { DOORS.push([p[0], p[1], w || 1.7]); };
       dd(BLD[id].door);
-      LINKS.forEach(function (l) { if (l.a === id || l.b === id) dd(l.a === id ? l.pts[1] : l.pts[l.pts.length - 2]); });
+      // dw = ความกว้างช่องประตูทางเชื่อม [ฝั่ง a, ฝั่ง b]
+      LINKS.forEach(function (l) { if (l.a === id || l.b === id) dd(l.a === id ? l.pts[1] : l.pts[l.pts.length - 2], (l.dw || [])[l.a === id ? 0 : 1]); });
       areas.forEach(function (a) { if (a.L.b === id && a.L.door) dd(a.L.door); });
       wallX(r[0], r[0] + r[2], r[1], BACK);
       wallY(r[1], r[1] + r[3], r[0], BACK);
