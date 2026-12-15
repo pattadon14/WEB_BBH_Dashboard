@@ -21,7 +21,7 @@ $today = date('Y-m-d');
 $isToday = $d === $today;
 
 header('Cache-Control: no-store');
-api_cache('opd_flow_v33_' . $d, $isToday ? 45 : 3600);
+api_cache('opd_flow_v34_' . $d, $isToday ? 45 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 $AREA_IDX = [];
@@ -59,6 +59,8 @@ try {
           EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN') has_scr,
           (SELECT json_agg(json_build_array({$mt('t.service_end_datetime')}, t.depcode)) FROM ovst_service_time t
             WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_end_datetime IS NOT NULL) se,
+          (SELECT json_build_array({$mt('t.service_begin_datetime')}, t.depcode) FROM ovst_service_time t
+            WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-RX-ENTRY' ORDER BY t.service_begin_datetime LIMIT 1) re,
           EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR') has_dr
         FROM ovst o LEFT JOIN patient p ON p.hn = o.hn
         WHERE o.vstdate = :d";
@@ -106,6 +108,8 @@ try {
             $r['lr'] = null;
         }
         $r['uc'] = isset($unclosed[$r['vn']]);
+        $re = json_decode($r['re'] ?? 'null', true);
+        $r['re'] = $re ? [$num($re[0]), (string) $re[1]] : null;
         // ซักประวัติเสร็จ ไม่นับจุดหลังพบแพทย์ (Exit, 213/218) ที่บันทึกเป็น OPD-SCREEN
         $r['se'] = array_values(array_map(fn($x) => $num($x[0]), array_filter(json_decode($r['se'] ?? 'null', true) ?: [],
             fn($x) => $x[0] !== null && flow_group($deps, $x[1]) !== 'EXIT' && (FLOW_SPC_PLACE[(string) $x[1]][0] ?? '') !== 'SEX')));

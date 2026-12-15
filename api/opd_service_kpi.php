@@ -13,7 +13,9 @@
  *    รอผล Lab    = lab_head สั่งใบแรก → รายงานผลใบสุดท้าย (ต้องยืนยันผลครบทุกใบ confirm_report = 'Y')
  *    Exit        = opd_dep_queue ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ (ออกใบนัด)
  *    การเงิน     = opd_dep_queue ส่งคิวถึงการเงิน OPD (SK_CASH_DEPS 014/225/200) → การเงินกดเสร็จ · เกิน 60 นาที (SK_CASH_MAX) = ผู้ป่วยออกไปแล้ว การเงินปิดคิวภายหลัง ไม่นับ
- *    รับยา       = OPD-RX-ENTRY ครั้งแรก → OPD-RX-DISPENSE เสร็จครั้งสุดท้าย
+ *    รับยา       = ส่งชื่อถึงห้องจ่ายยา (opd_dep_queue คิวห้องยาแรก · ไม่มีคิว = OPD-RX-ENTRY ครั้งแรก) → คิวแรกหลังจากนั้นที่ไม่ใช่ห้องยา
+ *                  (999 กลับบ้าน หรือจุดอื่น) — กระบวนการใหม่ (ทีมคุณภาพ 15 ธ.ค. 2569): การเงินส่งชื่อไปห้องจ่ายยา ห้องจ่ายยาจ่ายยาแล้วส่งกลับบ้าน
+ *                  ไม่มียา การเงินส่งกลับบ้านเอง (ไม่นับขั้นนี้) · 1–14 ธ.ค. 2569 ก่อนเปลี่ยน: มีคิวห้องยาแค่ ~9% แต่ OPD-RX-ENTRY ตรงกับเวลาคิว (ต่าง < 1 นาที)
  *    รอทำหัตถการ = คิวห้องหัตถการ (SK_PROC_DEPS: 078 ทำแผล/ฉีดยา, 061 พ่นยา Treatment) แถวแรกหลังแพทย์เข้าชื่อ (061 นับแถวแรกแม้ก่อน/ไม่พบแพทย์): ส่งคิวถึง (queue_datetime) → ห้องรับผู้ป่วย (accept_datetime) แถวเดียวกัน
  *                  (ไม่ใช้ finish: ห้องทำแผลปิดคิวรวมตอนปิดห้อง · 1–9 ธ.ค. 2569: 078 accept ครบ 99.6% Median 3 นาที, 061 มี 34 ราย accept ก่อนส่งคิว 15 ราย → ไม่นับในขั้นนี้) · เป้า 15 นาที
  *                  Observe หลังฉีดยา 5–10 นาที ไม่มีบันทึกใน HOSxP
@@ -27,7 +29,7 @@
  *          pre = สั่งก่อนพบแพทย์หรือไม่พบแพทย์ (เจาะเลือดก่อน) · gen = ไม่มีหัตถการและไม่มีใบ Lab (X-ray/Ultrasound อย่างเดียวอยู่ gen)
  *          หัตถการที่มี Lab นับทั้ง proc และ lab/pre (ผู้ใช้กำหนด 12 ธ.ค. 2569)
  *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
- *    (OPD-DOCTOR), Exit/การเงิน = แผนกที่ส่งคิวถึง, รับยา = จุด OPD-RX-ENTRY, Lab = ห้อง Lab จุดเดียว
+ *    (OPD-DOCTOR), Exit/การเงิน = แผนกที่ส่งคิวถึง, รับยา = ห้องจ่ายยาที่ส่งชื่อถึง (ไม่มีคิว = จุด OPD-RX-ENTRY), Lab = ห้อง Lab จุดเดียว
  *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × จุดบริการของขั้น (คอขวด) ทุก visit ไม่แยกกลุ่ม
  *  - เวลารวม = ลงทะเบียน → ขั้นสุดท้ายที่บันทึกเสร็จ นับเฉพาะ 1–600 นาที และ visit ที่จบแล้ว (มี OPD-RX-DISPENSE / OPD-FINANCE
  *    หรือการเงินกดเสร็จ) · ช่วงที่รวมวันนี้ไม่เทียบเวลารวม/จบใน 2 ชม. กับช่วงก่อน (รายที่รอนานยังไม่จบ ค่าจะต่ำกว่าจริง)
@@ -47,6 +49,8 @@ const SK_CASH_MAX = 60;
 // การเงินของ OPD (ผู้ใช้กำหนด 11 ธ.ค. 2569): 014 ห้องเก็บเงินตรวจโรคทั่วไป, 225 การเงินคลินิกพิเศษ, 200 การเงิน ARI
 // การเงินทันตกรรม 053 / กายภาพ 083 / แผนไทย / PCU 234 = งานของจุดนั้น ไม่นับเป็นขั้นการเงินหรือการส่งชำระเงินของ OPD
 const SK_CASH_DEPS = ['014', '225', '200'];
+// ห้องจ่ายยาทุกจุด (203 OPD, 204 คลินิกพิเศษ, 195 ARI, 202 ผู้ป่วยใน, 025 วัณโรค, 092 เภสัชกรรม …) — จากชื่อแผนก
+const SK_RX_RX = '/จ่ายยา|ห้องยา|เภสัช/u';
 const SK_MAX_TOTAL = 600;
 const SK_OVER = 120;            // รอเกิน 2 ชม.
 // [key, ชื่อขั้น, จาก → ถึง, เป้าหมายนาที, แนวทางเมื่อเกินเป้า] — key = คอลัมน์นาทีใน CTE w ของ sk_query()
@@ -57,7 +61,7 @@ const SK_SLA = [
     ['lab', 'รอผล Lab', 'สั่ง Lab → ผล Lab ออก ยืนยันผลครบ', 40, 'เร่งรับสิ่งส่งตรวจและยืนยันผลช่วงพีค'],
     ['exit', 'Exit (รอใบนัด)', 'ส่งคิวถึงจุด Exit → จุด Exit กดเสร็จ', 25, 'เพิ่มเจ้าหน้าที่จุดออกใบนัดช่วงพีค'],   // เป้า 25 นาที ผู้ใช้กำหนด 15 ธ.ค. 2569 (เดิม 10)
     ['cash', 'การเงิน', 'ส่งคิวถึงการเงิน OPD (014/225/200) → การเงินกดเสร็จ', 10, 'เปิดช่องรับเงินเพิ่มช่วงพีค'],
-    ['rx', 'รับยา', 'รับใบสั่งยา → จ่ายยาเสร็จ', 20, 'เพิ่มเภสัชกร/ช่องจ่ายยาช่วงพีค'],
+    ['rx', 'รับยา', 'ส่งชื่อถึงห้องจ่ายยา → ส่งกลับบ้าน/จุดถัดไป', 20, 'เพิ่มเภสัชกร/ช่องจ่ายยาช่วงพีค'],
     ['proc', 'รอทำหัตถการ', 'ส่งคิวถึงห้องหัตถการ (078 ทำแผล/ฉีดยา, 061 พ่นยา) → ห้องรับผู้ป่วย', 15, 'เพิ่มพยาบาลห้องทำแผล/ฉีดยา/พ่นยาช่วงพีค'],
     // กลุ่มสั่ง Lab หลังพบแพทย์: OPD-DOCTOR เปิดค้างจนแพทย์ประเมินผลเสร็จ จึงแยก "พบแพทย์" เป็นช่วงก่อนสั่ง Lab และช่วงรอกลับพบแพทย์
     // กลับพบแพทย์ = opd_dep_queue ของห้องตรวจแรกที่ queue_datetime หลังผลออก (ส่งคิวกลับห้องตรวจ) — 1–11 ธ.ค. 2569 พบ 125/161 ราย Median 12 นาที
@@ -149,7 +153,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         CASE WHEN w.has_lab THEN CASE WHEN w.lo >= w.dr THEN 'lab' ELSE 'pre' END END], NULL)) g(g)";
     $sql = "
         WITH p AS (
-          SELECT CAST(:exits AS text[]) exits, CAST(:cash AS text[]) cash,
+          SELECT CAST(:exits AS text[]) exits, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
             CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
@@ -192,6 +196,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cq, MIN(q.finish_datetime) FILTER (WHERE q.depcode = ANY(p.cash)) cf,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.exits)))[1] e_dep,
             (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.cash)))[1] c_dep,
+            MIN(q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.rx)) rq0,
+            (ARRAY_AGG(q.depcode ORDER BY q.queue_datetime) FILTER (WHERE q.depcode = ANY(p.rx)))[1] rq_dep,
             BOOL_OR(q.depcode = ANY(p.proc)) pq, BOOL_OR(q.depcode = ANY(p.anyt)) aq
           FROM opd_dep_queue q CROSS JOIN p WHERE q.vn IN (SELECT vn FROM o) GROUP BY q.vn
         ), pr AS (
@@ -200,9 +206,16 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           FROM opd_dep_queue z CROSS JOIN p LEFT JOIN t ON t.vn = z.vn
           WHERE z.vn IN (SELECT vn FROM o) AND z.depcode = ANY(p.proc) AND (z.depcode = ANY(p.anyt) OR z.queue_datetime >= t.dr)
           ORDER BY z.vn, z.queue_datetime
+        ), v0 AS (
+          -- รับยา: ส่งชื่อถึงห้องจ่ายยา (คิวห้องยาแรก ถ้าไม่มีคิวใช้ OPD-RX-ENTRY ซึ่งเวลาตรงกับคิวห้องยา)
+          SELECT o.vn, COALESCE(q.rq0, t.rxin) rxin, COALESCE(q.rq_dep, t.rx_dep) rx_dep
+          FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN q ON q.vn = o.vn
         ), v AS (
-          SELECT o.*, t.scr, t.dr, t.dre, t.rxin, t.rxout, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
-            t.scr_dep, t.dr_dep, t.rx_dep, q.e_dep, q.c_dep, pr.p_dep, pr.pq0, pr.pa,
+          SELECT o.*, t.scr, t.dr, t.dre, v0.rxin, t.fin, se.scre, lb.lo, lb.lr, q.eq, q.ef, q.cq, q.cf,
+            -- จบ: ห้องจ่ายยาส่งกลับบ้าน (999) หรือส่งไปจุดอื่น = คิวแรกหลังเริ่มที่ไม่ใช่ห้องยา
+            (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z CROSS JOIN p
+              WHERE z.vn = o.vn AND z.queue_datetime >= v0.rxin AND NOT z.depcode = ANY(p.rx)) rxout,
+            t.scr_dep, t.dr_dep, v0.rx_dep, q.e_dep, q.c_dep, pr.p_dep, pr.pq0, pr.pa,
             -- ส่งคิวกลับห้องตรวจแรกหลังผล Lab ออก เฉพาะสั่ง Lab หลังพบแพทย์ (เจาะก่อนพบแพทย์ = คิวพบแพทย์ครั้งแรก ไม่ใช่ครั้งที่ 2, รอเกิน 2 ชม. ไม่แยกกลุ่ม)
             CASE WHEN lb.lo >= t.dr THEN (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode = t.dr_dep AND z.queue_datetime > lb.lr) END rq,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
@@ -210,7 +223,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             (o.opd AND pr.vn IS NOT NULL) is_proc,
             (COALESCE(q.pq, false) AND NOT COALESCE(q.aq, false) AND t.dr IS NULL) wound,   -- walk-in ห้องทำแผล 078 ไม่พบแพทย์ = ไม่ใช่ OPD (061 นับเสมอ)
             (lb.vn IS NOT NULL) has_lab
-          FROM o LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
+          FROM o JOIN v0 ON v0.vn = o.vn LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
             LEFT JOIN q ON q.vn = o.vn LEFT JOIN pr ON pr.vn = o.vn
         ), w AS (
           SELECT v.*, $mcols, EXTRACT(EPOCH FROM (v.cf - v.cq))/60.0 > " . SK_CASH_MAX . " cash_late FROM v
@@ -254,7 +267,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $s2 = date('Y-m-d', strtotime("$d2 +1 day"));
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
-        ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS),
+        ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS), ':rx' => $codes(SK_RX_RX),
         ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
@@ -321,7 +334,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v24_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v25_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
