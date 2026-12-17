@@ -14,7 +14,7 @@
     const hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
     const STATE = {
         ok:   ['fa-circle-check', 'ทันเป้า'],
-        bad:  ['fa-circle-exclamation', 'เกินเป้า'],
+        bad:  ['fa-circle-xmark', 'เกินเป้า'],
         warn: ['fa-triangle-exclamation', 'เฝ้าระวัง']
     };
 
@@ -25,7 +25,7 @@
         <div class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip ? ` title="${t.tip}"` : ''}>
             <div class="q-top">
                 <span class="q-label">${t.label}</span>
-                ${t.state ? `<span class="q-state${t.iconOnly ? ' is-icon' : ''}"${t.iconOnly ? ` title="${t.stateText || STATE[t.state][1]}"` : ''}><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> <span${t.iconOnly ? ' class="visually-hidden"' : ''}>${t.stateText || STATE[t.state][1]}</span></span>` : ''}
+                ${t.state ? `<span class="q-state"><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> ${t.stateText || STATE[t.state][1]}</span>` : ''}
             </div>
             <span class="q-value">${t.value === null || t.value === undefined ? '—' : `<b>${t.value}</b>`}${t.unit && t.value !== null ? ` <small>${t.unit}</small>` : ''}</span>
             <span class="q-meter${t.meter == null ? ' is-empty' : ''}" aria-hidden="true">${t.meter == null ? '' : `<i style="width:${Math.max(0, Math.min(100, t.meter))}%"></i>`}</span>
@@ -52,9 +52,8 @@
                 value: s.p50 === null ? null : fmt(s.p50), unit: 'นาที',
                 state: s.ok_pct === null || !s.n ? null : (s.ok_pct >= pass ? 'ok' : 'bad'),
                 meter: s.n ? s.ok_pct : null,
-                // สถานะเหลือไอคอน (สีการ์ดบอกอยู่แล้ว ข้อความอยู่ใน title/อ่านหน้าจอ) · บรรทัดล่าง = เป้า · % ทันเป้าอยู่ที่แถบ + tooltip
-                iconOnly: true,
-                sub: `เป้า ≤ ${s.target} นาที`,
+                // บรรทัดล่าง = เป้า + % ทันเป้า (ผ่านเกณฑ์เมื่อ ≥ pass)
+                sub: `เป้า ≤ ${s.target} นาที` + (s.n ? ` · ทัน ${s.ok_pct}%` : ''),
                 tip: s.n ? `Median ${s.p50} นาที · ทันเป้า ${s.ok_pct}% จาก ${fmt(s.n)} ราย (ผ่านเมื่อ ≥ ${pass}%)` : ''
             });
             const by = k => d.steps.find(s => s.key === k);
@@ -70,8 +69,7 @@
                     label: 'เวลารวมต่อราย', value: d.kpi.total === null ? null : fmt(d.kpi.total), unit: 'นาที',
                     state: d.kpi.done === null ? null : (d.kpi.done >= pass ? 'ok' : 'bad'),
                     meter: d.kpi.done,
-                    iconOnly: true,
-                    sub: `เป้า ≤ ${t.total} นาที`,
+                    sub: `เป้า ≤ ${t.total} นาที` + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}%`),
                     tip: (d.kpi.fin ? `จาก ${fmt(d.kpi.fin)} รายที่จบบริการ` : '')
                         + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}% (เป้า ≥ ${t.done}%)`)
                 }

@@ -94,10 +94,12 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .hx-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #hx .hx-kpi { position: relative; padding: 22px 26px 20px; border-right: 1px solid var(--line); min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 #hx .hx-kpi:last-child { border-right: 0; }
-#hx .hx-lbl { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink); }
+#hx .hx-lbl { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ink); }
 #hx .hx-lbl > i { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; }
 #hx .hx-big { font-size: 40px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); margin: 4px 0 0; }
-#hx .hx-big small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+#hx .hx-big small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+#hx .hx-sub { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#hx .hx-sub b { font-weight: 600; color: var(--ink); }
 /* ผลต่างจากสัปดาห์ก่อน: ป้าย (มากขึ้น = แดง, น้อยลง = เขียว ตามที่ผู้ใช้กำหนด) + ยอดสัปดาห์ก่อนตัวเล็ก */
 #hx .kpi-trend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-variant-numeric: tabular-nums; }
 #hx .kpi-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--track); color: var(--muted); }
@@ -155,11 +157,12 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .hx-ring .rf { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
 #hx .hx-ring.is-warm .rf { stroke: var(--warn-line); }
 #hx .hx-ring.is-hot .rf { stroke: var(--bad-line); }
-#hx .hx-kv { display: grid; gap: 10px; font-size: 14px; }
+#hx .hx-kv { display: grid; gap: 10px; font-size: 15px; }
 #hx .hx-kv > div { display: flex; justify-content: space-between; gap: 8px; }
 #hx .hx-kv span { color: var(--muted); }
 #hx .hx-kv b { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
 #hx .hx-kv b.is-bad { color: var(--bad); }
+#hx .hx-rights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
 #hx .hx-mini { background: var(--glass-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; min-width: 0; }
 #hx .hx-mini span { display: block; margin-bottom: 2px; font-size: 13px; color: var(--muted); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* บรรทัดเดียว ตัวเลขทุกช่องอยู่แนวเดียวกัน */
 #hx .hx-mini b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -181,12 +184,12 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 /* 5 ช่อง = 3 คอลัมน์ 2 แถวเต็ม (ช่อง .is-wide กว้าง 2) */
 #hx .q-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 #hx .q-tile.is-wide { grid-column: span 2; }
-#hx .q-tile { padding: 14px 16px; background: var(--glass-2); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
-#hx .q-label { font-size: 14px; font-weight: 500; color: var(--ink); }
+#hx .q-tile { padding: 14px; background: var(--glass-2); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
+#hx .q-label { font-size: 15px; font-weight: 500; color: var(--ink); }
 #hx .q-value b { font-size: 28px; font-weight: 700; color: var(--ink); }
 #hx .is-bad .q-value b { color: var(--bad); }
 #hx .q-value small { font-size: 14px; color: var(--muted); }
-#hx .q-state { font-size: 13px; font-weight: 600; padding: 1px 9px; }
+#hx .q-state { font-size: 13px; font-weight: 600; padding: 1px 7px; }
 #hx .is-ok .q-state { background: var(--good-bg); color: var(--good); }
 #hx .is-bad .q-state { background: var(--bad-bg); color: var(--bad); }
 #hx .is-warn .q-state { background: var(--warn-bg); color: var(--warn); }
@@ -219,7 +222,7 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
     font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: break-word;
 }
 #hx .wc-ln { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-#hx .wc-pc { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#hx .wc-pc { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 #hx .ward-card.is-warm .wc-pc { color: var(--warn); }
 #hx .ward-card.is-hot .wc-pc { color: var(--bad); }
 /* ผู้ป่วย/เตียง ข้าง % (คำสถานะ/เตียงว่างอยู่ใน tooltip) */
@@ -231,7 +234,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .hx-more:hover { background: var(--accent-strong); color: var(--on-accent); }
 #hx .hx-more:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 #hx .hx-unit { font-size: .7em; font-weight: 500; color: var(--muted); }
-#hx .q-state.is-icon { padding: 1px 6px; }
 #hx .ward-card small { margin-top: -6px; font-size: 12px; color: var(--muted); }
 #hx .hx-tr { height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; }
 #hx .hx-tr > i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transform-origin: left; transform: scaleX(var(--w, 0)); }
@@ -239,28 +241,26 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .ward-card.is-hot .hx-tr > i { background: var(--bad-line); }
 
 /* ---------- บริการอื่น ๆ (service_detail.js เปิดหน้าต่างเมื่อคลิก) ---------- */
-/* รายการเรียงมากไปน้อยในกล่องเดียว: ไอคอน + ชื่อ | ตัวเลข แล้วแถบสัดส่วนเทียบบริการที่มากสุดใต้ชื่อ
-   15 บริการ: 3 คอลัมน์ = 5 แถวเต็ม · จอกลาง 2 คอลัมน์ · มือถือ 1 คอลัมน์ */
-#hx .hx-svc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 32px; }
+/* การ์ดเล็กเรียงมากไปน้อย 4 คอลัมน์ (8 อันดับ = 2 แถว) สีเดียวทั้งชุด: ชื่อ (ไอคอนเล็ก) / ตัวเลข / แถบสัดส่วนเทียบบริการที่มากสุด
+   จอกลาง 3 คอลัมน์ · มือถือ 2 คอลัมน์ */
+#hx .hx-svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 #hx .service-item {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; margin: 0; padding: 10px 12px;
-    background: none; border: 0; border-radius: 14px; box-shadow: none;
-    color: var(--ink); cursor: pointer; transition: background-color .2s ease;
+    display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 8px; margin: 0; padding: 14px 16px;
+    background: var(--glass-2); border: 1px solid var(--rim); border-radius: 16px; box-shadow: none;
+    color: var(--ink); cursor: pointer; transition: border-color .2s ease, background-color .2s ease;
 }
-#hx .service-item:hover { transform: none; background: var(--glass-2); }
-#hx .service-name { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--ink); }
-#hx .service-name span { min-width: 0; overflow-wrap: break-word; }
-#hx .service-name i { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; margin: 0; background: var(--svc-soft); color: var(--svc); font-size: 15px; }
-/* สีประจำบริการ: --h ตั้งใน index.php ต่อรายการ (ระบุตัวตน ไม่ใช่สถานะ) · ชื่อและตัวเลขยังเป็นสีข้อความปกติ */
-#hx .service-item { --svc: hsl(var(--h, 150) 62% 36%); --svc-soft: hsl(var(--h, 150) 70% 45% / .14); }
-html[data-theme="dark"] #hx .service-item { --svc: hsl(var(--h, 150) 70% 68%); --svc-soft: hsl(var(--h, 150) 60% 55% / .16); }
-#hx .service-item .hx-tr > i { background: var(--svc); }
+#hx .service-item:hover { transform: none; border-color: var(--accent); }
+#hx .service-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#hx .service-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+#hx .service-name { align-items: flex-start; }
+#hx .service-name i { margin-top: .2em; }
+#hx .service-name span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+#hx .service-name i { flex: none; margin: 0; font-size: 15px; color: var(--accent-ink); }
+#hx .service-item .hx-tr { height: 4px; }
+#hx .service-item .hx-tr > i { background: var(--accent); }
 #hx .svc-num { display: flex; align-items: baseline; gap: 4px; }
-#hx .svc-num small { font-size: 13px; color: var(--muted); }
-#hx .service-total { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 22px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-#hx .service-item .hx-tr { grid-column: 1 / -1; height: 5px; margin-left: 50px; }
-#hx .service-item.is-zero .service-name, #hx .service-item.is-zero .service-total { color: var(--muted); }
-#hx .service-item.is-zero .service-name i { background: var(--track); color: var(--muted); }
+#hx .service-total { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 24px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+#hx .service-item.is-zero .service-total, #hx .service-item.is-zero .service-name i { color: var(--muted); }
 
 /* ---------- Heatmap (Highcharts ใน dashboard.js · พื้นทึบเพราะ scrollablePlotArea ใช้พื้นหลังทึบ) ---------- */
 #hx .hx-hm { padding: 24px; border-radius: 22px; min-width: 0; }   /* พื้นกระจกจาก .glass · heatmap วาดพื้นโปร่ง (dashboard.js) */
@@ -283,7 +283,7 @@ html[data-theme="dark"] #hx .service-item { --svc: hsl(var(--h, 150) 70% 68%); -
 #hx .fin-d.is-flat { color: var(--muted); background: var(--track); }
 #hx .fin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 #hx .fin-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; }
-#hx .fin-name { font-size: 14px; color: var(--ink); min-width: 0; overflow-wrap: break-word; }
+#hx .fin-name { font-size: 15px; color: var(--ink); min-width: 0; overflow-wrap: break-word; }
 #hx .fin-amt { font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
 #hx .fin-bar { grid-column: 1 / -1; position: relative; }
 #hx .fin-bar .hx-tr { height: 9px; }
@@ -323,7 +323,7 @@ html[data-theme="dark"] #hx .service-item { --svc: hsl(var(--h, 150) 70% 68%); -
 }
 @media (max-width: 1199.98px) {
     #hx .hx-lay, #hx .hx-q, #hx .fin-body { grid-template-columns: minmax(0, 1fr); }
-    #hx .hx-svc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #hx .hx-svc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #hx .fin-split { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 767.98px) {
@@ -341,11 +341,12 @@ html[data-theme="dark"] #hx .service-item { --svc: hsl(var(--h, 150) 70% 68%); -
     #hx .q-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
     #hx .hx-wards { gap: 10px; }
     #hx .fin-split { grid-template-columns: minmax(0, 1fr); }
+    #hx .hx-rights { grid-template-columns: minmax(0, 1fr); }
     #hx .fin-big { font-size: 28px; }
     #hx #hm-toggle { margin-left: 0; }
 }
 @media (max-width: 575.98px) {
-    #hx .hx-svc { grid-template-columns: minmax(0, 1fr); }
+    #hx .hx-svc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     /* มือถือคง 2 คอลัมน์ (10 หอ = 5 แถว) ย่อการ์ดให้พอดี */
     #hx .ward-card { padding: 12px; gap: 8px; }
     #hx .wc-hd { gap: 8px; }
@@ -353,7 +354,7 @@ html[data-theme="dark"] #hx .service-item { --svc: hsl(var(--h, 150) 70% 68%); -
     #hx .ward-name { font-size: 14px; }
     #hx .wc-ln { flex-wrap: wrap; gap: 4px; }
     #hx .wc-pc { font-size: 20px; }
-    #hx .service-item { padding: 8px 4px; }
+    #hx .service-item { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
     #hx *, #hx *::before { animation: none !important; transition: none !important; }
@@ -377,12 +378,14 @@ html[data-theme="dark"] #hx .hx-select select option { background: #1a201d; colo
 #hx .q-grid { grid-auto-rows: auto; row-gap: 14px; }
 #hx .q-tile { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 6px; align-content: start; }
 /* หัวสูงเท่ากันทุกช่อง (ชื่อ 1 บรรทัด + ป้ายสถานะ) — กล่อง OPD กับ ER ข้าง ๆ กันจึงตรงกันด้วย */
-#hx .q-top { min-height: 48px; justify-content: flex-start; }
-#hx .q-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* ชื่อบรรทัดเดียวเสมอ ตัวเลขจึงไม่ถูกดันลง */
+/* ชื่อกับป้ายสถานะอยู่บรรทัดเดียวกัน (ป้ายชิดขวา) · ช่องแคบจนไม่พอ ป้ายจึงลงบรรทัดใหม่ */
+#hx .q-top { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; min-height: 28px; }
+#hx .q-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hx .q-state { flex: none; white-space: nowrap; border-radius: 999px; }
 #hx .q-value { margin: 0; align-self: end; line-height: 1; white-space: nowrap; }
 #hx .q-meter { margin: 2px 0 0; align-self: center; }
 #hx .q-meter.is-empty { visibility: hidden; }
-#hx .q-sub { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--muted); opacity: .85; }
+#hx .q-sub { margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 
 /* ---------- รายรับ: คอลัมน์ยอดเงิน / ผลต่างกว้างคงที่ ทุกแถวตรงกัน ---------- */
 #hx .fin-row { grid-template-columns: minmax(0, 1fr) 7.5em 9.5em; }
@@ -469,7 +472,7 @@ html[data-theme="dark"] #hx .area-map .a-amp { stroke: #0b100e; }
 #hx .area-legend span:first-child { margin-right: 4px; } #hx .area-legend span:last-child { margin-left: 4px; }
 #hx .area-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 #hx .area-sum > div { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rim); background: var(--glass-2); }
-#hx .area-sum b { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
+#hx .area-sum b { display: block; font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
 #hx .area-sum span { font-size: 13px; color: var(--muted); }
 #hx .area-h { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
 #hx .area-h small { font-size: 12px; font-weight: 400; color: var(--muted); }

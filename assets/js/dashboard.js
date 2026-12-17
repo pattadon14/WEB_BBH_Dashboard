@@ -19,6 +19,12 @@ async function loadCard(config) {
                 Number(data.today).toLocaleString();
         }
 
+        // ยอดเดือนนี้ (วันที่ 1 ถึงวันนี้)
+        const month = document.getElementById(config.today.replace('-total', '-month'));
+        if (month && data.month_visit !== undefined) {
+            month.innerHTML = `เดือนนี้ <b>${Number(data.month_patient).toLocaleString()}</b> คน · <b>${Number(data.month_visit).toLocaleString()}</b> ${config.unit || 'ครั้ง'}`;
+        }
+
         // เทียบวันทำการเดียวกันของสัปดาห์ก่อน (API ข้ามวันหยุด) ถึงเวลาเดียวกัน — ลูกศรมากขึ้นสีแดง / น้อยลงสีเขียว (ตามที่ผู้ใช้กำหนด)
         // บรรทัดเดียว: ป้ายผลต่าง + วันที่เทียบ · ยอดของวันนั้นอยู่ใน tooltip
         const trend = document.getElementById(config.today.replace('-total', '-trend'));
@@ -43,7 +49,7 @@ async function loadCard(config) {
 function loadDashboard() {
 
     loadCard({ api: 'api/opd.php', today: 'opd-total' });
-    loadCard({ api: 'api/ipd.php', today: 'ipd-total' });
+    loadCard({ api: 'api/ipd.php', today: 'ipd-total', unit: 'ราย' });
     loadCard({ api: 'api/er.php', today: 'er-total' });
 
 }

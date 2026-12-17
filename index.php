@@ -49,9 +49,6 @@ $services = [
 
             <div class="hx-wrap">
 
-                <!-- ============ กลุ่ม: วันนี้ · ตอนนี้ ============ -->
-                <div class="hx-group"><b>วันนี้ · ตอนนี้</b></div>
-
                 <!-- ============ ตัวเลขหลักวันนี้ (assets/js/dashboard.js loadCard) ============ -->
                 <section class="glass hx-strip" aria-label="ตัวเลขหลักวันนี้">
 
@@ -61,6 +58,7 @@ $services = [
                         <div class="hx-big"><span id="opd-total">–</span><small>ครั้ง</small></div>
                         <!-- วันทำการเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน (prev_week ของ API การ์ด) -->
                         <span class="kpi-trend" id="opd-trend"></span>
+                        <span class="hx-sub" id="opd-month"></span>
                         <div class="hx-links">
                             <a href="pages/opd_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                             <a href="pages/opd_monitor.php" class="hx-go is-solid" aria-label="เปิด OPD Real-time Monitor"><i class="bi bi-live-broadcast" aria-hidden="true"></i> Real-time Monitor</a>
@@ -72,6 +70,7 @@ $services = [
                         <div class="hx-lbl"><i class="bi bi-ambulance" aria-hidden="true"></i>ผู้มารับบริการ ER วันนี้ <?= home_info_btn('er', 'ผู้มารับบริการ ER วันนี้') ?></div>
                         <div class="hx-big"><span id="er-total">–</span><small>ครั้ง</small></div>
                         <span class="kpi-trend" id="er-trend"></span>
+                        <span class="hx-sub" id="er-month"></span>
                         <div class="hx-links">
                             <a href="pages/ER_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
@@ -82,6 +81,7 @@ $services = [
                         <div class="hx-lbl"><i class="bi bi-hospital-bed" aria-hidden="true"></i>ผู้ป่วยในรับใหม่ (Admit) วันนี้ <?= home_info_btn('ipd', 'ผู้ป่วยในรับใหม่วันนี้') ?></div>
                         <div class="hx-big"><span id="ipd-total">–</span><small>ราย</small></div>
                         <span class="kpi-trend" id="ipd-trend"></span>
+                        <span class="hx-sub" id="ipd-month"></span>
                         <div class="hx-links">
                             <a href="pages/ipd_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
@@ -99,7 +99,7 @@ $services = [
                                 <i class="bi bi-stopwatch" aria-hidden="true"></i>
                                 <div>
                                     <h6 id="q-opd-title">เวลารอ OPD วันนี้ <?= home_info_btn('q_opd', 'เวลารอ OPD') ?></h6>
-                                    <p>Median นาทีต่อราย เทียบเป้า</p>
+                                    <p>Median นาทีต่อราย · ผ่านเกณฑ์เมื่อผู้ป่วยทันเป้า ≥ 80%</p>
                                 </div>
                             </div>
                             <a class="q-go" href="pages/opd_detail.php">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
@@ -153,6 +153,11 @@ $services = [
                                 <div><span>จำหน่ายวันนี้</span><b id="dchtoday">–</b></div>
                             </div>
                         </div>
+                        <div class="hx-rights" aria-label="ผู้ป่วยในตอนนี้แยกตามสิทธิ์">
+                            <div class="hx-mini"><span>สิทธิ์ UC</span><b id="uc">–</b></div>
+                            <div class="hx-mini"><span>ชำระ/เบิกได้</span><b id="mo">–</b></div>
+                            <div class="hx-mini"><span>สิทธิ์อื่น ๆ</span><b id="ot">–</b></div>
+                        </div>
                     </section>
 
                 </div>
@@ -167,8 +172,7 @@ $services = [
                     <!-- แสดง 8 บริการที่มากสุด (home.css) · ปุ่มด้านล่างแสดงทั้งหมด -->
                     <div class="hx-svc" id="service-container">
                         <?php foreach ($services as $i => [$key, $name, $icon]): ?>
-                            <?php /* สีประจำบริการ (ตามรายการ ไม่ใช่ตามอันดับ) — เฉดหมุนรอบวงสี 24° ต่อรายการ, home.css .service-item */ ?>
-                            <div class="service-item" style="--h: <?= ($i * 24 + 150) % 360 ?>">
+                            <div class="service-item">
                                 <div class="service-name"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= $name ?></span></div>
                                 <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span></div>
                                 <div class="hx-tr" aria-hidden="true"><i></i></div>
@@ -477,6 +481,7 @@ async function loadBedSummary() {
 
         document.getElementById('admittoday').textContent = fmt(data.admittoday) + ' ราย';
         document.getElementById('dchtoday').textContent = fmt(data.dchtoday) + ' ราย';
+        ['uc', 'mo', 'ot'].forEach(k => { document.getElementById(k).textContent = fmt(data[k]) + ' ราย'; });
 
         markUpdated();
     } catch (e) {
