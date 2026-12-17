@@ -82,6 +82,9 @@ const SK_GROUP_STEPS = ['gen' => ['wait_scr', 'wait_dr', 'dr', 'exit', 'cash', '
 const SK_GROUPS = ['gen' => 'ผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ)', 'proc' => 'กลุ่มที่มีทำหัตถการ', 'lab' => 'สั่ง Lab หลังพบแพทย์', 'pre' => 'เจาะ Lab ก่อนพบแพทย์'];
 // เป้าเฉพาะกลุ่ม (แทน SK_SLA): เจาะ Lab ก่อนพบแพทย์ รอผล Lab ≤ 60 นาที (ผู้ใช้กำหนด 12 ธ.ค. 2569)
 const SK_GROUP_TARGET = ['pre' => ['lab' => 60]];
+// เจาะ Lab ก่อนพบแพทย์: รอผล Lab นับจากลงทะเบียน (ผู้ป่วยมาเช้าเพื่อเจาะเลือด รอผล แล้วจึงซักประวัติ/พบแพทย์ — ผู้ใช้กำหนด 17 ธ.ค. 2569)
+// กลุ่มอื่น (สั่ง Lab หลังพบแพทย์) นับจากห้อง Lab รับสิ่งส่งตรวจ
+const SK_GROUP_DESC = ['pre' => ['lab' => 'ลงทะเบียน → ผล Lab ออก ยืนยันผลครบ']];
 // ขั้น → คอลัมน์รหัสจุดบริการใน CTE v (null = Lab จุดเดียว)
 const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep',
     'dr_lab' => 'dr_dep', 'redr' => 'dr_dep'];
@@ -129,7 +132,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $ig = 'opd_ignore_sql';
     $ner = "t.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')";   // แพทย์ ER ไม่ใช่ขั้นพบแพทย์ของ OPD   // ไม่นับแถวของแผนก admin (config/opd.php OPD_IGNORE_DEPS)
     $min = fn($a, $b, $max = SK_MAX_GAP) => "CASE WHEN EXTRACT(EPOCH FROM ($b - $a))/60.0 BETWEEN 0 AND $max THEN EXTRACT(EPOCH FROM ($b - $a))/60.0 END";
-    $steps = ['wait_scr' => ['reg', 'scr'], 'wait_dr' => ['scre', 'dr'], 'dr' => ['dr', 'dre'], 'lab' => ['lrc', 'lr'],
+    $steps = ['wait_scr' => ['reg', 'scr'], 'wait_dr' => ['scre', 'dr'], 'dr' => ['dr', 'dre'], 'lab' => ['lst', 'lr'],
         'exit' => ['eq', 'ef'], 'cash' => ['cq', 'cf'], 'rx' => ['rxin', 'rxout'], 'proc' => ['pq0', 'pa'], 'd2d' => ['reg', 'dr'],
         'dr_lab' => ['dr', 'lo'], 'redr' => ['lr', 'rq']];
     // คอลัมน์นาทีของแต่ละขั้น = m_<key> (ไม่ชนชื่อเวลาเช่น dr)
@@ -230,7 +233,9 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           SELECT o.*, CASE WHEN t.scx < t.dr AND t.scx < COALESCE(t.scr0, t.dr) THEN t.scx ELSE t.scr0 END scr, t.dr, t.dre, v0.rxin, t.fin, GREATEST(COALESCE(CASE WHEN t.scx < t.dr AND t.scx < COALESCE(t.scr0, t.dr) THEN CASE WHEN t.scx_end <= t.dr THEN t.scx_end END
               WHEN t.scr0_end <= t.dr THEN t.scr0_end END, se.scre)
               -- เจาะ Lab ก่อนพบแพทย์: พร้อมพบแพทย์เมื่อผลออกแล้วด้วย (เวลารอผลอยู่ในขั้นรอผล Lab)
-              , CASE WHEN lb.lo < t.dr AND lb.lr <= t.dr THEN lb.lr END) scre, lb.lo, lb.lrc, lb.lr, q.eq, q.ef, q.cq, q.cf,
+              , CASE WHEN lb.lo < t.dr AND lb.lr <= t.dr THEN lb.lr END) scre, lb.lo, lb.lr,
+            -- เริ่มรอผล Lab: เจาะ Lab ก่อนพบแพทย์ (กลุ่ม pre) = ลงทะเบียน, อื่น ๆ = ห้อง Lab รับสิ่งส่งตรวจ
+            CASE WHEN lb.lo IS NOT NULL AND NOT COALESCE(lb.lo >= t.dr, false) THEN o.reg ELSE lb.lrc END lst, q.eq, q.ef, q.cq, q.cf,
             -- จบ: ห้องจ่ายยาส่งกลับบ้าน (999) หรือส่งไปจุดอื่น = คิวแรกหลังเริ่มที่ไม่ใช่ห้องยา
             (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z CROSS JOIN p
               WHERE z.vn = o.vn AND z.queue_datetime >= v0.rxin AND NOT z.depcode = ANY(p.rx) AND {$ig('z.depcode')}) rxout,
@@ -329,6 +334,7 @@ function sk_steps(?array $s, string $g): array
     $def = array_column(SK_SLA, null, 0);
     foreach (SK_GROUP_STEPS[$g] as $k) {   // ลำดับตามเส้นทางของกลุ่ม
         [, $label, $desc, $target] = $def[$k];
+        $desc = SK_GROUP_DESC[$g][$k] ?? $desc;
         $target = SK_GROUP_TARGET[$g][$k] ?? $target;
         $n = (int) ($s["{$k}_n"] ?? 0);
         $out[] = ['key' => $k, 'label' => $label, 'desc' => $desc, 'target' => $target, 'n' => $n,
@@ -356,7 +362,7 @@ $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 // dep = คลินิก (main_dep แผนกที่ลงทะเบียน) ในการ์ด SLA — รับเฉพาะรหัสในชุด OPD (ใช้ทำ cache key ด้วย)
 $dep = in_array($_GET['dep'] ?? '', OPD_MAIN_DEPS, true) ? $_GET['dep'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v37_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v38_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
