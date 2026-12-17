@@ -322,6 +322,21 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
     #hx .hx-lay, #hx .hx-q, #hx .fin-body { grid-template-columns: minmax(0, 1fr); }
     #hx .fin-split { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* แท็บเล็ต: การ์ดบน 3 ใบ เรียงเป็นแถวนอน (ชื่อบน · ตัวเลขซ้าย ผลต่าง/เดือนนี้กลาง · ปุ่มขวา) แทน 3 คอลัมน์ที่แคบ */
+@media (min-width: 576px) and (max-width: 1199.98px) {
+    #hx .hx-strip { grid-template-columns: minmax(0, 1fr); }
+    #hx .hx-kpi {
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 16px 22px;
+        grid-template-areas: "lbl lbl links" "big trend links" "big month links";
+        border-right: 0; border-bottom: 1px solid var(--line);
+    }
+    #hx .hx-kpi:last-child { border-bottom: 0; }
+    #hx .hx-kpi > .hx-lbl { grid-area: lbl; }
+    #hx .hx-kpi > .hx-big { grid-area: big; margin: 0; }
+    #hx .hx-kpi > .kpi-trend { grid-area: trend; align-self: end; }
+    #hx .hx-kpi > .hx-sub { grid-area: month; align-self: start; }
+    #hx .hx-kpi > .hx-links { grid-area: links; flex-direction: column; align-items: stretch; margin: 0; padding: 0; }
+}
 /* แท็บเล็ต: 2 คอลัมน์ ให้ป้ายสถานะอยู่บรรทัดเดียวกับชื่อช่อง และหอ 10 ใบ / บริการ 8 ใบ เต็มทุกแถว (ไม่มีแถวเศษ) */
 @media (max-width: 991.98px) {
     #hx .q-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
