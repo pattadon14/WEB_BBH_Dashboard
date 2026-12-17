@@ -16,22 +16,23 @@ function home_info_btn(string $key, string $label): string
 }
 
 // การ์ดบริการอื่น ๆ: key = key ของ api/service_summary_today.php (<key>_total) = id ตัวเลขที่ service_detail.js ใช้เปิดรายละเอียด
+// [key, ชื่อ, ไอคอน, ตัวเลขนับอะไร (ตามนิยามใน config/services.php), หน่วย]
 $services = [
-    ['scope', 'ห้องส่องกล้อง', 'bi-endoscopy'],
-    ['or', 'ห้องผ่าตัด', 'bi-surgical-scalpel'],
-    ['pt', 'กายภาพบำบัด', 'bi-physical-therapist'],
-    ['thai', 'แพทย์แผนไทย', 'bi-thai-herbal-compress-ball'],
-    ['dent', 'ทันตกรรม', 'bi-tooth'],
-    ['hemo', 'ไตเทียม', 'bi-kidneys'],
-    ['wound', 'ห้องทำแผล-ฉีดยา', 'bi-bandage'],
-    ['us', 'อัลตราซาวน์', 'bi-ultrasound-scan'],
-    ['observe', 'Observe ER', 'bi-examination-couch'],
-    ['xray', 'X-Ray', 'bi-x-ray-film'],
-    ['lr', 'LR', 'bi-pregnant-person'],
-    ['lab', 'Lab', 'bi-test-tube'],
-    ['ct', 'CT Scan', 'bi-ct-scanner'],
-    ['cashier', 'ห้องเก็บเงิน', 'bi-checkout-counter'],
-    ['rights', 'ศูนย์พิทักษ์สิทธิ์', 'bi-balance-scale'],
+    ['scope', 'ห้องส่องกล้อง', 'bi-endoscopy', 'ผู้ป่วยส่องกล้อง', 'คน'],
+    ['or', 'ห้องผ่าตัด', 'bi-surgical-scalpel', 'เคสผ่าตัด (ไม่นับที่ยกเลิก)', 'เคส'],
+    ['pt', 'กายภาพบำบัด', 'bi-physical-therapist', 'แผนการรักษากายภาพ', 'ราย'],
+    ['thai', 'แพทย์แผนไทย', 'bi-thai-herbal-compress-ball', 'ผู้ป่วยรับบริการแผนไทย', 'ราย'],
+    ['dent', 'ทันตกรรม', 'bi-tooth', 'ผู้ป่วยทำฟัน', 'ราย'],
+    ['hemo', 'ไตเทียม', 'bi-kidneys', 'ผู้ป่วยฟอกไต', 'ราย'],
+    ['wound', 'ห้องทำแผล-ฉีดยา', 'bi-bandage', 'ผู้ป่วยทำแผล/ฉีดยา', 'ราย'],
+    ['us', 'อัลตราซาวน์', 'bi-ultrasound-scan', 'ผู้ป่วยส่งตรวจอัลตราซาวน์', 'ราย'],
+    ['observe', 'Observe ER', 'bi-examination-couch', 'ผู้ป่วยสังเกตอาการ', 'คน'],
+    ['xray', 'X-Ray', 'bi-x-ray-film', 'ผู้ป่วยส่งเอกซเรย์', 'ราย'],
+    ['lr', 'LR', 'bi-pregnant-person', 'ผู้ป่วยห้องคลอด', 'คน'],
+    ['lab', 'Lab', 'bi-test-tube', 'ผู้ป่วยส่งตรวจแล็บ', 'ราย'],
+    ['ct', 'CT Scan', 'bi-ct-scanner', 'ผู้ป่วยส่งตรวจ CT', 'ราย'],
+    ['cashier', 'ห้องเก็บเงิน', 'bi-checkout-counter', 'ผู้ป่วยผ่านจุดการเงิน', 'ราย'],
+    ['rights', 'ศูนย์พิทักษ์สิทธิ์', 'bi-balance-scale', 'ผู้มาติดต่อเรื่องสิทธิ์', 'ราย'],
 ];
 
 ?>
@@ -166,16 +167,19 @@ $services = [
                 <section class="glass hx-sec" aria-labelledby="hx-svc-title">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <small class="hx-unit">(ราย)</small> <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
+                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
+                            <p>เรียงจากมากไปน้อย · เทียบวันทำการเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน</p>
                         </div>
                     </div>
                     <!-- แสดง 8 บริการที่มากสุด (home.css) · ปุ่มด้านล่างแสดงทั้งหมด -->
                     <div class="hx-svc" id="service-container">
-                        <?php foreach ($services as $i => [$key, $name, $icon]): ?>
+                        <?php foreach ($services as [$key, $name, $icon, $what, $unit]): ?>
+                            <!-- ชื่อ / ตัวเลข+หน่วย / นับอะไร / เทียบวันทำการสัปดาห์ก่อน (svc-cmp เติมใน loadServiceSummary) -->
                             <div class="service-item">
                                 <div class="service-name"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= $name ?></span></div>
-                                <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span></div>
-                                <div class="hx-tr" aria-hidden="true"><i></i></div>
+                                <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span><small><?= $unit ?></small></div>
+                                <div class="svc-what"><?= $what ?></div>
+                                <div class="svc-cmp" id="<?= $key ?>_cmp"></div>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -533,7 +537,7 @@ async function loadWardBed() {
             if (w.ward !== HOME_WARD) lv[level]++;
             // การ์ดสั้น: ชื่อ / % / แถบ / ผู้ป่วย/เตียง · คำสถานะและเตียงว่าง/เกินอยู่ใน tooltip + aria-label (สีบอกระดับ คู่กับป้ายสรุปด้านบน)
             // .ward-card + .ward-name (ชื่อตรงกับ API) — login.js ใช้หา Ward แล้วเปิดหน้ารายละเอียด
-            return `<div class="ward-card is-${level}" tabindex="0" role="link" title="${label} · ${free}" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ${free} ดูรายละเอียดหอผู้ป่วย">
+            return `<div class="ward-card is-${level}" tabindex="0" role="link" title="${esc(w.name)} · ${label} · ${free}" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ${free} ดูรายละเอียดหอผู้ป่วย">
                 <div class="wc-hd"><i class="bi ${wardIcon(w.name)}" aria-hidden="true"></i><div class="ward-name">${esc(w.name)}</div></div>
                 <div class="wc-ln"><span class="wc-pc">${rate.toFixed(1)}%</span><span class="wc-ft"><b>${fmt(admit)}</b>/${fmt(beds)}</span></div>
                 <div class="hx-tr" aria-hidden="true"><i style="--w:${Math.min(rate, 100) / 100}"></i></div>
@@ -561,11 +565,18 @@ async function loadServiceSummary() {
         const box = document.getElementById('service-container');
 
         // key ของ API (<บริการ>_total) = id ตัวเลขในการ์ด · เรียงมากไปน้อย (stable: เท่ากันคงลำดับเดิม) · 0 = สีเทา
+        // บรรทัดเทียบ = วันทำการเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน (<key>_prev) · มากขึ้น = แดง น้อยลง = เขียว เหมือนการ์ดบน
+        const day = data.prev_date ? new Date(data.prev_date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
         const rows = [...box.children].map(el => [el, Number(data[el.querySelector('.service-total').id]) || 0]);
-        const max = Math.max(1, ...rows.map(r => r[1]));
         rows.sort((a, b) => b[1] - a[1]).forEach(([el, n]) => {
+            const key = el.querySelector('.service-total').id.replace(/_total$/, '');
+            const prev = data[key + '_prev'];
             el.querySelector('.service-total').textContent = fmt(n);
-            el.querySelector('.hx-tr > i').style.setProperty('--w', (n / max).toFixed(4));   // แถบ = สัดส่วนเทียบบริการที่มากที่สุด
+            const diff = n - prev;
+            el.querySelector('.svc-cmp').innerHTML = prev === undefined ? ''
+                : (diff === 0 ? '<span class="kpi-chip">เท่าเดิม</span>'
+                    : `<span class="kpi-chip ${diff > 0 ? 'is-up' : 'is-down'}"><i class="fa-solid fa-arrow-${diff > 0 ? 'up' : 'down'}" aria-hidden="true"></i><span class="visually-hidden">${diff > 0 ? 'มากกว่า' : 'น้อยกว่า'}</span>${fmt(Math.abs(diff))}</span>`)
+                + `<span class="kpi-prev">${fmt(prev)} เมื่อ ${day}</span>`;
             el.classList.toggle('is-zero', n === 0);
             box.appendChild(el);
         });

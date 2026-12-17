@@ -203,7 +203,10 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 
 /* ---------- หอผู้ป่วย ---------- */
 /* 10 หอ: 5 คอลัมน์ = 2 แถวเต็ม (ไม่มีแถวเศษ) · จอกลาง 2 คอลัมน์ · มือถือ 1 คอลัมน์ (ดู responsive) */
-#hx .hx-wards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+#hx .hx-wards { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }   /* กว้างพอให้ชื่อหอบรรทัดเดียว จำนวนคอลัมน์ตามพื้นที่ */
+/* กล่องกว้างพอ: 5 คอลัมน์ = 10 หอ 2 แถวเต็ม (วัดจากความกว้างกล่อง ไม่ใช่จอ เพราะข้างขวามีกล่องเตียง) */
+#hx .hx-sec:has(> .hx-wards) { container-type: inline-size; }
+@container (min-width: 1000px) { #hx .hx-wards { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 #hx .ward-card {
     position: relative; display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 10px; margin: 0; padding: 16px;
     background: var(--glass); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
@@ -212,17 +215,17 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 }
 #hx .ward-card:hover { transform: translateY(-2px); }
 #hx .ward-card::before, #hx .ward-card::after { display: none; }
-#hx .wc-hd { display: flex; align-items: center; gap: 10px; min-width: 0; }
-#hx .wc-hd > i { width: 36px; height: 36px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; }
-#hx .ward-card.is-warm .wc-hd > i { background: var(--warn-bg); color: var(--warn); }
-#hx .ward-card.is-hot .wc-hd > i { background: var(--bad-bg); color: var(--bad); }
-/* ชื่อยาวขึ้นได้ 2 บรรทัด (ไม่ตัด …) ความสูงคงที่ ให้การ์ดทุกใบแนวเดียวกัน */
+#hx .wc-hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#hx .wc-hd > i { flex: none; color: var(--accent-ink); font-size: 15px; }   /* ไอคอนเล็กไม่มีกรอบ ให้ชื่อหอได้พื้นที่เต็ม */
+#hx .ward-card.is-warm .wc-hd > i { color: var(--warn); }
+#hx .ward-card.is-hot .wc-hd > i { color: var(--bad); }
+/* ชื่อบรรทัดเดียว (ยาวเกินตัด … ชื่อเต็มอยู่ใน tooltip ของการ์ด) การ์ดทุกใบสูงเท่ากัน */
 #hx .ward-name {
-    min-width: 0; min-height: 2.6em; padding: 0; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; align-content: center;
-    font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: break-word;
+    min-width: 0; padding: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink);
 }
-#hx .wc-ln { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-#hx .wc-pc { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#hx .wc-ln { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#hx .wc-pc { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 #hx .ward-card.is-warm .wc-pc { color: var(--warn); }
 #hx .ward-card.is-hot .wc-pc { color: var(--bad); }
 /* ผู้ป่วย/เตียง ข้าง % (คำสถานะ/เตียงว่างอยู่ใน tooltip) */
@@ -233,7 +236,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .hx-more { display: block; margin: 14px auto 0; min-height: 36px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 #hx .hx-more:hover { background: var(--accent-strong); color: var(--on-accent); }
 #hx .hx-more:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
-#hx .hx-unit { font-size: .7em; font-weight: 500; color: var(--muted); }
 #hx .ward-card small { margin-top: -6px; font-size: 12px; color: var(--muted); }
 #hx .hx-tr { height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; }
 #hx .hx-tr > i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transform-origin: left; transform: scaleX(var(--w, 0)); }
@@ -241,26 +243,25 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .ward-card.is-hot .hx-tr > i { background: var(--bad-line); }
 
 /* ---------- บริการอื่น ๆ (service_detail.js เปิดหน้าต่างเมื่อคลิก) ---------- */
-/* การ์ดเล็กเรียงมากไปน้อย 4 คอลัมน์ (8 อันดับ = 2 แถว) สีเดียวทั้งชุด: ชื่อ (ไอคอนเล็ก) / ตัวเลข / แถบสัดส่วนเทียบบริการที่มากสุด
-   จอกลาง 3 คอลัมน์ · มือถือ 2 คอลัมน์ */
+/* การ์ดเล็กเรียงมากไปน้อย 4 คอลัมน์ (8 อันดับ = 2 แถว) สีเดียวทั้งชุด:
+   ชื่อ (ไอคอน) / ตัวเลข + หน่วย / นับอะไร / เทียบวันทำการเดียวกันของสัปดาห์ก่อน · จอกลาง 3 คอลัมน์ · มือถือ 2 คอลัมน์ */
 #hx .hx-svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 #hx .service-item {
-    display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 8px; margin: 0; padding: 14px 16px;
+    display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; gap: 4px; margin: 0; padding: 14px 16px;
     background: var(--glass-2); border: 1px solid var(--rim); border-radius: 16px; box-shadow: none;
     color: var(--ink); cursor: pointer; transition: border-color .2s ease, background-color .2s ease;
 }
 #hx .service-item:hover { transform: none; border-color: var(--accent); }
 #hx .service-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#hx .service-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--muted); }
-#hx .service-name { align-items: flex-start; }
-#hx .service-name i { margin-top: .2em; }
-#hx .service-name span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-#hx .service-name i { flex: none; margin: 0; font-size: 15px; color: var(--accent-ink); }
-#hx .service-item .hx-tr { height: 4px; }
-#hx .service-item .hx-tr > i { background: var(--accent); }
-#hx .svc-num { display: flex; align-items: baseline; gap: 4px; }
-#hx .service-total { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 24px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-#hx .service-item.is-zero .service-total, #hx .service-item.is-zero .service-name i { color: var(--muted); }
+#hx .service-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 4px; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+#hx .service-name span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hx .service-name i { flex: none; margin: 0; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; background: var(--accent-soft); color: var(--accent-ink); }
+#hx .svc-num { display: flex; align-items: baseline; gap: 5px; }
+#hx .svc-num small { font-size: 14px; color: var(--muted); }
+#hx .service-total { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 24px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+#hx .svc-what { font-size: 13px; line-height: 1.35; color: var(--muted); }
+#hx .svc-cmp { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; align-self: end; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#hx .service-item.is-zero .service-total { color: var(--muted); }
 
 /* ---------- Heatmap (Highcharts ใน dashboard.js · พื้นทึบเพราะ scrollablePlotArea ใช้พื้นหลังทึบ) ---------- */
 #hx .hx-hm { padding: 24px; border-radius: 22px; min-width: 0; }   /* พื้นกระจกจาก .glass · heatmap วาดพื้นโปร่ง (dashboard.js) */
@@ -318,9 +319,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .is-enter .rf, #hx .is-enter .ln-cur { stroke-dashoffset: 0; animation: hx-draw 1.4s ease-out both; }
 
 /* ---------- responsive ---------- */
-@media (max-width: 1279.98px) {
-    #hx .hx-wards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 1199.98px) {
     #hx .hx-lay, #hx .hx-q, #hx .fin-body { grid-template-columns: minmax(0, 1fr); }
     #hx .hx-svc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -348,12 +346,13 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 @media (max-width: 575.98px) {
     #hx .hx-svc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     /* มือถือคง 2 คอลัมน์ (10 หอ = 5 แถว) ย่อการ์ดให้พอดี */
+    #hx .hx-wards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #hx .ward-card { padding: 12px; gap: 8px; }
     #hx .wc-hd { gap: 8px; }
-    #hx .wc-hd > i { width: 30px; height: 30px; font-size: 13px; }
-    #hx .ward-name { font-size: 14px; }
+    #hx .wc-hd > i { font-size: 13px; }
+    #hx .ward-name { font-size: 13px; }
     #hx .wc-ln { flex-wrap: wrap; gap: 4px; }
-    #hx .wc-pc { font-size: 20px; }
+    #hx .wc-pc { font-size: 18px; }
     #hx .service-item { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -443,7 +442,7 @@ html[data-theme="dark"] #hx .hx-select select option { background: #1a201d; colo
 }
 
 /* การ์ดหอ: ชื่อหอจางและบางลง ช่องไฟกว้างขึ้น · % ไม่หนาเกิน */
-#hx .ward-name { font-weight: 500; color: var(--muted); letter-spacing: .04em; }
+#hx .ward-name { font-weight: 500; color: var(--muted); letter-spacing: 0; }
 #hx .wc-pc { font-weight: 600; }
 /* ---------- ผู้มารับบริการตามพื้นที่ตำบล (index.php #hx-area · assets/js/home_area.js) ----------
    สีระดับ a-l0 (ไม่มีผู้ป่วย) … a-l5 (มากสุด, สเกลรากที่สอง) · โทนเขียวเดียวไล่อ่อน→เข้ม · ชื่อตำบลบนสีเข้ม (ระดับ 4–5) ใช้ตัวขาว */
