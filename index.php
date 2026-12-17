@@ -49,6 +49,9 @@ $services = [
 
             <div class="hx-wrap">
 
+                <!-- ============ กลุ่ม: วันนี้ · ตอนนี้ ============ -->
+                <div class="hx-group"><b>วันนี้ · ตอนนี้</b><span>สถานการณ์ระหว่างวัน อัปเดตอัตโนมัติ</span></div>
+
                 <!-- ============ ตัวเลขหลักวันนี้ (assets/js/dashboard.js loadCard) ============ -->
                 <section class="glass hx-strip" aria-label="ตัวเลขหลักวันนี้">
 
@@ -89,57 +92,6 @@ $services = [
 
                 </section>
 
-                <!-- ============ แนวโน้มปีงบ + เตียง ============ -->
-                <div class="hx-lay">
-
-                    <!-- api/service_trend.php?year= (นับ visit ทุกแผนก OPD รายเดือน — นิยามเดียวกับกราฟแนวโน้มหน้า OPD) -->
-                    <section class="glass hx-sec hx-chart" aria-labelledby="hx-trend-title">
-                        <div class="hx-sec-h">
-                            <div>
-                                <h2 id="hx-trend-title">แนวโน้มผู้ป่วยนอกรายเดือน</h2>
-                                <p id="hx-trend-sum">กำลังโหลด…</p>
-                            </div>
-                            <div class="hx-tools">
-                                <!-- ตัวเลือกปีงบ (ตัวเลือกสร้างใน loadTrend) — เทียบกับปีงบก่อนหน้าของปีที่เลือกเสมอ -->
-                                <label class="hx-select">
-                                    <span class="visually-hidden">ปีงบประมาณ</span>
-                                    <i class="fa-solid fa-calendar" aria-hidden="true"></i>
-                                    <select id="hx-trend-fy" aria-label="เลือกปีงบประมาณ"></select>
-                                </label>
-                                <a href="pages/opd_detail.php" class="hx-go">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-                            </div>
-                        </div>
-                        <svg id="hx-trend" role="img" aria-label="กราฟจำนวนผู้ป่วยนอกรายเดือน ปีงบประมาณที่เลือกเทียบปีก่อน"></svg>
-                        <div class="hx-legend" id="hx-trend-legend"></div>
-                    </section>
-
-                    <!-- api/bed_summary.php (ไม่นับ Home Ward) -->
-                    <section class="glass hx-sec" aria-labelledby="hx-bed-title">
-                        <div class="hx-sec-h">
-                            <div>
-                                <h2 id="hx-bed-title">เตียงผู้ป่วยใน <?= home_info_btn('beds', 'สถิติผู้ป่วยในวันนี้') ?></h2>
-                                <p>อัตราครองเตียงทั้ง รพ. ตอนนี้</p>
-                            </div>
-                            <span class="chip" id="hx-bed-chip"></span>
-                        </div>
-                        <div class="hx-ring" id="hx-ring">
-                            <svg viewBox="0 0 136 136" id="hx-ring-svg" aria-hidden="true"></svg>
-                            <div class="hx-kv">
-                                <div><span id="wblank-label">เตียงว่าง</span><b id="wblank">–</b></div>
-                                <div><span>รับใหม่วันนี้</span><b id="admittoday">–</b></div>
-                                <div><span>จำหน่ายวันนี้</span><b id="dchtoday">–</b></div>
-                                <div><span>เตียงทั้งหมด</span><b id="bedcount">–</b></div>
-                            </div>
-                        </div>
-                        <div class="hx-rights" aria-label="ผู้ป่วยในตอนนี้แยกตามสิทธิ์">
-                            <div class="hx-mini"><span>สิทธิ์ UC</span><b id="uc">–</b></div>
-                            <div class="hx-mini"><span>ชำระ/เบิกได้</span><b id="mo">–</b></div>
-                            <div class="hx-mini"><span>สิทธิ์อื่น ๆ</span><b id="ot">–</b></div>
-                        </div>
-                    </section>
-
-                </div>
-
                 <!-- ============ คุณภาพบริการวันนี้ (assets/js/home_quality.js) ============
                      ใช้ API ชุดเดียวกับหน้ารายละเอียด ตัวเลขจึงตรงกัน: OPD = api/opd_service_kpi.php (แท็บเวลารอ),
                      ER = api/er_los.php (สถานะตอนนี้) + er_d2d.php + er_today_summary.php -->
@@ -172,6 +124,108 @@ $services = [
                         <div class="q-grid" id="q-er" aria-live="polite"><p class="q-msg">กำลังโหลด…</p></div>
                     </section>
                 </div>
+
+                <!-- ============ เตียง: รายหอ + ภาพรวมทั้ง รพ. ============ -->
+                <div class="hx-lay">
+
+                    <!-- ============ สถานะเตียงรายหอผู้ป่วย (api/index_ward_bed.php · คลิกการ์ด = login.js เปิดหน้า Ward) ============ -->
+                    <section class="glass hx-sec" aria-labelledby="hx-ward-title">
+                        <div class="hx-sec-h">
+                            <div>
+                                <h2 id="hx-ward-title"><i class="bi bi-hospital" aria-hidden="true"></i>สถานะเตียงรายหอผู้ป่วย <?= home_info_btn('wards', 'สถานะเตียงรายหอผู้ป่วย') ?></h2>
+                                <p>เรียงจากหอที่แน่นที่สุด คลิกเพื่อดูรายละเอียด</p>
+                            </div>
+                            <div class="hx-count" id="ward-sum"></div>
+                        </div>
+                        <div class="hx-wards" id="ward-container" aria-live="polite"></div>
+                    </section>
+
+                    <!-- api/bed_summary.php (ไม่นับ Home Ward) -->
+                    <section class="glass hx-sec" aria-labelledby="hx-bed-title">
+                        <div class="hx-sec-h">
+                            <div>
+                                <h2 id="hx-bed-title">เตียงผู้ป่วยใน <?= home_info_btn('beds', 'สถิติผู้ป่วยในวันนี้') ?></h2>
+                                <p>อัตราครองเตียงทั้ง รพ. ตอนนี้</p>
+                            </div>
+                            <span class="chip" id="hx-bed-chip"></span>
+                        </div>
+                        <div class="hx-ring" id="hx-ring">
+                            <svg viewBox="0 0 136 136" id="hx-ring-svg" aria-hidden="true"></svg>
+                            <div class="hx-kv">
+                                <div><span id="wblank-label">เตียงว่าง</span><b id="wblank">–</b></div>
+                                <div><span>รับใหม่วันนี้</span><b id="admittoday">–</b></div>
+                                <div><span>จำหน่ายวันนี้</span><b id="dchtoday">–</b></div>
+                                <div><span>เตียงทั้งหมด</span><b id="bedcount">–</b></div>
+                            </div>
+                        </div>
+                        <div class="hx-rights" aria-label="ผู้ป่วยในตอนนี้แยกตามสิทธิ์">
+                            <div class="hx-mini"><span>สิทธิ์ UC</span><b id="uc">–</b></div>
+                            <div class="hx-mini"><span>ชำระ/เบิกได้</span><b id="mo">–</b></div>
+                            <div class="hx-mini"><span>สิทธิ์อื่น ๆ</span><b id="ot">–</b></div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- ============ บริการอื่น ๆ วันนี้ (api/service_summary_today.php · คลิก = service_detail.js) ============ -->
+                <section class="glass hx-sec" aria-labelledby="hx-svc-title">
+                    <div class="hx-sec-h">
+                        <div>
+                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
+                            <p>เรียงจากมากไปน้อย คลิกเพื่อดูรายละเอียด</p>
+                        </div>
+                    </div>
+                    <div class="hx-svc" id="service-container">
+                        <?php foreach ($services as $i => [$key, $name, $icon]): ?>
+                            <?php /* สีประจำบริการ (ตามรายการ ไม่ใช่ตามอันดับ) — เฉดหมุนรอบวงสี 24° ต่อรายการ, home.css .service-item */ ?>
+                            <div class="service-item" style="--h: <?= ($i * 24 + 150) % 360 ?>">
+                                <div class="service-name"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= $name ?></span></div>
+                                <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span><small>ราย</small></div>
+                                <div class="hx-tr" aria-hidden="true"><i></i></div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+
+                <!-- ============ ความหนาแน่นแต่ละแผนกตามช่วงเวลา (Highcharts ใน dashboard.js) ============ -->
+                <section class="glass hx-hm" aria-labelledby="hx-hm-title">
+                    <div class="hx-sec-h">
+                        <div>
+                            <h2 id="hx-hm-title"><i class="bi bi-flame" aria-hidden="true"></i>ภาระงานแต่ละแผนกตามช่วงเวลา วันนี้ <?= home_info_btn('heatmap', 'ภาระงานแต่ละแผนก') ?></h2>
+                            <p>ผู้ป่วยรายชั่วโมงของแต่ละแผนก สีเข้ม = มาก</p>
+                        </div>
+                    </div>
+                    <div class="hx-hm-k">
+                        <div class="hx-mini"><span>ชั่วโมงที่แออัดสุด</span><b id="hm-peak-hour">–</b></div>
+                        <div class="hx-mini"><span>แผนกที่แออัดสุดวันนี้</span><b id="hm-peak-dept">–</b></div>
+                        <button type="button" id="hm-toggle" aria-controls="heatmap-chart" hidden></button>
+                    </div>
+                    <div id="heatmap-chart" style="min-height:400px;"></div>
+                </section>
+
+                <!-- ============ กลุ่ม: ภาพรวมและแนวโน้ม ============ -->
+                <div class="hx-group"><b>ภาพรวมและแนวโน้ม</b><span>รายเดือน / ปีงบประมาณ</span></div>
+
+                <!-- api/service_trend.php?year= (นับ visit ทุกแผนก OPD รายเดือน — นิยามเดียวกับกราฟแนวโน้มหน้า OPD) -->
+                <section class="glass hx-sec hx-chart" aria-labelledby="hx-trend-title">
+                    <div class="hx-sec-h">
+                        <div>
+                            <h2 id="hx-trend-title">แนวโน้มผู้ป่วยนอกรายเดือน</h2>
+                            <p id="hx-trend-sum">กำลังโหลด…</p>
+                        </div>
+                        <div class="hx-tools">
+                            <!-- ตัวเลือกปีงบ (ตัวเลือกสร้างใน loadTrend) — เทียบกับปีงบก่อนหน้าของปีที่เลือกเสมอ -->
+                            <label class="hx-select">
+                                <span class="visually-hidden">ปีงบประมาณ</span>
+                                <i class="fa-solid fa-calendar" aria-hidden="true"></i>
+                                <select id="hx-trend-fy" aria-label="เลือกปีงบประมาณ"></select>
+                            </label>
+                            <a href="pages/opd_detail.php" class="hx-go">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                    </div>
+                    <svg id="hx-trend" role="img" aria-label="กราฟจำนวนผู้ป่วยนอกรายเดือน ปีงบประมาณที่เลือกเทียบปีก่อน"></svg>
+                    <div class="hx-legend" id="hx-trend-legend"></div>
+                </section>
 
                 <!-- ============ รายรับตามสิทธิ รายเดือน/รายปีงบ เทียบ 2 ช่วง (api/finance_income_pttype.php · ต้อง login) ============ -->
                 <section class="glass hx-sec hx-fin" aria-labelledby="hx-fin-title">
@@ -236,54 +290,6 @@ $services = [
                         </div>
                     </div>
                     <p class="area-note" id="hx-area-note"></p>
-                </section>
-
-                <!-- ============ สถานะเตียงรายหอผู้ป่วย (api/index_ward_bed.php · คลิกการ์ด = login.js เปิดหน้า Ward) ============ -->
-                <section class="glass hx-sec" aria-labelledby="hx-ward-title">
-                    <div class="hx-sec-h">
-                        <div>
-                            <h2 id="hx-ward-title"><i class="bi bi-hospital" aria-hidden="true"></i>สถานะเตียงรายหอผู้ป่วย <?= home_info_btn('wards', 'สถานะเตียงรายหอผู้ป่วย') ?></h2>
-                            <p>เรียงจากหอที่แน่นที่สุด คลิกเพื่อดูรายละเอียด</p>
-                        </div>
-                        <div class="hx-count" id="ward-sum"></div>
-                    </div>
-                    <div class="hx-wards" id="ward-container" aria-live="polite"></div>
-                </section>
-
-                <!-- ============ บริการอื่น ๆ วันนี้ (api/service_summary_today.php · คลิก = service_detail.js) ============ -->
-                <section class="glass hx-sec" aria-labelledby="hx-svc-title">
-                    <div class="hx-sec-h">
-                        <div>
-                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
-                            <p>เรียงจากมากไปน้อย คลิกเพื่อดูรายละเอียด</p>
-                        </div>
-                    </div>
-                    <div class="hx-svc" id="service-container">
-                        <?php foreach ($services as $i => [$key, $name, $icon]): ?>
-                            <?php /* สีประจำบริการ (ตามรายการ ไม่ใช่ตามอันดับ) — เฉดหมุนรอบวงสี 24° ต่อรายการ, home.css .service-item */ ?>
-                            <div class="service-item" style="--h: <?= ($i * 24 + 150) % 360 ?>">
-                                <div class="service-name"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= $name ?></span></div>
-                                <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span><small>ราย</small></div>
-                                <div class="hx-tr" aria-hidden="true"><i></i></div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </section>
-
-                <!-- ============ ความหนาแน่นแต่ละแผนกตามช่วงเวลา (Highcharts ใน dashboard.js) ============ -->
-                <section class="glass hx-hm" aria-labelledby="hx-hm-title">
-                    <div class="hx-sec-h">
-                        <div>
-                            <h2 id="hx-hm-title"><i class="bi bi-flame" aria-hidden="true"></i>ภาระงานแต่ละแผนกตามช่วงเวลา วันนี้ <?= home_info_btn('heatmap', 'ภาระงานแต่ละแผนก') ?></h2>
-                            <p>ผู้ป่วยรายชั่วโมงของแต่ละแผนก สีเข้ม = มาก</p>
-                        </div>
-                    </div>
-                    <div class="hx-hm-k">
-                        <div class="hx-mini"><span>ชั่วโมงที่แออัดสุด</span><b id="hm-peak-hour">–</b></div>
-                        <div class="hx-mini"><span>แผนกที่แออัดสุดวันนี้</span><b id="hm-peak-dept">–</b></div>
-                        <button type="button" id="hm-toggle" aria-controls="heatmap-chart" hidden></button>
-                    </div>
-                    <div id="heatmap-chart" style="min-height:400px;"></div>
                 </section>
 
                 <!-- เครดิตตามเงื่อนไข IconSaga Free License (ไอคอนใน assets/img/iconsaga/) -->

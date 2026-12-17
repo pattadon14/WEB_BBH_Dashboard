@@ -130,6 +130,11 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 
 /* ---------- แนวโน้ม + เตียง ---------- */
 #hx .hx-lay { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; }
+/* หัวกลุ่ม: วันนี้ · ตอนนี้ / ภาพรวมและแนวโน้ม (index.php) */
+#hx .hx-group { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 12px 4px -8px; }
+#hx .hx-group:first-child { margin-top: 0; }
+#hx .hx-group b { font-size: 18px; font-weight: 600; color: var(--ink); }
+#hx .hx-group span { font-size: 14px; color: var(--muted); }
 #hx .hx-chart { position: relative; }
 #hx .hx-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
 #hx .hx-chart text { fill: var(--muted); font-size: 13px; font-family: var(--font); font-variant-numeric: tabular-nums; }
