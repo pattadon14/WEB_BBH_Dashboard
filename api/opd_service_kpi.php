@@ -117,7 +117,7 @@ function sk_date(string $key, string $default): string
  *  rows  = แผนก × ชั่วโมง × นัด/walk-in (รวมต่อใน PHP)  · stats = Median/Mean/Max ต่อกลุ่ม · st = กลุ่ม × ขั้น × จุดบริการ
  *  over  = รอเกิน 2 ชม. ขั้น × จุดบริการ
  */
-function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope, string $shift = ''): array
+function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope, string $shift = '', string $dep = ''): array
 {
     // แท็บตรวจโรคทั่วไป/คลินิกพิเศษ: visit ที่ส่งคิวไป 213/218 นับเป็นคลินิกพิเศษ (config/opd.php OPD_SPECIAL_EXIT_DEPS) · ภาพรวม = ไม่ย้าย
     $spc = $scope === OPD_SPECIAL_DEPS;
@@ -162,7 +162,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $sql = "
         WITH p AS (
           SELECT CAST(:exits AS text[]) exits, CAST(:noscr AS text[]) noscr, CAST(:xscr AS text[]) xscr, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
-            CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc, CAST(:spx AS text[]) spx, CAST(:spc AS boolean) spc
+            CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc, CAST(:spx AS text[]) spx, CAST(:spc AS boolean) spc, CAST(:dep AS text) dep
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
             EXISTS (SELECT 1 FROM oapp a WHERE a.visit_vn = o.vn) ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd
@@ -171,7 +171,8 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             AND COALESCE(o.pt_subtype::text, '0') = '0'
             -- แยกแท็บตาม main_dep ยกเว้น visit OPD ที่ส่งคิวไปจุดหลังพบแพทย์คลินิกพิเศษ (213/218) = คลินิกพิเศษ
             AND (cardinality(p.sc) = 0 OR CASE WHEN o.main_dep = ANY(p.opd) AND EXISTS (SELECT 1 FROM opd_dep_queue qx
-                WHERE qx.vn = o.vn AND qx.depcode = ANY(p.spx)) THEN p.spc ELSE o.main_dep = ANY(p.sc) END) $shiftSql
+                WHERE qx.vn = o.vn AND qx.depcode = ANY(p.spx)) THEN p.spc ELSE o.main_dep = ANY(p.sc) END)
+            AND (p.dep = '' OR o.main_dep = p.dep) $shiftSql
         ), t AS (
           SELECT t.vn,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits) AND NOT t.depcode = ANY(p.noscr)) scr0,
@@ -286,7 +287,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
         ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS), ':rx' => $codes(SK_RX_RX),
-        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':xscr' => $lit(OPD_EXIT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? []), ':spx' => $lit($spx), ':spc' => $spc ? 'true' : 'false']);
+        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':xscr' => $lit(OPD_EXIT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? []), ':spx' => $lit($spx), ':spc' => $spc ? 'true' : 'false', ':dep' => $dep]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
     return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'med' => $dec($r['med_json']), 'skip' => (int) $r['skip_n']];
@@ -351,8 +352,10 @@ $p1 = date('Y-m-d', strtotime("$p2 -" . ($days - 1) . " days"));
 $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['scope'] : 'all';
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
+// dep = คลินิก (main_dep แผนกที่ลงทะเบียน) ในการ์ด SLA — รับเฉพาะรหัสในชุด OPD (ใช้ทำ cache key ด้วย)
+$dep = in_array($_GET['dep'] ?? '', OPD_MAIN_DEPS, true) ? $_GET['dep'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v33_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v34_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
@@ -362,11 +365,11 @@ try {
     $md = fn($r) => (string) ($r['md'] ?? '');
     // scope ตัดใน SQL แล้ว · แถวรายแผนกยังมี Telemed/PCU (นับจำนวนที่ตัดออก) — สถิติขั้น SLA/รอเกิน 2 ชม. ตัดใน SQL
     $inHosp = fn($rs) => array_values(array_filter($rs, fn($r) => !in_array($md($r), $remote, true)));
-    $q = sk_query($conn, $deps, $d1, $d2, $remote, $scopeDeps, $shift);
+    $q = sk_query($conn, $deps, $d1, $d2, $remote, $scopeDeps, $shift, $dep);
     $rows = $inHosp($q['rows']);
     $remoteN = sk_sum($q['rows'])['count'] - sk_sum($rows)['count'];
     $cur = sk_sum($rows);
-    $pq = sk_query($conn, $deps, $p1, $p2, $remote, $scopeDeps, $shift);
+    $pq = sk_query($conn, $deps, $p1, $p2, $remote, $scopeDeps, $shift, $dep);
     $prev = sk_sum($inHosp($pq['rows']));
     $delta = fn($a, $b) => ($a === null || !$b) ? null : round(($a - $b) * 100 / $b, 1);
     $apptN = sk_sum($rows, fn($r) => !empty($r['ap']))['count'];
@@ -532,6 +535,8 @@ try {
         'hours' => array_values($hours),
         'off_hours' => $off,
         'deps' => array_slice($depRows, 0, 20),
+        // รายการคลินิกทั้งหมดของขอบเขตนี้ (ตัวเลือกในการ์ด SLA) · dep = คลินิกที่เลือกอยู่
+        'clinics' => array_map(fn($r) => ['code' => $r['code'], 'name' => $r['name'], 'count' => $r['count']], $depRows), 'dep' => $dep,
         'appt' => ['booked' => $a['booked'], 'came' => $a['came'], 'noshow' => $a['booked'] - $a['came'],
             'today_booked' => $a['tb'], 'today_came' => $a['tc']],
         'alerts' => array_slice($alerts, 0, 10),

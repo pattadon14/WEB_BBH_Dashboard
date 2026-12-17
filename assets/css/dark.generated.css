@@ -950,6 +950,14 @@ html[data-theme="dark"] .oq-lv-ok {
 html[data-theme="dark"] .oq-tabs-label {
     color: #c2cfe3;
 }
+html[data-theme="dark"] .oq-clinic select {
+    border: 1.5px solid #2b3d33;
+    background: #161616;
+    color: #ccd9ec;
+}
+html[data-theme="dark"] .oq-clinic select:focus-visible {
+    outline: 3px solid #198754;
+}
 html[data-theme="dark"] .oq-tabs button {
     border: 1.5px solid #2b3d33;
     background: #161616;

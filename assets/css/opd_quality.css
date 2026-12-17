@@ -76,6 +76,9 @@
 /* ปุ่มแท็บเลือก (กลุ่มผู้ป่วย SLA / ขั้นของรอเกิน 2 ชม.) — กรอบชัด มีจำนวนกำกับ ปุ่มที่เลือกพื้นเขียวเข้ม */
 .oq-tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 28px; }
 .oq-tabs-label { color: #374151; font-weight: 600; font-size: 1.15rem; }
+.oq-clinic { display: inline-flex; align-items: center; gap: 8px; margin: 0; flex: 1 1 260px; max-width: 420px; }
+.oq-clinic select { flex: 1; min-width: 0; min-height: 44px; padding: 6px 12px; border: 1.5px solid #c9dfd2; border-radius: 12px; background: #fff; color: #1f2937; font-size: 1.05rem; font-weight: 600; }
+.oq-clinic select:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }
 .oq-groups-note { flex-basis: 100%; margin: 0; }
 .oq-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .oq-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border: 1.5px solid #c9dfd2; border-radius: 12px; background: #fff; color: #1f2937; font-size: 1.1rem; font-weight: 600; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease; }

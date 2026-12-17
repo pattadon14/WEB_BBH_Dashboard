@@ -48,7 +48,8 @@
         : atLeast ? (v < t ? 'bad' : v < t / NEAR ? 'warn' : 'ok') : (v > t ? 'bad' : v >= t * NEAR ? 'warn' : 'ok');
     // เวลารอ: ผ่านเมื่อผู้ป่วยทันเป้า ≥ PASS % (api/opd_service_kpi.php SK_PASS = 80) · ตัวเลขหลัก = Median
     let PASS = 80;
-    const lvPct = s => !s || s.target === null || s.ok_pct === null || s.ok_pct === undefined ? '' : level(s.ok_pct, PASS, true);
+    // น้อยกว่า 5 ราย (เช่น เลือกคลินิกเล็ก) ไม่ตัดสินผ่าน/ไม่ผ่าน — แกว่งมาก (api SK_MIN_N)
+    const lvPct = s => !s || s.target === null || s.ok_pct === null || s.ok_pct === undefined || s.n < 5 ? '' : level(s.ok_pct, PASS, true);
     const LV_ICON = { ok: 'fa-check', warn: 'fa-triangle-exclamation', bad: 'fa-xmark' };
     const LV_TEXT = { ok: 'ทันเป้า', warn: 'ใกล้เกินเป้า', bad: 'เกินเป้า' };
     function kpis(k, t, d2dTarget, groups) {
@@ -109,14 +110,16 @@
     // การ์ด SLA แยกแผนก (ผู้ใช้สั่ง 15 ธ.ค. 2569): general = OPD ตรวจโรคทั่วไป, special = คลินิคพิเศษ ตาม main_dep (config/opd.php ชุดเดียวกับแท็บ)
     // ส่วนอื่นของแท็บยังเป็นภาพรวมทั้งหมด · slaAll = คำตอบรวมจาก load()
     const BLD_NAME = { general: 'OPD ตรวจโรคทั่วไป', special: 'คลินิคพิเศษ', all: 'ภาพรวมทั้งหมด' };
-    let slaAll = null, bld = 'general', slaSeq = 0;
+    // คลินิก = main_dep (แผนกที่ลงทะเบียน) ภายในแผนกที่เลือก · รายการมาจากคำตอบของแผนกนั้นแบบไม่กรองคลินิก (clinics)
+    let slaAll = null, bld = 'general', slaSeq = 0, clinic = '';
+    const clinicSel = $('oq-clinic');
     async function loadSla() {
         const seq = ++slaSeq;
         let j = slaAll;
-        if (bld !== 'all') {
+        if (bld !== 'all' || clinic) {
             $('oq-total').innerHTML = '<p class="oq-note">กำลังโหลดข้อมูล…</p>';
             try {
-                const res = await fetch(`../api/opd_service_kpi.php?d1=${encodeURIComponent(slaAll.period.d1)}&d2=${encodeURIComponent(slaAll.period.d2)}&shift=${shift}&scope=${bld}`);
+                const res = await fetch(`../api/opd_service_kpi.php?d1=${encodeURIComponent(slaAll.period.d1)}&d2=${encodeURIComponent(slaAll.period.d2)}&shift=${shift}${bld === 'all' ? '' : '&scope=' + bld}${clinic ? '&dep=' + clinic : ''}`);
                 j = await res.json();
                 if (!res.ok || j.error) throw new Error(j.error || res.status);
             } catch (e) {
@@ -125,6 +128,8 @@
             }
         }
         if (seq !== slaSeq) return;   // ผู้ใช้กดอาคาร/ช่วงอื่นระหว่างโหลด
+        if (!clinic) clinicSel.innerHTML = `<option value="">ทุกคลินิก (${fmt(j.kpi.visits)})</option>`
+            + (j.clinics || []).map(c => `<option value="${esc(c.code)}">${esc(c.name)} (${fmt(c.count)})</option>`).join('');
         slaData = j;
         sla();
     }
@@ -132,9 +137,11 @@
         const b = e.target.closest('[data-oq-bld]');
         if (!b || !slaAll || b.dataset.oqBld === bld) return;
         bld = b.dataset.oqBld;
+        clinic = '';   // รายการคลินิกเปลี่ยนตามแผนก
         $('oq-bld').querySelectorAll('[data-oq-bld]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
         loadSla();
     });
+    clinicSel.addEventListener('change', () => { if (slaAll) { clinic = clinicSel.value; loadSla(); } });
     function sla() {
         $('oq-groups').innerHTML = slaData.groups.map(g =>
             `<button type="button" data-oq-group="${esc(g.key)}" aria-pressed="${g.key === slaGroup}"><i class="fa-solid ${GROUP_ICON[g.key] || 'fa-users'}" aria-hidden="true"></i>${esc(g.name)} <small>${fmt(g.count)}</small></button>`).join('');
@@ -174,7 +181,7 @@
         // เวลารวมต่อราย = การ์ดใหญ่ใต้หัวข้อ (ผู้ใช้กำหนด 12 ธ.ค. 2569) ตามกลุ่มที่เลือก
         const t = slaData.totals[slaGroup];
         const total = `<div class="oq-sc oq-sc-total oq-sc-hero${lvPct(t) ? ' is-' + lvPct(t) : ''}"><span class="oq-sc-top"><span class="oq-sc-name">เวลารวมต่อราย${infoBtn('q_s_total', 'เวลารวมต่อราย')}</span>${pill(lvPct(t))}</span>`
-            + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${BLD_NAME[bld]} · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
+            + `<span class="oq-sc-desc">ลงทะเบียน → จบบริการ · ${BLD_NAME[bld]}${clinic ? ' · ' + esc(clinicSel.selectedOptions[0].text.replace(/ \([\d,]+\)$/, '')) : ''} · ${esc((slaData.groups.find(g => g.key === slaGroup) || {}).name || '')}</span>`
             + body(t, slaData.kpi.partial ? '<span class="oq-sc-cmp">วันนี้ยังไม่จบวัน ไม่เทียบ</span>' : cmp(t.p50, t.p50_prev),
                 // ใต้แถบ: เฉพาะส่วนที่เกินเป้า (% ทันเป้าอยู่เหนือแถบแล้ว)
                 `<span>${t.ok_pct === null ? bandText(t, t.target) : `ถึง ${dur(t.target * 2)} ${t.mid_pct}% · เกิน ${dur(t.target * 2)} ${t.bad_pct}%`}</span>`)
@@ -222,7 +229,7 @@
         const row = r => `<tr><td>${esc(r.name)}</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.p50)}</td>`
             + `<td class="num">${fmt(r.avg)}</td><td class="num">${fmt(r.max)}</td>`
             + `<td class="num${s.target !== null && r.ok_pct !== null && r.ok_pct < PASS ? ' oq-bad' : ''}">${r.ok_pct ?? '–'}%</td><td class="num">${fmt(r.over2)}</td></tr>`;
-        pop.innerHTML = `<header class="opd-drill-head"><div><h3 id="oq-pop-title">${esc(s.label)} — ${esc(g.name)} · ${BLD_NAME[bld]}</h3>`
+        pop.innerHTML = `<header class="opd-drill-head"><div><h3 id="oq-pop-title">${esc(s.label)} — ${esc(g.name)} · ${BLD_NAME[bld]}${clinic ? ' · ' + esc(clinicSel.selectedOptions[0].text.replace(/ \([\d,]+\)$/, '')) : ''}</h3>`
             + `<p>${esc(s.desc)} · ${esc($('oq-period').textContent.split(' · ')[0])}</p></div>`
             + '<button type="button" class="opd-drill-close" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>'
             + '<div class="opd-drill-body"><div class="oq-pop-stats">'
@@ -382,6 +389,7 @@
             PASS = j.targets.pass ?? PASS;
             kpis(j.kpi, j.targets, j.targets.d2d, j.groups);
             slaAll = j;
+            clinic = '';   // ช่วงวันใหม่ รายการคลินิกอาจเปลี่ยน
             loadSla();
             over2(j.over2);
             funnel(j.funnel);

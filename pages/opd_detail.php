@@ -483,6 +483,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <button type="button" data-oq-bld="special" aria-pressed="false"><i class="fa-solid fa-house-medical" aria-hidden="true"></i>คลินิคพิเศษ</button>
                             <button type="button" data-oq-bld="all" aria-pressed="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>ภาพรวมทั้งหมด</button>
                         </div>
+                        <label class="oq-clinic"><span class="oq-tabs-label">คลินิก</span>
+                            <select id="oq-clinic" aria-describedby="oq-clinic-note"><option value="">ทุกคลินิก</option></select>
+                        </label>
+                        <span class="sr-only" id="oq-clinic-note">คลินิก = แผนกที่ผู้ป่วยลงทะเบียน</span>
                     </div>
                     <div id="oq-total" aria-live="polite"></div>
                     <div class="oq-tabs-row">
