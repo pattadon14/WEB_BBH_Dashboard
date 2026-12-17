@@ -16,23 +16,23 @@ function home_info_btn(string $key, string $label): string
 }
 
 // การ์ดบริการอื่น ๆ: key = key ของ api/service_summary_today.php (<key>_total) = id ตัวเลขที่ service_detail.js ใช้เปิดรายละเอียด
-// [key, ชื่อ, ไอคอน, ตัวเลขนับอะไร (ตามนิยามใน config/services.php), หน่วย]
+// [key, ชื่อ, ไอคอน, หน่วย (ตามนิยามใน config/services.php)]
 $services = [
-    ['scope', 'ห้องส่องกล้อง', 'bi-endoscopy', 'ผู้ป่วยส่องกล้อง', 'คน'],
-    ['or', 'ห้องผ่าตัด', 'bi-surgical-scalpel', 'เคสผ่าตัด (ไม่นับที่ยกเลิก)', 'เคส'],
-    ['pt', 'กายภาพบำบัด', 'bi-physical-therapist', 'แผนการรักษากายภาพ', 'ราย'],
-    ['thai', 'แพทย์แผนไทย', 'bi-thai-herbal-compress-ball', 'ผู้ป่วยรับบริการแผนไทย', 'ราย'],
-    ['dent', 'ทันตกรรม', 'bi-tooth', 'ผู้ป่วยทำฟัน', 'ราย'],
-    ['hemo', 'ไตเทียม', 'bi-kidneys', 'ผู้ป่วยฟอกไต', 'ราย'],
-    ['wound', 'ห้องทำแผล-ฉีดยา', 'bi-bandage', 'ผู้ป่วยทำแผล/ฉีดยา', 'ราย'],
-    ['us', 'อัลตราซาวน์', 'bi-ultrasound-scan', 'ผู้ป่วยส่งตรวจอัลตราซาวน์', 'ราย'],
-    ['observe', 'Observe ER', 'bi-examination-couch', 'ผู้ป่วยสังเกตอาการ', 'คน'],
-    ['xray', 'X-Ray', 'bi-x-ray-film', 'ผู้ป่วยส่งเอกซเรย์', 'ราย'],
-    ['lr', 'LR', 'bi-pregnant-person', 'ผู้ป่วยห้องคลอด', 'คน'],
-    ['lab', 'Lab', 'bi-test-tube', 'ผู้ป่วยส่งตรวจแล็บ', 'ราย'],
-    ['ct', 'CT Scan', 'bi-ct-scanner', 'ผู้ป่วยส่งตรวจ CT', 'ราย'],
-    ['cashier', 'ห้องเก็บเงิน', 'bi-checkout-counter', 'ผู้ป่วยผ่านจุดการเงิน', 'ราย'],
-    ['rights', 'ศูนย์พิทักษ์สิทธิ์', 'bi-balance-scale', 'ผู้มาติดต่อเรื่องสิทธิ์', 'ราย'],
+    ['scope', 'ห้องส่องกล้อง', 'bi-endoscopy', 'คน'],
+    ['or', 'ห้องผ่าตัด', 'bi-surgical-scalpel', 'เคส'],
+    ['pt', 'กายภาพบำบัด', 'bi-physical-therapist', 'ราย'],
+    ['thai', 'แพทย์แผนไทย', 'bi-thai-herbal-compress-ball', 'ราย'],
+    ['dent', 'ทันตกรรม', 'bi-tooth', 'ราย'],
+    ['hemo', 'ไตเทียม', 'bi-kidneys', 'ราย'],
+    ['wound', 'ห้องทำแผล-ฉีดยา', 'bi-bandage', 'ราย'],
+    ['us', 'อัลตราซาวน์', 'bi-ultrasound-scan', 'ราย'],
+    ['observe', 'Observe ER', 'bi-examination-couch', 'คน'],
+    ['xray', 'X-Ray', 'bi-x-ray-film', 'ราย'],
+    ['lr', 'LR', 'bi-pregnant-person', 'คน'],
+    ['lab', 'Lab', 'bi-test-tube', 'ราย'],
+    ['ct', 'CT Scan', 'bi-ct-scanner', 'ราย'],
+    ['cashier', 'ห้องเก็บเงิน', 'bi-checkout-counter', 'ราย'],
+    ['rights', 'ศูนย์พิทักษ์สิทธิ์', 'bi-balance-scale', 'ราย'],
 ];
 
 ?>
@@ -173,12 +173,11 @@ $services = [
                     </div>
                     <!-- แสดง 8 บริการที่มากสุด (home.css) · ปุ่มด้านล่างแสดงทั้งหมด -->
                     <div class="hx-svc" id="service-container">
-                        <?php foreach ($services as [$key, $name, $icon, $what, $unit]): ?>
-                            <!-- ชื่อ / ตัวเลข+หน่วย / นับอะไร / เทียบวันทำการสัปดาห์ก่อน (svc-cmp เติมใน loadServiceSummary) -->
+                        <?php foreach ($services as [$key, $name, $icon, $unit]): ?>
+                            <!-- ชื่อ / ตัวเลข+หน่วย / เทียบวันทำการสัปดาห์ก่อน (svc-cmp เติมใน loadServiceSummary) -->
                             <div class="service-item">
                                 <div class="service-name"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= $name ?></span></div>
                                 <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span><small><?= $unit ?></small></div>
-                                <div class="svc-what"><?= $what ?></div>
                                 <div class="svc-cmp" id="<?= $key ?>_cmp"></div>
                             </div>
                         <?php endforeach; ?>

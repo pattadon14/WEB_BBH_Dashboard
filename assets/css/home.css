@@ -247,7 +247,7 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
    ชื่อ (ไอคอน) / ตัวเลข + หน่วย / นับอะไร / เทียบวันทำการเดียวกันของสัปดาห์ก่อน · จอกลาง 3 คอลัมน์ · มือถือ 2 คอลัมน์ */
 #hx .hx-svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 #hx .service-item {
-    display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; gap: 4px; margin: 0; padding: 14px 16px;
+    display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: 4px; margin: 0; padding: 14px 16px;
     background: var(--glass-2); border: 1px solid var(--rim); border-radius: 16px; box-shadow: none;
     color: var(--ink); cursor: pointer; transition: border-color .2s ease, background-color .2s ease;
 }
@@ -259,7 +259,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .svc-num { display: flex; align-items: baseline; gap: 5px; }
 #hx .svc-num small { font-size: 14px; color: var(--muted); }
 #hx .service-total { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 24px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-#hx .svc-what { font-size: 13px; line-height: 1.35; color: var(--muted); }
 #hx .svc-cmp { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; align-self: end; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 #hx .service-item.is-zero .service-total { color: var(--muted); }
 
