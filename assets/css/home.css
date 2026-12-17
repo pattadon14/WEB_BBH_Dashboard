@@ -258,7 +258,7 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .service-name i { flex: none; margin: 0; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; background: var(--accent-soft); color: var(--accent-ink); }
 #hx .svc-num { display: flex; align-items: baseline; gap: 5px; }
 #hx .svc-num small { font-size: 14px; color: var(--muted); }
-#hx .service-total { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 24px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+#hx .service-total { min-width: 0; text-align: left; padding: 0; margin: 0; background: none; border-radius: 0;   /* custom.css ตั้ง min-width 80px + กึ่งกลาง (การ์ดแบบเก่า) */ font-size: 24px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 #hx .svc-cmp { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; align-self: end; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 #hx .service-item.is-zero .service-total { color: var(--muted); }
 
@@ -337,8 +337,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
     #hx .q-tile.is-wide { grid-column: auto; }
     #hx .q-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
     #hx .hx-wards { gap: 10px; }
-    #hx .fin-split { grid-template-columns: minmax(0, 1fr); }
-    #hx .hx-rights { grid-template-columns: minmax(0, 1fr); }
     #hx .fin-big { font-size: 28px; }
     #hx #hm-toggle { margin-left: 0; }
 }
@@ -346,6 +344,13 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
     #hx .hx-svc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     /* มือถือคง 2 คอลัมน์ (10 หอ = 5 แถว) ย่อการ์ดให้พอดี */
     #hx .hx-wards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* การ์ดแคบ: ชื่อหอขึ้นได้ 2 บรรทัด (ความสูงเท่ากันทุกใบ) · บริการอื่น ๆ เหลือป้ายผลต่าง (วันที่เทียบอยู่ใต้หัวข้อ) · สิทธิ์ 3 ช่องเรียงแถวเดียว */
+    #hx .ward-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.7em; line-height: 1.35; }
+    #hx .svc-cmp .kpi-prev { display: none; }
+    #hx .service-name { align-items: flex-start; }
+    #hx .service-name span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.6em; }
+    #hx .hx-rights .hx-mini, #hx .fin-split .hx-mini { padding: 8px 10px; }
+    #hx .fin-split .hx-mini b { font-size: 15px; }
     #hx .ward-card { padding: 12px; gap: 8px; }
     #hx .wc-hd { gap: 8px; }
     #hx .wc-hd > i { font-size: 13px; }
