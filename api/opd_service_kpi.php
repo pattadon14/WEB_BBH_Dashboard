@@ -116,6 +116,9 @@ function sk_date(string $key, string $default): string
  */
 function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote, ?array $scope, string $shift = ''): array
 {
+    // แท็บตรวจโรคทั่วไป/คลินิกพิเศษ: visit ที่ส่งคิวไป 213/218 นับเป็นคลินิกพิเศษ (config/opd.php OPD_SPECIAL_EXIT_DEPS) · ภาพรวม = ไม่ย้าย
+    $spc = $scope === OPD_SPECIAL_DEPS;
+    $spx = ($spc || $scope === OPD_GENERAL_DEPS) ? OPD_SPECIAL_EXIT_DEPS : [];
     // รหัสแผนกเป็นตัวเลข/ตัวอักษรล้วน — ส่งเป็น array literal ของ PostgreSQL
     $lit = fn(array $cs) => '{' . implode(',', array_filter(array_map('strval', $cs), fn($c) => preg_match('/^\w+$/', $c))) . '}';
     $codes = fn($rx) => $lit(array_keys(array_filter($deps, fn($x) => preg_match($rx, $x['name']))));
@@ -156,14 +159,16 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $sql = "
         WITH p AS (
           SELECT CAST(:exits AS text[]) exits, CAST(:noscr AS text[]) noscr, CAST(:xscr AS text[]) xscr, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
-            CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
+            CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc, CAST(:spx AS text[]) spx, CAST(:spc AS boolean) spc
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
             EXISTS (SELECT 1 FROM oapp a WHERE a.visit_vn = o.vn) ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd
           FROM ovst o CROSS JOIN p
           WHERE o.vstdate BETWEEN :d1 AND :d2 AND (o.an IS NULL OR o.an = '')
             AND COALESCE(o.pt_subtype::text, '0') = '0'
-            AND (cardinality(p.sc) = 0 OR o.main_dep = ANY(p.sc)) $shiftSql
+            -- แยกแท็บตาม main_dep ยกเว้น visit OPD ที่ส่งคิวไปจุดหลังพบแพทย์คลินิกพิเศษ (213/218) = คลินิกพิเศษ
+            AND (cardinality(p.sc) = 0 OR CASE WHEN o.main_dep = ANY(p.opd) AND EXISTS (SELECT 1 FROM opd_dep_queue qx
+                WHERE qx.vn = o.vn AND qx.depcode = ANY(p.spx)) THEN p.spc ELSE o.main_dep = ANY(p.sc) END) $shiftSql
         ), t AS (
           SELECT t.vn,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits) AND NOT t.depcode = ANY(p.noscr)) scr0,
@@ -273,7 +278,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
         ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS), ':rx' => $codes(SK_RX_RX),
-        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':xscr' => $lit(OPD_EXIT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
+        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':xscr' => $lit(OPD_EXIT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? []), ':spx' => $lit($spx), ':spc' => $spc ? 'true' : 'false']);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
     return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'med' => $dec($r['med_json']), 'skip' => (int) $r['skip_n']];
@@ -339,7 +344,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v31_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v32_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
