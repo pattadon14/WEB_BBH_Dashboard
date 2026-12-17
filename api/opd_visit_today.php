@@ -90,7 +90,7 @@ try {
     /*
     ==========================
     สถานะการตรวจ (นับ visit ในชุด OPD เดียวกับยอดรวม โดยดูจากบันทึกเวลาใน ovst_service_time)
-    - ตรวจเสร็จแล้ว : มีบันทึกพบแพทย์ (OPD-DOCTOR) แม้ยังรอยา/การเงินอยู่
+    - ตรวจเสร็จแล้ว : มีบันทึกพบแพทย์ (OPD-DOCTOR ของแพทย์ position_id = 1 รวมแพทย์ ER) แม้ยังรอยา/การเงินอยู่
     - ไม่นับ Telemed/ไปรษณีย์ (OPD_REMOTE_DEPS_SQL) ในช่องรอ เพราะผู้ป่วยไม่ได้มา รพ. ไปอยู่ช่องไม่มีบันทึกพบแพทย์
     - รอซักประวัติ  : ยังไม่มีบันทึกซักประวัติและพบแพทย์ ยังไม่กลับบ้าน ไม่ Admit
     - รอตรวจ       : ซักประวัติแล้ว ยังไม่พบแพทย์ ยังไม่กลับบ้าน ไม่ Admit
@@ -115,7 +115,7 @@ try {
                 EXISTS (SELECT 1 FROM ovst_service_time s
                         WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-SCREEN' AND " . opd_ignore_sql('s.depcode') . ") AS screen,
                 EXISTS (SELECT 1 FROM ovst_service_time s
-                        WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('s.depcode') . ") AS doctor
+                        WHERE s.vn = o.vn AND s.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('s.depcode') . " AND " . opd_physician_sql('s') . ") AS doctor
             FROM ovst o
             WHERE o.vstdate = :targetDate
               AND o.main_dep IN (" . opd_dep_sql($scope) . ")

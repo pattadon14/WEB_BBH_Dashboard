@@ -84,10 +84,11 @@ $VISIT_FILTERS = [
     // แท่งกราฟรายชั่วโมง / จุดตรวจ (api/opd_general_today.php): มาลงทะเบียน = ชั่วโมงของ vsttime,
     // พบแพทย์ = ชั่วโมงของบันทึกพบแพทย์ครั้งแรกที่อยู่ในวันเดียวกัน, จุดตรวจ = แผนกของบันทึกพบแพทย์ครั้งแรก
     'hour_in'     => 'EXTRACT(HOUR FROM o.vsttime)::int = CAST(:key AS int)',
-    'hour_seen'   => 'st.doctor_at::date = o.vstdate AND EXTRACT(HOUR FROM st.doctor_at)::int = CAST(:key AS int)',
+    'hour_seen'   => 'st.opd_doctor_at::date = o.vstdate AND EXTRACT(HOUR FROM st.opd_doctor_at)::int = CAST(:key AS int)',
     'room'        => "(SELECT COALESCE(k2.department, t.depcode) FROM ovst_service_time t
                          LEFT JOIN kskdepartment k2 ON k2.depcode = t.depcode
                         WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . "
+                          AND " . opd_physician_sql('t') . " AND t.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')
                         ORDER BY t.service_begin_datetime LIMIT 1) = :key",
     // ส่วนช่วงเวลา: การวินิจฉัยหลัก (นิยามเดียวกับ api/opd_top10_disease.php)
     'pdx'         => 'EXISTS (SELECT 1 FROM vn_stat vs WHERE vs.vn = o.vn AND vs.pdx = :key)',
@@ -243,11 +244,13 @@ try {
             LEFT JOIN LATERAL (
                 SELECT
                     MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-SCREEN') AS screen_at,
-                    MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR') AS doctor_at,
+                    MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR' AND dph.position_id = 1) AS doctor_at,
+                    -- พบแพทย์ OPD (ไม่รวมห้อง ER) ใช้กับรายการพบแพทย์รายชั่วโมงและห้องตรวจ ให้ตรงกับ opd_general_today.php
+                    MIN(s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR' AND dph.position_id = 1 AND s.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')) AS opd_doctor_at,
                     -- แพทย์ของบันทึกพบแพทย์ครั้งแรก (บันทึกเดียวกับที่ใช้ระบุจุดตรวจ)
-                    (ARRAY_AGG(s.doctor ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS doctor_code,
-                    (ARRAY_AGG(s.depcode ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR'))[1] AS room_dep
-                FROM ovst_service_time s
+                    (ARRAY_AGG(s.doctor ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR' AND dph.position_id = 1 AND s.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')))[1] AS doctor_code,
+                    (ARRAY_AGG(s.depcode ORDER BY s.service_begin_datetime) FILTER (WHERE s.ovst_service_time_type_code = 'OPD-DOCTOR' AND dph.position_id = 1 AND s.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')))[1] AS room_dep
+                FROM ovst_service_time s LEFT JOIN doctor dph ON dph.code = s.doctor
                 WHERE s.vn = o.vn AND " . opd_ignore_sql('s.depcode') . "
             ) st ON TRUE
             LEFT JOIN doctor d         ON d.code = st.doctor_code

@@ -4,7 +4,7 @@ provider_require_login_api();   // ข้อมูลของหน้าที
 /*
  * ข้อมูลเสริมแท็บตรวจโรคทั่วไป/คลินิกพิเศษ (opd_detail.php) — GET api/opd_general_today.php?date=YYYY-MM-DD&scope=general|special
  * visit ชุดเดียวกับ opd_visit_today.php (ovst.main_dep ในชุดของแท็บ config/opd.php) · ไม่มีข้อมูลรายบุคคล
- *  - hours : ต่อชั่วโมง มาลงทะเบียน (ovst.vsttime) / พบแพทย์ (OPD-DOCTOR ครั้งแรกของ visit ในวันนั้น)
+ *  - hours : ต่อชั่วโมง มาลงทะเบียน (ovst.vsttime) / พบแพทย์ (OPD-DOCTOR ครั้งแรกของแพทย์ position_id = 1 ไม่รวมห้อง ER ในวันนั้น)
  *  - rooms : จุดที่บันทึกพบแพทย์ครั้งแรก (ovst_service_time.depcode) จำนวนที่ตรวจ + รอแพทย์เฉลี่ย
  *            รอแพทย์ = ซักประวัติครั้งแรกก่อนพบแพทย์ → พบแพทย์ นับเฉพาะ 0–360 นาที (กฎเดียวกับ opd_service_kpi.php)
  *  - clinics : นัดรายคลินิก มาตามนัด (visit) / ยังไม่มา (คน) นิยามเดียวกับการ์ดนัดหมาย (config/opd.php)
@@ -39,6 +39,7 @@ $visits = "
         FROM ovst_service_time t
         JOIN v ON v.vn = t.vn
         WHERE t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . "
+          AND " . opd_physician_sql('t') . " AND t.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')
         ORDER BY t.vn, t.service_begin_datetime
     ), sc AS (
         SELECT dr.vn, MIN(t.service_begin_datetime) AS sc_at

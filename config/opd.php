@@ -108,6 +108,17 @@ function opd_appt_rebooked_sql(string $a = 'oa'): string
 //  - 085 งานสารสนเทศ: admin เข้าตรวจสอบข้อมูลเท่านั้น ไม่มีการบันทึกจริง (ผู้ใช้แจ้ง 15 ธ.ค. 2569)
 const OPD_IGNORE_DEPS = ['085'];
 
+// พบแพทย์ = OPD-DOCTOR ของผู้ที่ตำแหน่งแพทย์เท่านั้น (doctor.position_id = 1) ทุกหน้า — ไม่นับนักกายภาพ/แพทย์แผนไทย/เจ้าหน้าที่
+// ที่เปิดบันทึกพบแพทย์ (ผู้ใช้แจ้ง 17 ธ.ค. 2569) · ตรวจแล้วผู้กดบันทึกแพทย์ = login ของแพทย์คนนั้น
+function opd_physician_sql(string $a): string
+{
+    return "EXISTS (SELECT 1 FROM doctor dph WHERE dph.code = $a.doctor AND dph.position_id = 1)";
+}
+
+// ห้อง ER (คัดกรอง ER, ห้องฉุกเฉิน, ห้องอุบัติเหตุ) — ผู้ป่วย OPD ที่ถูกส่งไป ER แพทย์ ER ตรวจ ไม่ใช่ขั้นพบแพทย์ของ OPD
+// ใช้ในเวลารอ/ห้องตรวจ (opd_service_kpi, opd_general_today, รายชื่อรายห้อง) · การ์ดสถานะยังนับว่าตรวจแล้ว (ผู้ใช้แจ้ง 17 ธ.ค. 2569)
+const OPD_ER_DEPS = ['011', '040', '065'];
+
 // เงื่อนไข SQL: แถวไม่ได้มาจากแผนกใน OPD_IGNORE_DEPS (depcode ว่างยังนับ) — ค่าคงที่ในโค้ด ต่อสตริงได้
 function opd_ignore_sql(string $col): string
 {
@@ -150,7 +161,7 @@ const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
 function opd_visit_conditions(): array
 {
     $here = "o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999'";
-    $seen = "EXISTS (SELECT 1 FROM ovst_service_time sd WHERE sd.vn = o.vn AND sd.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('sd.depcode') . ")";
+    $seen = "EXISTS (SELECT 1 FROM ovst_service_time sd WHERE sd.vn = o.vn AND sd.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('sd.depcode') . " AND " . opd_physician_sql('sd') . ")";
     $next = "EXISTS (SELECT 1 FROM oapp oa_n WHERE oa_n.vn = o.vn AND oa_n.nextdate > o.vstdate AND oa_n.oapp_status_id IS DISTINCT FROM 4)";
     $walk = fn(int $id) => "EXISTS (SELECT 1 FROM opdscreen sw WHERE sw.vn = o.vn AND sw.walk_id = $id)";
     $lab = fn(string $cond) => "EXISTS (SELECT 1 FROM lab_head h

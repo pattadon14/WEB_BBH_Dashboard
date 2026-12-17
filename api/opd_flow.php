@@ -62,7 +62,7 @@ try {
             WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-SCREEN' AND t.service_end_datetime IS NOT NULL AND " . opd_ignore_sql('t.depcode') . ") se,
           (SELECT json_build_array({$mt('t.service_begin_datetime')}, t.depcode) FROM ovst_service_time t
             WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-RX-ENTRY' AND " . opd_ignore_sql('t.depcode') . " ORDER BY t.service_begin_datetime LIMIT 1) re,
-          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . ") has_dr
+          EXISTS (SELECT 1 FROM ovst_service_time t WHERE t.vn = o.vn AND t.ovst_service_time_type_code = 'OPD-DOCTOR' AND " . opd_ignore_sql('t.depcode') . " AND " . opd_physician_sql('t') . ") has_dr
         FROM ovst o LEFT JOIN patient p ON p.hn = o.hn
         WHERE o.vstdate = :d";
     $stmt = $conn->prepare($sql);
