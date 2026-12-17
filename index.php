@@ -50,7 +50,7 @@ $services = [
             <div class="hx-wrap">
 
                 <!-- ============ กลุ่ม: วันนี้ · ตอนนี้ ============ -->
-                <div class="hx-group"><b>วันนี้ · ตอนนี้</b><span>สถานการณ์ระหว่างวัน อัปเดตอัตโนมัติ</span></div>
+                <div class="hx-group"><b>วันนี้ · ตอนนี้</b></div>
 
                 <!-- ============ ตัวเลขหลักวันนี้ (assets/js/dashboard.js loadCard) ============ -->
                 <section class="glass hx-strip" aria-label="ตัวเลขหลักวันนี้">
@@ -59,9 +59,8 @@ $services = [
                     <div class="hx-kpi">
                         <div class="hx-lbl"><i class="bi bi-stethoscope" aria-hidden="true"></i>ผู้ป่วยนอก (OPD) วันนี้ <?= home_info_btn('opd', 'ผู้ป่วยนอกวันนี้') ?></div>
                         <div class="hx-big"><span id="opd-total">–</span><small>ครั้ง</small></div>
-                        <!-- วันเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน (prev_week ของ API การ์ด) -->
+                        <!-- วันทำการเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน (prev_week ของ API การ์ด) -->
                         <span class="kpi-trend" id="opd-trend"></span>
-                        <span class="hx-sub">เดือนนี้ <b id="opd-month-patient">–</b> คน, <b id="opd-month-visit">–</b> ครั้ง</span>
                         <div class="hx-links">
                             <a href="pages/opd_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                             <a href="pages/opd_monitor.php" class="hx-go is-solid" aria-label="เปิด OPD Real-time Monitor"><i class="bi bi-live-broadcast" aria-hidden="true"></i> Real-time Monitor</a>
@@ -73,7 +72,6 @@ $services = [
                         <div class="hx-lbl"><i class="bi bi-ambulance" aria-hidden="true"></i>ผู้มารับบริการ ER วันนี้ <?= home_info_btn('er', 'ผู้มารับบริการ ER วันนี้') ?></div>
                         <div class="hx-big"><span id="er-total">–</span><small>ครั้ง</small></div>
                         <span class="kpi-trend" id="er-trend"></span>
-                        <span class="hx-sub">เดือนนี้ <b id="er-month-patient">–</b> คน, <b id="er-month-visit">–</b> ครั้ง</span>
                         <div class="hx-links">
                             <a href="pages/ER_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
@@ -84,7 +82,6 @@ $services = [
                         <div class="hx-lbl"><i class="bi bi-hospital-bed" aria-hidden="true"></i>ผู้ป่วยในรับใหม่ (Admit) วันนี้ <?= home_info_btn('ipd', 'ผู้ป่วยในรับใหม่วันนี้') ?></div>
                         <div class="hx-big"><span id="ipd-total">–</span><small>ราย</small></div>
                         <span class="kpi-trend" id="ipd-trend"></span>
-                        <span class="hx-sub">เดือนนี้ <b id="ipd-month-patient">–</b> คน, <b id="ipd-month-visit">–</b> ราย</span>
                         <div class="hx-links">
                             <a href="pages/ipd_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
@@ -102,7 +99,7 @@ $services = [
                                 <i class="bi bi-stopwatch" aria-hidden="true"></i>
                                 <div>
                                     <h6 id="q-opd-title">เวลารอ OPD วันนี้ <?= home_info_btn('q_opd', 'เวลารอ OPD') ?></h6>
-                                    <p>Median นาทีต่อราย · ผ่านเมื่อผู้ป่วย ≥ 80% ทันเป้า · ตรวจโรคทั่วไป + คลินิกพิเศษ (ไม่รวม ER, Admit, Telemed)</p>
+                                    <p>Median นาทีต่อราย เทียบเป้า</p>
                                 </div>
                             </div>
                             <a class="q-go" href="pages/opd_detail.php">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
@@ -133,7 +130,6 @@ $services = [
                         <div class="hx-sec-h">
                             <div>
                                 <h2 id="hx-ward-title"><i class="bi bi-hospital" aria-hidden="true"></i>สถานะเตียงรายหอผู้ป่วย <?= home_info_btn('wards', 'สถานะเตียงรายหอผู้ป่วย') ?></h2>
-                                <p>เรียงจากหอที่แน่นที่สุด คลิกเพื่อดูรายละเอียด</p>
                             </div>
                             <div class="hx-count" id="ward-sum"></div>
                         </div>
@@ -155,13 +151,7 @@ $services = [
                                 <div><span id="wblank-label">เตียงว่าง</span><b id="wblank">–</b></div>
                                 <div><span>รับใหม่วันนี้</span><b id="admittoday">–</b></div>
                                 <div><span>จำหน่ายวันนี้</span><b id="dchtoday">–</b></div>
-                                <div><span>เตียงทั้งหมด</span><b id="bedcount">–</b></div>
                             </div>
-                        </div>
-                        <div class="hx-rights" aria-label="ผู้ป่วยในตอนนี้แยกตามสิทธิ์">
-                            <div class="hx-mini"><span>สิทธิ์ UC</span><b id="uc">–</b></div>
-                            <div class="hx-mini"><span>ชำระ/เบิกได้</span><b id="mo">–</b></div>
-                            <div class="hx-mini"><span>สิทธิ์อื่น ๆ</span><b id="ot">–</b></div>
                         </div>
                     </section>
 
@@ -171,20 +161,21 @@ $services = [
                 <section class="glass hx-sec" aria-labelledby="hx-svc-title">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
-                            <p>เรียงจากมากไปน้อย คลิกเพื่อดูรายละเอียด</p>
+                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <small class="hx-unit">(ราย)</small> <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
                         </div>
                     </div>
+                    <!-- แสดง 8 บริการที่มากสุด (home.css) · ปุ่มด้านล่างแสดงทั้งหมด -->
                     <div class="hx-svc" id="service-container">
                         <?php foreach ($services as $i => [$key, $name, $icon]): ?>
                             <?php /* สีประจำบริการ (ตามรายการ ไม่ใช่ตามอันดับ) — เฉดหมุนรอบวงสี 24° ต่อรายการ, home.css .service-item */ ?>
                             <div class="service-item" style="--h: <?= ($i * 24 + 150) % 360 ?>">
                                 <div class="service-name"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= $name ?></span></div>
-                                <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span><small>ราย</small></div>
+                                <div class="svc-num"><span class="service-total" id="<?= $key ?>_total">–</span></div>
                                 <div class="hx-tr" aria-hidden="true"><i></i></div>
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <button type="button" class="hx-more" id="svc-more" aria-controls="service-container" aria-expanded="false">แสดงทั้งหมด <?= count($services) ?> บริการ</button>
                 </section>
 
                 <!-- ============ ความหนาแน่นแต่ละแผนกตามช่วงเวลา (Highcharts ใน dashboard.js) ============ -->
@@ -192,7 +183,6 @@ $services = [
                     <div class="hx-sec-h">
                         <div>
                             <h2 id="hx-hm-title"><i class="bi bi-flame" aria-hidden="true"></i>ภาระงานแต่ละแผนกตามช่วงเวลา วันนี้ <?= home_info_btn('heatmap', 'ภาระงานแต่ละแผนก') ?></h2>
-                            <p>ผู้ป่วยรายชั่วโมงของแต่ละแผนก สีเข้ม = มาก</p>
                         </div>
                     </div>
                     <div class="hx-hm-k">
@@ -204,7 +194,7 @@ $services = [
                 </section>
 
                 <!-- ============ กลุ่ม: ภาพรวมและแนวโน้ม ============ -->
-                <div class="hx-group"><b>ภาพรวมและแนวโน้ม</b><span>รายเดือน / ปีงบประมาณ</span></div>
+                <div class="hx-group"><b>ภาพรวมและแนวโน้ม</b></div>
 
                 <!-- api/service_trend.php?year= (นับ visit ทุกแผนก OPD รายเดือน — นิยามเดียวกับกราฟแนวโน้มหน้า OPD) -->
                 <section class="glass hx-sec hx-chart" aria-labelledby="hx-trend-title">
@@ -263,7 +253,7 @@ $services = [
                     <div class="hx-sec-h">
                         <div>
                             <h2 id="hx-area-title"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>ผู้มารับบริการตามพื้นที่ตำบล</h2>
-                            <p>อ.บ้านบึง และตำบลข้างเคียง สีเข้ม = ผู้มารับบริการมาก คลิกตำบลเพื่อดูรายชื่อ</p>
+                            <p>อ.บ้านบึง และตำบลข้างเคียง</p>
                         </div>
                         <div class="hx-tools" id="hx-area-tools" hidden>
                             <div class="fin-seg" role="group" aria-label="ช่วงเวลา">
@@ -291,9 +281,6 @@ $services = [
                     </div>
                     <p class="area-note" id="hx-area-note"></p>
                 </section>
-
-                <!-- เครดิตตามเงื่อนไข IconSaga Free License (ไอคอนใน assets/img/iconsaga/) -->
-                <p class="hx-credit">Icons by <a href="https://iconsaga.com" target="_blank" rel="noopener">IconSaga</a></p>
 
             </div>
         </div>
@@ -379,7 +366,7 @@ function markUpdated() {
     const now = new Date();
     setGreeting(now);
     document.getElementById('last-updated').textContent =
-        'อัปเดตข้อมูลล่าสุด ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' น.';
+        'อัปเดต ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
     document.querySelector('.tb-status').classList.add('is-live');
 }
 
@@ -490,8 +477,6 @@ async function loadBedSummary() {
 
         document.getElementById('admittoday').textContent = fmt(data.admittoday) + ' ราย';
         document.getElementById('dchtoday').textContent = fmt(data.dchtoday) + ' ราย';
-        document.getElementById('bedcount').textContent = fmt(data.bedcount) + ' เตียง';
-        ['uc', 'mo', 'ot'].forEach(k => { document.getElementById(k).textContent = fmt(data[k]) + ' ราย'; });
 
         markUpdated();
     } catch (e) {
@@ -541,12 +526,12 @@ async function loadWardBed() {
             const admit = parseInt(w.admitnow, 10), beds = parseInt(w.bedcount, 10);
             const free = admit >= beds ? (admit > beds ? `เกิน ${fmt(admit - beds)} เตียง` : 'เต็มทุกเตียง') : `ว่าง ${fmt(w.available_bed)} เตียง`;
             if (w.ward !== HOME_WARD) lv[level]++;
+            // การ์ดสั้น: ชื่อ / % / แถบ / ผู้ป่วย/เตียง · คำสถานะและเตียงว่าง/เกินอยู่ใน tooltip + aria-label (สีบอกระดับ คู่กับป้ายสรุปด้านบน)
             // .ward-card + .ward-name (ชื่อตรงกับ API) — login.js ใช้หา Ward แล้วเปิดหน้ารายละเอียด
-            return `<div class="ward-card is-${level}" tabindex="0" role="link" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ดูรายละเอียดหอผู้ป่วย">
-                <div class="wc-hd"><i class="bi ${wardIcon(w.name)}" aria-hidden="true"></i><div class="ward-name" title="${esc(w.name)}">${esc(w.name)}</div></div>
-                <div class="wc-ln"><span class="wc-pc">${rate.toFixed(1)}%</span><span class="wc-st">${label}</span></div>
+            return `<div class="ward-card is-${level}" tabindex="0" role="link" title="${label} · ${free}" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ${free} ดูรายละเอียดหอผู้ป่วย">
+                <div class="wc-hd"><i class="bi ${wardIcon(w.name)}" aria-hidden="true"></i><div class="ward-name">${esc(w.name)}</div></div>
+                <div class="wc-ln"><span class="wc-pc">${rate.toFixed(1)}%</span><span class="wc-ft"><b>${fmt(admit)}</b>/${fmt(beds)}</span></div>
                 <div class="hx-tr" aria-hidden="true"><i style="--w:${Math.min(rate, 100) / 100}"></i></div>
-                <div class="wc-ft"><span>ผู้ป่วย <b>${fmt(admit)}</b> / ${fmt(beds)} เตียง</span><b class="wc-free">${free}</b></div>
             </div>`;
         }).join('');
         // สรุปจำนวนหอตามสถานะ (ไม่นับ Home Ward) — สีคู่ข้อความ
@@ -589,6 +574,11 @@ async function loadServiceSummary() {
 
 loadServiceSummary();
 bbhPoll(loadServiceSummary, 60000);
+document.getElementById('svc-more').addEventListener('click', e => {
+    const all = document.getElementById('service-container').classList.toggle('is-all');
+    e.currentTarget.setAttribute('aria-expanded', String(all));
+    e.currentTarget.textContent = all ? 'แสดงเฉพาะ 8 อันดับแรก' : `แสดงทั้งหมด ${document.querySelectorAll('#service-container > .service-item').length} บริการ`;
+});
 
 /* ---------------- รายรับตามสิทธิ รายเดือน/รายปีงบ เทียบ 2 ช่วง (api/finance_income_pttype.php · guest ได้ 401) ---------------- */
 // หน่วยเดียวทั้งการ์ด (ล้านบาท ทศนิยม 2) ให้เทียบแถวกันได้ทันที
@@ -701,17 +691,21 @@ async function loadFinance() {
             ? `ยอดเรียกเก็บ · ${span(d.a)} เทียบช่วงวันเดียวกัน ${span(d.b)}`
             : `ยอดเรียกเก็บทั้ง${unit} · ${span(d.a)} เทียบ ${span(d.b)}`;
 
-        const rows = d.groups.filter(g => g.a.income || g.b.income);
+        // 5 สิทธิแรก (API เรียงมากไปน้อย) ที่เหลือรวมเป็น "อื่น ๆ"
+        const all = d.groups.filter(g => g.a.income || g.b.income);
+        const rest = all.slice(5);
+        const rows = all.slice(0, 5).concat(rest.length ? [{
+            label: `อื่น ๆ (${rest.length} สิทธิ)`,
+            a: { income: rest.reduce((s, g) => s + g.a.income, 0) }, b: { income: rest.reduce((s, g) => s + g.b.income, 0) }
+        }] : []);
         const max = Math.max(1, ...rows.map(g => Math.max(g.a.income, g.b.income)));
-        const partial = !d.a.complete ? `<p class="fin-partial"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>${unit}นี้ยังไม่จบ ข้อมูลถึง ${thDay(d.a.end, true)}${d.b.cut ? ' · เทียบช่วงวันเดียวกัน' : ''}</p>` : '';
 
+        // ช่วงวันที่ + ยอดช่วงที่เทียบอยู่ในบรรทัดใต้หัวข้อ (hx-fin-sub) และ tooltip ไม่ซ้ำในการ์ด
         box.innerHTML = `
             <div class="fin-sum">
                 <span class="fin-lbl">รวมทุกสิทธิ ${esc(finLabel(d.a.key))}</span>
                 <div class="fin-big">${baht(t.a.income)}<small>บาท</small></div>
-                ${finDelta(t.a.income, t.b.income)}
-                <p class="fin-cmp">${esc(lb)}${d.b.cut ? ` (${span(d.b)})` : ''} ${baht(t.b.income)}</p>
-                ${partial}
+                <span title="${esc(lb)}${d.b.cut ? ` (${span(d.b)})` : ''} ${baht(t.b.income)} บาท">${finDelta(t.a.income, t.b.income)}</span>
                 <div class="fin-split">
                     <div class="hx-mini" title="ผู้ป่วยนอกทุกแผนก ${fmt(t.a.visits)} visit"><span>ผู้ป่วยนอก</span><b>${baht(t.a.opd)}</b></div>
                     <div class="hx-mini" title="ผู้ป่วยในจำหน่าย ${fmt(t.a.discharges)} ราย"><span>ผู้ป่วยใน</span><b>${baht(t.a.ipd)}</b></div>
@@ -735,8 +729,7 @@ async function loadFinance() {
                         </div>
                     </li>`).join('')}
                 </ul>
-            </div>
-            <p class="fin-note">ยอดเรียกเก็บ ไม่ใช่เงินที่ได้รับจริง (รายละเอียดที่ปุ่ม i)</p>`;
+            </div>`;
         enterOnce(box);
         markUpdated();
     } catch (e) {

@@ -25,7 +25,7 @@
         <div class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip ? ` title="${t.tip}"` : ''}>
             <div class="q-top">
                 <span class="q-label">${t.label}</span>
-                ${t.state ? `<span class="q-state"><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> ${t.stateText || STATE[t.state][1]}</span>` : ''}
+                ${t.state ? `<span class="q-state${t.iconOnly ? ' is-icon' : ''}"${t.iconOnly ? ` title="${t.stateText || STATE[t.state][1]}"` : ''}><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> <span${t.iconOnly ? ' class="visually-hidden"' : ''}>${t.stateText || STATE[t.state][1]}</span></span>` : ''}
             </div>
             <span class="q-value">${t.value === null || t.value === undefined ? '—' : `<b>${t.value}</b>`}${t.unit && t.value !== null ? ` <small>${t.unit}</small>` : ''}</span>
             <span class="q-meter${t.meter == null ? ' is-empty' : ''}" aria-hidden="true">${t.meter == null ? '' : `<i style="width:${Math.max(0, Math.min(100, t.meter))}%"></i>`}</span>
@@ -52,8 +52,9 @@
                 value: s.p50 === null ? null : fmt(s.p50), unit: 'นาที',
                 state: s.ok_pct === null || !s.n ? null : (s.ok_pct >= pass ? 'ok' : 'bad'),
                 meter: s.n ? s.ok_pct : null,
-                // บรรทัดล่างสั้น ๆ รายละเอียดเต็มอยู่ใน tooltip
-                sub: `เป้า ≤ ${s.target} นาที` + (s.n ? ` · ทัน ${s.ok_pct}%` : ''),
+                // สถานะเหลือไอคอน (สีการ์ดบอกอยู่แล้ว ข้อความอยู่ใน title/อ่านหน้าจอ) · บรรทัดล่าง = เป้า · % ทันเป้าอยู่ที่แถบ + tooltip
+                iconOnly: true,
+                sub: `เป้า ≤ ${s.target} นาที`,
                 tip: s.n ? `Median ${s.p50} นาที · ทันเป้า ${s.ok_pct}% จาก ${fmt(s.n)} ราย (ผ่านเมื่อ ≥ ${pass}%)` : ''
             });
             const by = k => d.steps.find(s => s.key === k);
@@ -69,7 +70,8 @@
                     label: 'เวลารวมต่อราย', value: d.kpi.total === null ? null : fmt(d.kpi.total), unit: 'นาที',
                     state: d.kpi.done === null ? null : (d.kpi.done >= pass ? 'ok' : 'bad'),
                     meter: d.kpi.done,
-                    sub: `เป้า ≤ ${t.total} นาที` + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}%`),
+                    iconOnly: true,
+                    sub: `เป้า ≤ ${t.total} นาที`,
                     tip: (d.kpi.fin ? `จาก ${fmt(d.kpi.fin)} รายที่จบบริการ` : '')
                         + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}% (เป้า ≥ ${t.done}%)`)
                 }
@@ -104,10 +106,10 @@
                     // ไม่มีเป้ารวม (หน้า ER ตั้งเป้าแยกตามระดับ) จึงไม่ใส่สถานะ
                     wide: true,
                     label: 'Door-to-Doctor ทันเป้า', value: p, unit: '%', meter: p,
-                    sub: timed ? `${fmt(within)} จาก ${fmt(timed)} ราย` : 'ยังไม่มีเวลาพบแพทย์',
-                    tip: timed ? 'เป้าตามระดับความเร่งด่วน' + (ut ? ` · ระดับ 1–2 ทัน ${fmt(uw)}/${fmt(ut)} ราย` : '') : ''
+                    sub: timed ? '' : 'ยังไม่มีเวลาพบแพทย์',
+                    tip: timed ? `${fmt(within)} จาก ${fmt(timed)} ราย · เป้าตามระดับความเร่งด่วน` + (ut ? ` · ระดับ 1–2 ทัน ${fmt(uw)}/${fmt(ut)} ราย` : '') : ''
                 },
-                { label: 'Admit / Refer', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย', sub: `วันนี้ จาก ${fmt(sum.total)} ราย` }
+                { label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย' }
             ].map(tile).join('');
         } catch (e) {
             box.innerHTML = '<p class="q-msg">โหลดข้อมูลไม่สำเร็จ</p>';

@@ -19,25 +19,19 @@ async function loadCard(config) {
                 Number(data.today).toLocaleString();
         }
 
-        if (config.monthPatient) {
-            document.getElementById(config.monthPatient).innerHTML =
-                Number(data.month_patient).toLocaleString();
-        }
-
-        if (config.monthVisit) {
-            document.getElementById(config.monthVisit).innerHTML =
-                Number(data.month_visit).toLocaleString();
-        }
-
-        // เทียบวันเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน — ลูกศรมากขึ้นสีแดง / น้อยลงสีเขียว (ตามที่ผู้ใช้กำหนด) มีข้อความกำกับเสมอ
+        // เทียบวันทำการเดียวกันของสัปดาห์ก่อน (API ข้ามวันหยุด) ถึงเวลาเดียวกัน — ลูกศรมากขึ้นสีแดง / น้อยลงสีเขียว (ตามที่ผู้ใช้กำหนด)
+        // บรรทัดเดียว: ป้ายผลต่าง + วันที่เทียบ · ยอดของวันนั้นอยู่ใน tooltip
         const trend = document.getElementById(config.today.replace('-total', '-trend'));
         if (trend && data.prev_week !== undefined) {
             const now = Number(data.today), prev = Number(data.prev_week), diff = now - prev;
             const pct = prev ? Math.round(diff * 100 / prev) : null;
-            // ป้ายผลต่างอยู่บนบรรทัดตัวเลข (ลูกศร + คำ "มากกว่า/น้อยกว่า" ไม่ใช้สีอย่างเดียว) · บรรทัดล่าง = ยอดสัปดาห์ก่อน
+            const day = data.prev_date
+                ? new Date(data.prev_date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })
+                : 'สัปดาห์ก่อน';
+            trend.title = `${day} ถึงเวลาเดียวกัน ${prev.toLocaleString()}`;
             trend.innerHTML = (diff === 0 ? '<span class="kpi-chip">เท่าเดิม</span>'
-                    : `<span class="kpi-chip ${diff > 0 ? 'is-up' : 'is-down'}"><i class="fa-solid fa-arrow-${diff > 0 ? 'up' : 'down'}" aria-hidden="true"></i>${diff > 0 ? 'มากกว่า' : 'น้อยกว่า'} ${Math.abs(diff).toLocaleString()}${pct === null ? '' : ` (${Math.abs(pct)}%)`}</span>`)
-                + `<span class="kpi-prev">เปรียบเทียบสัปดาห์ก่อน ${prev.toLocaleString()}</span>`;
+                    : `<span class="kpi-chip ${diff > 0 ? 'is-up' : 'is-down'}"><i class="fa-solid fa-arrow-${diff > 0 ? 'up' : 'down'}" aria-hidden="true"></i><span class="visually-hidden">${diff > 0 ? 'มากกว่า' : 'น้อยกว่า'}</span>${Math.abs(diff).toLocaleString()}${pct === null ? '' : ` (${Math.abs(pct)}%)`}</span>`)
+                + `<span class="kpi-prev">เทียบ ${day}</span>`;
         }
 
     } catch (error) {
@@ -48,26 +42,9 @@ async function loadCard(config) {
 
 function loadDashboard() {
 
-    loadCard({
-        api: 'api/opd.php',
-        today: 'opd-total',
-        monthPatient: 'opd-month-patient',
-        monthVisit: 'opd-month-visit'
-    });
-
-    loadCard({
-        api: 'api/ipd.php',
-        today: 'ipd-total',
-        monthPatient: 'ipd-month-patient',
-        monthVisit: 'ipd-month-visit'
-    });
-
-    loadCard({
-        api: 'api/er.php',
-        today: 'er-total',
-        monthPatient: 'er-month-patient',
-        monthVisit: 'er-month-visit'
-    });
+    loadCard({ api: 'api/opd.php', today: 'opd-total' });
+    loadCard({ api: 'api/ipd.php', today: 'ipd-total' });
+    loadCard({ api: 'api/er.php', today: 'er-total' });
 
 }
 
@@ -80,7 +57,7 @@ bbhPoll(loadDashboard, 60000); // API มี cache 60 วินาที รี�
 ============================================================
 */
 
-const HEATMAP_TOP_DEPTS = 15;
+const HEATMAP_TOP_DEPTS = 10;
 let heatmapData = null;
 let heatmapShowAll = false;
 
@@ -128,17 +105,6 @@ async function loadHeatmap() {
         console.error('loadHeatmap error:', error);
     }
 
-}
-
-// เลือกตัวเลขขาวหรือเข้มตาม contrast กับสีจริงของเซลล์
-function heatmapTextColor(fill) {
-    const [r, g, b] = Highcharts.color(fill).rgba.slice(0, 3).map(v => {
-        const c = v / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    // โปร่งเล็กน้อยให้ตัวเลขจางลง (ยังอ่านออก: ขาว .85 บนช่องเข้ม / เทาเข้ม .72 บนช่องอ่อน)
-    return 1.05 / (lum + 0.05) > (lum + 0.05) / 0.073 ? 'rgba(255,255,255,.85)' : 'rgba(31,41,55,.72)';
 }
 
 function renderHeatmap() {
@@ -305,14 +271,8 @@ function renderHeatmap() {
             borderRadius: 4,
             nullColor: dark ? 'rgba(255,255,255,.05)' : 'rgba(19,32,26,.05)',
             data: points,
-            dataLabels: {
-                enabled: true,
-                formatter: function () {
-                    if (!this.point.value) return '';
-                    return `<span style="color:${heatmapTextColor(this.point.color)}">${this.point.value}</span>`;
-                },
-                style: { fontSize: isNarrow ? '11px' : '12px', fontWeight: '400', textOutline: 'none' }
-            }
+            // ช่องแสดงสีอย่างเดียว (ตัวเลขทุกช่องทำให้ลายตา) — ตัวเลขดูที่ tooltip และคอลัมน์ "รวม"
+            dataLabels: { enabled: false }
         }]
 
     });

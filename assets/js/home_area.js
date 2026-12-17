@@ -89,7 +89,9 @@
                 + `<span class="a-num">${fmt(r.persons)}</span>`
                 + `<span class="a-bar" aria-hidden="true"><i style="width:${(r.persons * 100 / topMax).toFixed(1)}%"></i></span></li>`;
         }).join('');
-        $('hx-area-note').textContent = `${thRange(d.d1, d.d2)} · นับเฉพาะผู้ที่ยังมีชีวิต ตามที่อยู่ปัจจุบันในทะเบียนผู้ป่วย`
+        // บรรทัดเดียวสั้น ๆ · เงื่อนไขเต็มอยู่ใน tooltip
+        $('hx-area-note').textContent = `${thRange(d.d1, d.d2)} · ตามที่อยู่ปัจจุบัน`;
+        $('hx-area-note').title = 'นับเฉพาะผู้ที่ยังมีชีวิต ตามที่อยู่ปัจจุบันในทะเบียนผู้ป่วย'
             + (d.other.persons ? ` · พื้นที่นอกแผนที่ที่มีน้อยกว่า ${d.small_n} คน และที่อยู่ไม่ระบุ รวม ${fmt(d.other.persons)} คน ไม่แสดงรายตำบล` : '');
     }
 
