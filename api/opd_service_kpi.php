@@ -7,7 +7,7 @@
  *    ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 และแผนก Telemed/PCU/ส่งยาไปรษณีย์
  *    (flow_remote_deps) — ชุดเดียวกับ 3D Monitor
  *  - ขั้น SLA (SK_SLA) — ช่วงที่ติดลบหรือเกิน 360 นาที = กดผิด/ลืมกด ไม่นับ · นับเฉพาะ visit ที่บันทึกครบทั้งสองจุดของขั้นนั้น
- *    รอซักประวัติ = ลงทะเบียน → OPD-SCREEN ครั้งแรก (ไม่นับ OPD_NOT_SCREEN_DEPS ใน config/opd.php · จุด Exit นับเฉพาะที่กดก่อนพบแพทย์
+ *    รอซักประวัติ = ลงทะเบียน → OPD-SCREEN ครั้งแรก (ไม่นับ OPD_NOT_SCREEN_DEPS ใน config/opd.php · จุด Exit นับเฉพาะ OPD_EXIT_SCREEN_DEPS ที่กดก่อนพบแพทย์
  *                   ช่วงคนแน่นจุด Exit 076/131 เรียกผู้ป่วยมาช่วยซักประวัติ — ผู้ใช้แจ้ง 17 ธ.ค. 2569)
  *    รอตรวจ      = OPD-SCREEN เสร็จครั้งสุดท้ายก่อนพบแพทย์ → OPD-DOCTOR ครั้งแรกเริ่ม (แพทย์เข้าชื่อคนไข้)
  *    พบแพทย์     = OPD-DOCTOR ครั้งแรก เริ่ม → เสร็จ (แพทย์กดบันทึก ส่งออกจากห้องตรวจ)
@@ -155,7 +155,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         CASE WHEN w.has_lab THEN CASE WHEN w.lo >= w.dr THEN 'lab' ELSE 'pre' END END], NULL)) g(g)";
     $sql = "
         WITH p AS (
-          SELECT CAST(:exits AS text[]) exits, CAST(:noscr AS text[]) noscr, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
+          SELECT CAST(:exits AS text[]) exits, CAST(:noscr AS text[]) noscr, CAST(:xscr AS text[]) xscr, CAST(:cash AS text[]) cash, CAST(:rx AS text[]) rx,
             CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
@@ -167,11 +167,11 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
         ), t AS (
           SELECT t.vn,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits) AND NOT t.depcode = ANY(p.noscr)) scr0,
-            MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND t.depcode = ANY(p.exits)) scx,
+            MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND t.depcode = ANY(p.xscr)) scx,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-DOCTOR')}) dr,
             (ARRAY_AGG(t.service_end_datetime ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-DOCTOR')}))[1] dre,
             (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits) AND NOT t.depcode = ANY(p.noscr)))[1] scr0_dep,
-            (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND t.depcode = ANY(p.exits)))[1] scx_dep,
+            (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND t.depcode = ANY(p.xscr)))[1] scx_dep,
             (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-DOCTOR')}))[1] dr_dep,
             (ARRAY_AGG(t.depcode ORDER BY t.service_begin_datetime) FILTER (WHERE {$ty('OPD-RX-ENTRY')}))[1] rx_dep,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-RX-ENTRY')}) rxin,
@@ -183,11 +183,11 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           WHERE t.service_date BETWEEN :s1 AND :s2 AND t.vn IN (SELECT vn FROM o) AND {$ig('t.depcode')}
           GROUP BY t.vn
         ), se AS (
-          -- ซักประวัติเสร็จ = OPD-SCREEN (ไม่ใช่ OPD_NOT_SCREEN_DEPS, จุด Exit นับได้เพราะต้องเสร็จก่อนแพทย์เรียก) ที่เสร็จหลังสุดก่อนแพทย์เรียก
+          -- ซักประวัติเสร็จ = OPD-SCREEN (ไม่ใช่ OPD_NOT_SCREEN_DEPS, จุด Exit นับเฉพาะ OPD_EXIT_SCREEN_DEPS) ที่เสร็จหลังสุดก่อนแพทย์เรียก
           SELECT x.vn, MAX(x.service_end_datetime) scre
           FROM ovst_service_time x JOIN t ON t.vn = x.vn CROSS JOIN p
           WHERE x.service_date BETWEEN :s3 AND :s4 AND x.ovst_service_time_type_code = 'OPD-SCREEN'
-            AND NOT x.depcode = ANY(p.noscr) AND {$ig('x.depcode')} AND x.service_end_datetime <= t.dr
+            AND NOT x.depcode = ANY(p.noscr) AND (NOT x.depcode = ANY(p.exits) OR x.depcode = ANY(p.xscr)) AND {$ig('x.depcode')} AND x.service_end_datetime <= t.dr
           GROUP BY x.vn
         ), lb AS (
           SELECT vn, MIN(order_date + order_time) lo,
@@ -273,7 +273,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $stmt = $conn->prepare($sql);
     $stmt->execute([':d1' => $d1, ':d2' => $d2, ':s1' => $d1, ':s2' => $s2, ':s3' => $d1, ':s4' => $s2,
         ':exits' => $codes(FLOW_EXIT_RX), ':cash' => $lit(SK_CASH_DEPS), ':rx' => $codes(SK_RX_RX),
-        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
+        ':noscr' => $lit(OPD_NOT_SCREEN_DEPS), ':xscr' => $lit(OPD_EXIT_SCREEN_DEPS), ':proc' => $lit(SK_PROC_DEPS), ':anyt' => $lit(SK_PROC_ANYTIME), ':opd' => $lit(OPD_MAIN_DEPS), ':rm' => $lit($remote), ':sc' => $lit($scope ?? [])]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     $dec = fn($j) => json_decode($j ?? 'null', true) ?: [];
     return ['rows' => $dec($r['rows_json']), 'stats' => $dec($r['stats_json']), 'st' => $dec($r['st_json']), 'over' => $dec($r['over_json']), 'days' => $dec($r['day_json']), 'med' => $dec($r['med_json']), 'skip' => (int) $r['skip_n']];
@@ -339,7 +339,7 @@ $scope = in_array($_GET['scope'] ?? '', ['general', 'special'], true) ? $_GET['s
 $scopeDeps = opd_dep_list($scope);
 $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v29_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v30_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
