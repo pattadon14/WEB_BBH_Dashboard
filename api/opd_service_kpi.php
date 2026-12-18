@@ -32,7 +32,7 @@
  *          มีใบ Lab (lab_head) แยกตามเวลาสั่งใบแรกเทียบแพทย์เข้าชื่อครั้งแรก: lab = สั่งหลังพบแพทย์ (รอผลแล้วกลับพบแพทย์),
  *          pre = สั่งก่อนพบแพทย์หรือไม่พบแพทย์ (เจาะเลือดก่อน) · gen = ไม่มีหัตถการและไม่มีใบ Lab (X-ray/Ultrasound อย่างเดียวอยู่ gen)
  *          หัตถการที่มี Lab นับทั้ง proc และ lab/pre (ผู้ใช้กำหนด 12 ธ.ค. 2569)
- *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ/พบแพทย์ = ห้องตรวจแรก
+ *  - จุดบริการของขั้น (SK_STATION) = จุดที่ผู้ป่วยรออยู่ในขั้นนั้น: รอซักประวัติ = จุดซักประวัติแรก, รอตรวจ = จุดรอตรวจที่ส่งคิวล่าสุดก่อนพบแพทย์ (OPD_WAIT_DEPS 002/250/129/252, ไม่ผ่านจุดรอ = ห้องตรวจแรก), พบแพทย์ = ห้องตรวจแรก
  *    (OPD-DOCTOR), Exit/การเงิน = แผนกที่ส่งคิวถึง, รับยา = ห้องจ่ายยาที่ส่งชื่อถึง (ไม่มีคิว = จุด OPD-RX-ENTRY), Lab = ห้อง Lab จุดเดียว
  *  - รอเกิน 2 ชม. = visit ที่ขั้นใดขั้นหนึ่งเกิน 120 นาที (ไม่เกิน 360) แยกตามขั้น × จุดบริการของขั้น (คอขวด) ทุก visit ไม่แยกกลุ่ม
  *  - เวลารวม = ลงทะเบียน → ขั้นสุดท้ายที่บันทึกเสร็จ นับเฉพาะ 1–600 นาที และ visit ที่จบแล้ว (มี OPD-RX-DISPENSE / OPD-FINANCE
@@ -89,7 +89,7 @@ const SK_GROUP_TARGET = ['pre' => ['lab' => 60]];
 // กลุ่มอื่น (สั่ง Lab หลังพบแพทย์) นับจากห้อง Lab รับสิ่งส่งตรวจ
 const SK_GROUP_DESC = ['pre' => ['lab' => 'ลงทะเบียน → ผล Lab ออก ยืนยันผลครบ']];
 // ขั้น → คอลัมน์รหัสจุดบริการใน CTE v (null = Lab จุดเดียว)
-const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'dr_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep',
+const SK_STATION = ['wait_scr' => 'scr_dep', 'wait_dr' => 'w_dep', 'dr' => 'dr_dep', 'lab' => null, 'exit' => 'e_dep', 'cash' => 'c_dep', 'rx' => 'rx_dep', 'proc' => 'p_dep',
     'dr_lab' => 'dr_dep', 'redr' => 'dr_dep'];
 const SK_LAB_NAME = 'ห้องปฏิบัติการ (Lab)';
 const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้องทำแผล/ฉีดยา · 061 ห้องพ่นยา Treatment
@@ -254,6 +254,9 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             CASE WHEN t.scx < t.dr AND t.scx < COALESCE(t.scr0, t.dr) THEN t.scx_dep ELSE t.scr0_dep END scr_dep, t.dr_dep, v0.rx_dep, q.e_dep, q.c_dep, pr.p_dep, pr.pq0, pr.pa,
             -- ส่งคิวกลับห้องตรวจแรกหลังผล Lab ออก เฉพาะสั่ง Lab หลังพบแพทย์ (เจาะก่อนพบแพทย์ = คิวพบแพทย์ครั้งแรก ไม่ใช่ครั้งที่ 2, รอเกิน 2 ชม. ไม่แยกกลุ่ม)
             CASE WHEN lb.lo >= t.dr THEN (SELECT MIN(z.queue_datetime) FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode = t.dr_dep AND z.queue_datetime > lb.lr) END rq,
+            -- จุดรอตรวจที่ส่งคิวล่าสุดก่อนแพทย์เข้าชื่อ ถ้าไม่ผ่านจุดรอใช้ห้องตรวจแรก
+            COALESCE((SELECT z.depcode FROM opd_dep_queue z WHERE z.vn = o.vn AND z.depcode IN ('" . implode("','", OPD_WAIT_DEPS) . "')
+              AND (t.dr IS NULL OR z.queue_datetime <= t.dr) ORDER BY z.queue_datetime DESC LIMIT 1), t.dr_dep) w_dep,
             (COALESCE(t.fi, false) OR q.cq IS NOT NULL) paid,
             (COALESCE(t.fi, false) OR COALESCE(t.rxd, false) OR q.cf IS NOT NULL) ended,
             (o.opd AND pr.vn IS NOT NULL) is_proc,
@@ -373,7 +376,7 @@ $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 // dep = คลินิก (main_dep แผนกที่ลงทะเบียน) ในการ์ด SLA — รับเฉพาะรหัสในชุด OPD (ใช้ทำ cache key ด้วย)
 $dep = in_array($_GET['dep'] ?? '', OPD_MAIN_DEPS, true) ? $_GET['dep'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v39_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v40_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
