@@ -158,7 +158,7 @@
         $('svc-detail-summary').innerHTML = `
             <div class="svc-kpis">
                 <div class="svc-kpi"><span>${isToday ? 'ยอดวันนี้' : 'ยอดวันที่เลือก'}</span><strong>${fmt(d.total)}</strong> ราย</div>
-                <div class="svc-kpi"><span>เทียบ${d.prev_date ? new Date(d.prev_date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : 'สัปดาห์ก่อน'}${isToday ? ' ถึงเวลาเดียวกัน' : ''}</span><strong>${fmt(d.prev)}</strong> ราย ${trend}</div>
+                <div class="svc-kpi"><span>เทียบ ${d.prev_date ? new Date(d.prev_date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : 'สัปดาห์ก่อน'}${isToday ? ' ถึงเวลาเดียวกัน' : ''}</span><strong>${fmt(d.prev)}</strong> ราย ${trend}</div>
                 <div class="svc-kpi"><span>ช่วงเวลาที่มากที่สุด</span>${peak.h === null ? '<strong>–</strong>'
                     : `<strong>${hh(peak.h)}:00–${hh(peak.h)}:59</strong> ${fmt(peak.n)} ราย`}</div>
             </div>

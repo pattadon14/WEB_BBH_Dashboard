@@ -5,7 +5,7 @@
 ========================================================= */
 
 const G = { light: '#60a5fa', main: '#2563eb', dark: '#1e40af', soft: '#bfdbfe' };   // ชุดฟ้า–น้ำเงินของหน้า IPD (ชื่อ G คงไว้แบบหน้า OPD)
-const OCC_WARN = '#b45309';   // ครองเตียง 90–100%
+const OCC_WARN = '#b45309';   // ครองเตียง 80–100% (เกณฑ์ใกล้เต็ม 80% ทุกหน้า ผู้ใช้กำหนด 18 ธ.ค. 2569)
 const OCC_BAD = '#c2410c';    // เกิน 100%
 const gCol = (top, bottom) => ({ linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, top], [1, bottom]] });
 const esc = bbhDrill.esc;
@@ -38,12 +38,12 @@ async function loadKpi() {
         setText('kpi-refer', fmtN(d.refers));
         setText('kpi-refer-rate', fmtP(d.refer_rate));
 
-        // 2 เตียง: เกณฑ์ < 90% ปกติ · 90–100% ใกล้เต็ม · > 100% เกินศักยภาพ (ข้อความกำกับเสมอ ไม่พึ่งสีอย่างเดียว)
+        // 2 เตียง: เกณฑ์ < 80% ปกติ · 80–100% ใกล้เต็ม · > 100% เกินศักยภาพ (ข้อความกำกับเสมอ ไม่พึ่งสีอย่างเดียว)
         const occ = Number(d.occupancy_rate || 0);
         setText('kpi-occ', fmtP(occ));
-        const occLevel = occ > 100 ? 'bad' : occ >= 90 ? 'warn' : 'good';
+        const occLevel = occ > 100 ? 'bad' : occ >= 80 ? 'warn' : 'good';
         const occStatus = document.getElementById('occ-status');
-        occStatus.textContent = { bad: 'เกิน 100% เตียงเต็มเกินศักยภาพ', warn: '90–100% ใกล้เต็ม', good: 'ต่ำกว่า 90%' }[occLevel];
+        occStatus.textContent = { bad: 'เกิน 100% เตียงเต็มเกินศักยภาพ', warn: '80–100% ใกล้เต็ม', good: 'ต่ำกว่า 80%' }[occLevel];
         occStatus.className = occLevel === 'good' ? '' : 'ipd-flag-' + occLevel;
         const meter = document.getElementById('occ-meter');
         meter.className = 'er-meter is-' + occLevel;
@@ -171,7 +171,7 @@ async function loadTrend() {
         yAxis: {
             min: 0, softMax: 105, title: { text: 'อัตราครองเตียง (%)' }, labels: { format: '{value}%' },
             plotLines: [
-                { value: 90, color: OCC_WARN, dashStyle: 'Dash', width: 1, zIndex: 4, label: { text: '90%', align: 'right', style: { color: OCC_WARN } } },
+                { value: 80, color: OCC_WARN, dashStyle: 'Dash', width: 1, zIndex: 4, label: { text: '80%', align: 'right', style: { color: OCC_WARN } } },
                 { value: 100, color: OCC_BAD, dashStyle: 'Dash', width: 1, zIndex: 4, label: { text: '100%', align: 'right', style: { color: OCC_BAD } } }
             ]
         },
@@ -181,8 +181,8 @@ async function loadTrend() {
         plotOptions: { column: { maxPointWidth: 72, borderRadius: 4, borderWidth: 0 } },
         series: [{
             name: 'อัตราครองเตียง',
-            // สีตามเกณฑ์ (เส้นประ 90% / 100% บอกความหมายด้วย)
-            data: rows.map(r => ({ y: r.occupancy_rate, color: r.occupancy_rate > 100 ? OCC_BAD : r.occupancy_rate >= 90 ? OCC_WARN : G.main })),
+            // สีตามเกณฑ์ (เส้นประ 80% / 100% บอกความหมายด้วย)
+            data: rows.map(r => ({ y: r.occupancy_rate, color: r.occupancy_rate > 100 ? OCC_BAD : r.occupancy_rate >= 80 ? OCC_WARN : G.main })),
             dataLabels: { enabled: !many, format: '{y:.1f}%', style: { fontSize: '16px', textOutline: 'none', color: '#17241d' } }
         }]
     });
