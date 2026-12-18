@@ -90,9 +90,9 @@ const WARD_ICONS = [
     [/หญิง/, 'fa-person-dress'], [/ชาย/, 'fa-person'], [/คลอด|^lr/i, 'fa-person-pregnant'], [/home/i, 'fa-house-user']
 ];
 const wardIcon = name => (WARD_ICONS.find(([re]) => re.test(String(name || '').trim())) || [0, 'fa-bed'])[1];
-// เกณฑ์สีและป้ายเดียวกับการ์ดหน้าแรก: ≥100 เต็ม/เกิน · ≥75 ใกล้เต็ม · ≥50 ปานกลาง · ต่ำกว่านั้น ว่าง
+// เกณฑ์สีและป้ายเดียวกับการ์ดหน้าแรก: ≥100 เต็ม/เกิน · ≥80 ใกล้เต็ม · ≥50 ปานกลาง · ต่ำกว่านั้น ว่าง
 const WARD_LABEL = { success: 'ว่าง', info: 'ปานกลาง', warning: 'ใกล้เต็ม', danger: 'เต็ม/เกิน' };
-const wardLevel = r => (r >= 100 ? 'danger' : r >= 75 ? 'warning' : r >= 50 ? 'info' : 'success');
+const wardLevel = r => (r >= 100 ? 'danger' : r >= 80 ? 'warning' : r >= 50 ? 'info' : 'success');
 
 function wardCard(w) {
     const level = wardLevel(w.current_rate);

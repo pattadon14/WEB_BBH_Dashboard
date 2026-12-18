@@ -6,6 +6,7 @@ require_once '../config/cache.php';
 api_cache('home_bed_summary'); // คำตอบเดียวกันทุกจอ รีเฟรชทุก 60 วินาที
 require_once '../config/database.php';
 require_once '../config/ward.php';
+require_once '../config/ipd.php';   // IPD_EXCLUDED_WARDS ชุดเดียวกับหน้า IPD
 
 try {
 
@@ -31,7 +32,7 @@ try {
             ward 
         WHERE
             ward_active = 'Y' 
-            AND ward NOT IN ( '10', '11', '05', '04','23' )
+            AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ")
     ";
 
     $query = $conn->query($sql);
@@ -43,12 +44,12 @@ try {
     // =========================
     $sql = "SELECT COUNT
 	( * ) AS wtotal,
-	( SELECT SUM ( " . ward_bedcount_sql() . " ) FROM ward WHERE ward_active = 'Y' AND ward NOT IN ( '10', '11', '05', '04', '23' ) ) - COUNT ( * ) AS wblank 
+	( SELECT SUM ( " . ward_bedcount_sql() . " ) FROM ward WHERE ward_active = 'Y' AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ") ) - COUNT ( * ) AS wblank 
     FROM
         ipt 
     WHERE
         dchdate IS NULL
-        AND ward NOT IN ( '10', '11', '05', '04', '23' );
+        AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ");
     ";
 
     $query = $conn->query($sql);
@@ -69,28 +70,29 @@ try {
 
 
     // =========================
-    // สิทธิการรักษา
+    // สิทธิการรักษา: UC = รหัสกองทุน hipdata_code UCS (รวมบัตรเด็ก ผู้สูงอายุ ผู้พิการ ฯลฯ ชุดเดียวกับหน้าอื่น)
+    //   เดิมใช้ pcode = UC นับขาดราวครึ่งหนึ่ง (17 ธ.ค. 2569: 59 จาก 115 ราย) · ชำระเงินและเบิกได้ = pcode A1, A2
     // =========================
     $sql = "
         SELECT
 
             COUNT(
                 CASE
-                    WHEN pc.code = 'UC'
+                    WHEN pt.hipdata_code = 'UCS'
                     THEN i.an
                 END
             ) AS uc,
 
             COUNT(
                 CASE
-                    WHEN pt.pcode IN ('A1','A2')
+                    WHEN pt.pcode IN ('A1','A2') AND pt.hipdata_code IS DISTINCT FROM 'UCS'   -- 5 pttype เป็นทั้ง UCS และ A1/A2: นับเป็น UC ไม่ซ้ำ
                     THEN i.an
                 END
             ) AS mo,
 
             COUNT(
                 CASE
-                    WHEN pc.code IS DISTINCT FROM 'UC'
+                    WHEN pt.hipdata_code IS DISTINCT FROM 'UCS'
                     AND COALESCE(pt.pcode, '') NOT IN ('A1','A2')   -- ไม่มีกลุ่มสิทธิ์ = อื่น ๆ (ผลรวม 3 ช่อง = Admit อยู่)
                     THEN i.an
                 END
@@ -101,11 +103,9 @@ try {
         LEFT JOIN pttype pt
             ON pt.pttype = i.pttype
 
-        LEFT JOIN pcode pc
-            ON pc.code = pt.pcode
 
         WHERE i.dchdate IS NULL
-          AND i.ward NOT IN ('10', '11', '05', '04', '23')
+          AND i.ward NOT IN (" . IPD_EXCLUDED_WARDS . ")
     ";
 
     $query = $conn->query($sql);

@@ -5,9 +5,10 @@ provider_require_login_api();   // ข้อมูลของหน้าที
 header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/opd.php';
+require_once '../config/prev_day.php';
 require_once '../config/cache.php';
 $scope = opd_scope(); // ?scope=general (ตรวจโรคทั่วไป) | special (คลินิกพิเศษ)
-api_cache_by_date("opd_visit_today_v2_$scope"); // คำตอบเดียวกันทุกจอ รีเฟรชทุก 60 วินาที
+api_cache_by_date("opd_visit_today_v3_$scope"); // คำตอบเดียวกันทุกจอ รีเฟรชทุก 60 วินาที
 require_once '../config/database.php';
 
 try {
@@ -101,11 +102,7 @@ try {
     $sql_status = "SELECT
             COUNT(*) FILTER (WHERE in_service AND NOT doctor AND NOT screen) AS wait_triage,
             COUNT(*) FILTER (WHERE in_service AND NOT doctor AND screen
-                AND cur_dep NOT IN (
-                    '014','053','083','200','225','234',
-                    '025','203','204',
-                    '076','131','176','199','206'
-                ))                                                           AS wait_exam,
+                AND cur_dep NOT IN (" . opd_past_exam_sql() . "))           AS wait_exam,
             COUNT(*) FILTER (WHERE doctor)                                   AS finish_exam
         FROM (
             SELECT
@@ -179,15 +176,18 @@ try {
     /*
     ==========================
     เทียบกับวันเดียวกันของสัปดาห์ก่อน (จันทร์เทียบจันทร์ — เทียบเมื่อวานไม่ได้เพราะวันหยุดยอดต่างกันมาก)
+    ถ้าสัปดาห์ก่อนเป็นวันหยุด ถอยไปอีกสัปดาห์ (prev_workday_sql ชุดเดียวกับการ์ดหน้าแรก)
     ถ้าเลือกวันนี้ นับถึงเวลาเดียวกับตอนนี้ (เวลาของฐานข้อมูล) จึงเทียบกันได้ระหว่างวัน
     ==========================
     */
 
-    $sql_compare = "SELECT COUNT(*) AS prev_week
-        FROM ovst
-        WHERE vstdate = CAST(:targetDate AS date) - 7
-          AND main_dep IN (" . opd_dep_sql($scope) . ")
-          AND (CAST(:targetDate AS date) <> CURRENT_DATE OR vsttime <= LOCALTIME)
+    $sql_compare = "SELECT d.p::text AS prev_date,
+            (SELECT COUNT(*) FROM ovst
+              WHERE vstdate = d.p
+                AND main_dep IN (" . opd_dep_sql($scope) . ")
+                AND (b.t <> CURRENT_DATE OR vsttime <= LOCALTIME)) AS prev_week
+        FROM (SELECT CAST(:targetDate AS date) AS t) b
+        CROSS JOIN LATERAL (SELECT " . prev_workday_sql('b.t') . " AS p) d
     ";
 
     $stmt = $conn->prepare($sql_compare);
@@ -310,6 +310,7 @@ try {
         'admit'             => (int)$extra['admit'],
         'refer'             => (int)$extra['refer'],
         'prev_week'         => (int)$compare['prev_week'],
+        'prev_date'         => $compare['prev_date'],
         'follow'            => $follow,
         'depts'             => $depts,
         'nations'           => $nations,

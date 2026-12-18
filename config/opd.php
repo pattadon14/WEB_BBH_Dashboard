@@ -150,6 +150,14 @@ const OPD_SPECIAL_EXIT_DEPS = ['213', '218'];
 // ไม่รวม 199 Exit ARI — ผู้ป่วยที่ผ่านจุดนี้มีนัดต่อแค่ 15% (ตรวจ 23 พ.ย.–2 ธ.ค. 2569)
 const OPD_SLIP_DEPS = ['076', '131', '176', '206', '213', '218'];
 
+// จุดที่ผ่านห้องตรวจไปแล้ว: การเงินทุกจุด (SVC_CASHIER_DEPS) + ห้องจ่ายยา 025/203/204 + จุดออกใบนัด (OPD_SLIP_DEPS) + 199 Exit ARI
+// ผู้ป่วยที่อยู่จุดนี้ไม่นับเป็น "รอตรวจ" — ใช้ทั้งการ์ดสถานะ (opd_visit_today.php) และรายชื่อ (opd_visit_list.php)
+function opd_past_exam_sql(): string
+{
+    require_once __DIR__ . '/services.php';
+    return SVC_CASHIER_DEPS . ", '025', '203', '204', '199', '" . implode("', '", OPD_SLIP_DEPS) . "'";
+}
+
 // เงื่อนไขของ visit (alias o) ที่ใช้ทั้งนับบนการ์ด (opd_visit_today.php) และดึงรายชื่อ (opd_visit_list.php)
 //  - wheel / bed  : opdscreen.walk_id 3 = รถเข็น, 4 = รถนอน · wheel/bed = Walk-in, appt_* = มาตามนัด (สองชุดรวมกัน = ทั้งหมด)
 //  - next_appt    : พบแพทย์แล้วและมีนัดครั้งต่อไปที่ออกจาก visit นี้ (ไม่นับที่ยกเลิก)

@@ -38,12 +38,15 @@
  *  - เวลารวม = ลงทะเบียน → ขั้นสุดท้ายที่บันทึกเสร็จ นับเฉพาะ 1–600 นาที และ visit ที่จบแล้ว (มี OPD-RX-DISPENSE / OPD-FINANCE
  *    หรือการเงินกดเสร็จ) · ช่วงที่รวมวันนี้ไม่เทียบเวลารวม/จบใน 2 ชม. กับช่วงก่อน (รายที่รอนานยังไม่จบ ค่าจะต่ำกว่าจริง)
  *  - ส่งชำระเงิน = มี OPD-FINANCE หรือมีคิวส่งไปการเงิน OPD (SK_CASH_DEPS)
- *  - ผู้ป่วยนัด = มี oapp.visit_vn = vn (เหมือน opd_visit_today.php)
+ *  - ผู้ป่วยนัด = opd_appt_came_sql() ชุดเดียวกับ opd_visit_today.php (ไม่นับนัดกายภาพ clinic 002)
+ *  - อัตราผิดนัด = นัดของวันที่ผ่านไปแล้ว ชุดเดียวกับการ์ดนัด (แผนกปลายทางในแท็บ, ไม่ยกเลิก, ไม่ใช่กายภาพ, ผู้ป่วยไม่เสียชีวิต)
+ *    มา = ผู้ป่วยมี visit วันนั้น
  * ไม่มีข้อมูลรายบุคคลในผลลัพธ์ จึงไม่ต้อง login (หน้าแรกใช้การ์ดเวลารอ)
  */
 
 require_once __DIR__ . '/opd_flow_lib.php';
 require_once __DIR__ . '/../config/opd.php';
+require_once __DIR__ . '/../config/prev_day.php';
 require_once __DIR__ . '/../config/cache.php';
 
 const SK_MAX_GAP = 360;
@@ -93,14 +96,10 @@ const SK_PROC_DEPS = ['078', '061'];   // 078 คัดกรองห้อง�
 const SK_PROC_ANYTIME = ['061'];        // นับเข้ากลุ่มหัตถการทุกกรณี: ก่อน/หลัง/ไม่พบแพทย์ (เช่น คลินิก ARI พ่นยาก่อนพบแพทย์) — ผู้ใช้ยืนยัน 11 ธ.ค. 2569
 const SK_TARGET_D2D = 60;       // Door-to-Doctor (ลงทะเบียน → แพทย์เข้าชื่อครั้งแรก) ผู้ใช้กำหนด 9 ธ.ค. 2569
 // ในเวลาราชการ = จ.–ศ. ที่ไม่ใช่วันหยุด และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
-// วันหยุดราชการ = ตาราง holiday (ลงถึง 31 ธ.ค. 2568) หรือ emp_holiday (รายการวันหยุดของงานบุคคลใน HOSxP, มีปี 2569)
-// ปีใหม่ต้องมีคนลง emp_holiday ใน HOSxP ไม่งั้นวันหยุดปีนั้นนับเป็นในเวลา
-// 2 วันที่ไม่อยู่ในทั้งสองตาราง แต่ OPD ลดเหลือ 29-40% ของวันปกติ: 9 พ.ค. 2568 (พืชมงคล), 11 ส.ค. 2568 (วันหยุดพิเศษ)
+// วันหยุดราชการ = bbh_not_holiday_sql() ใน config/prev_day.php (ชุดเดียวกับการเทียบสัปดาห์ก่อน)
 const SK_SHIFTS = ['in' => 'ในเวลาราชการ', 'out' => 'นอกเวลาราชการ'];
-const SK_OFFICE_SQL = "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05:00' AND o.vsttime < '16:00'
-    AND o.vstdate NOT IN ('2025-05-09', '2025-08-11')
-    AND NOT EXISTS (SELECT 1 FROM holiday hd WHERE hd.holiday_date = o.vstdate)
-    AND NOT EXISTS (SELECT 1 FROM emp_holiday eh WHERE eh.emp_holiday_date = o.vstdate))";
+define('SK_OFFICE_SQL', "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05:00' AND o.vsttime < '16:00'
+    AND " . bbh_not_holiday_sql('o.vstdate') . ")");
 const SK_TARGET_TOTAL = 120;    // เวลารวมเฉลี่ยต่อราย (นาที)
 const SK_TARGET_DONE = 80;      // % จบบริการภายใน 2 ชม.
 const SK_TARGET_NOSHOW = 10;    // % ผิดนัด
@@ -169,7 +168,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc, CAST(:spx AS text[]) spx, CAST(:spc AS boolean) spc, CAST(:dep AS text) dep
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
-            EXISTS (SELECT 1 FROM oapp a WHERE a.visit_vn = o.vn) ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd
+            " . opd_appt_came_sql('o.vn') . " ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd
           FROM ovst o CROSS JOIN p
           WHERE o.vstdate BETWEEN :d1 AND :d2 AND (o.an IS NULL OR o.an = '')
             AND COALESCE(o.pt_subtype::text, '0') = '0'
@@ -362,7 +361,7 @@ $shift = isset(SK_SHIFTS[$_GET['shift'] ?? '']) ? $_GET['shift'] : '';
 // dep = คลินิก (main_dep แผนกที่ลงทะเบียน) ในการ์ด SLA — รับเฉพาะรหัสในชุด OPD (ใช้ทำ cache key ด้วย)
 $dep = in_array($_GET['dep'] ?? '', OPD_MAIN_DEPS, true) ? $_GET['dep'] : '';
 header('Cache-Control: no-store');
-api_cache("opd_service_kpi_v38_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
+api_cache("opd_service_kpi_v39_{$d1}_{$d2}" . ($scope === 'all' ? '' : "_$scope") . ($shift ? "_$shift" : '') . ($dep ? "_d$dep" : ''), $d2 === $today ? 300 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 try {
@@ -468,7 +467,11 @@ try {
           COUNT(*) FILTER (WHERE a.nextdate < :t2 AND EXISTS (SELECT 1 FROM ovst o WHERE o.hn = a.hn AND o.vstdate = a.nextdate)) came,
           COUNT(*) FILTER (WHERE a.nextdate >= :t3) tb,
           COUNT(*) FILTER (WHERE a.nextdate >= :t4 AND EXISTS (SELECT 1 FROM ovst o WHERE o.hn = a.hn AND o.vstdate = a.nextdate)) tc
-        FROM oapp a WHERE a.nextdate BETWEEN :d1 AND :d2");
+        FROM oapp a WHERE a.nextdate BETWEEN :d1 AND :d2
+          AND a.oapp_status_id IS DISTINCT FROM 4
+          AND " . opd_appt_clinic_sql('a') . "
+          AND a.depcode IN (" . opd_dep_sql($scope) . ")
+          AND NOT EXISTS (SELECT 1 FROM patient pd WHERE pd.hn = a.hn AND pd.death IS NOT NULL AND pd.death <> 'N')");
     // PDO pgsql ไม่ให้ใช้ชื่อ parameter ซ้ำ
     $stmt->execute([':t1' => $today, ':t2' => $today, ':t3' => $today, ':t4' => $today, ':d1' => $d1, ':d2' => $d2]);
     $a = array_map('intval', $stmt->fetch(PDO::FETCH_ASSOC));

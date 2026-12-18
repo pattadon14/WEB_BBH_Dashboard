@@ -479,9 +479,9 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     <div class="oq-tabs-row">
                         <span class="oq-tabs-label" id="oq-bld-label">เลือกแผนก</span>
                         <div class="oq-tabs" role="group" aria-labelledby="oq-bld-label" id="oq-bld">
-                            <button type="button" data-oq-bld="general" aria-pressed="true"><i class="fa-solid fa-hospital" aria-hidden="true"></i>OPD ตรวจโรคทั่วไป</button>
+                            <button type="button" data-oq-bld="all" aria-pressed="true"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>ภาพรวมทั้งหมด</button>
+                            <button type="button" data-oq-bld="general" aria-pressed="false"><i class="fa-solid fa-hospital" aria-hidden="true"></i>OPD ตรวจโรคทั่วไป</button>
                             <button type="button" data-oq-bld="special" aria-pressed="false"><i class="fa-solid fa-house-medical" aria-hidden="true"></i>คลินิคพิเศษ</button>
-                            <button type="button" data-oq-bld="all" aria-pressed="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>ภาพรวมทั้งหมด</button>
                         </div>
                         <label class="oq-clinic"><span class="oq-tabs-label">คลินิก</span>
                             <select id="oq-clinic" aria-describedby="oq-clinic-note"><option value="">ทุกคลินิก</option></select>
@@ -570,7 +570,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                             <tbody id="oq-deps"></tbody>
                         </table>
                     </div>
-                    <p class="oq-note">เวลาเป็นนาทีเฉลี่ย (ตารางรวมรายแผนก ไม่มี Median) · % ทันเป้าต่ำกว่า 80% = สีแดง · แผนกที่มีน้อยกว่า 5 ราย แสดง – · ไม่รวม Admit และ Telemed/PCU · ผู้ป่วยนัด = มาตามนัดในระบบ (oapp) · เป้าหมายเป็นค่าตั้งต้น รอทีมคุณภาพยืนยัน</p>
+                    <p class="oq-note">เวลาเป็นนาทีเฉลี่ย (ตารางรวมรายแผนก ไม่มี Median) · % ทันเป้าต่ำกว่า 80% = สีแดง · แผนกที่มีน้อยกว่า 5 ราย แสดง – · ไม่รวม Admit และ Telemed/PCU · ผู้ป่วยนัด = มาตามนัดในระบบ (oapp) ไม่นับนัดกายภาพ · เป้าหมายตามที่ทีมนำคุณภาพกำหนด (9–15 ธ.ค. 2569)</p>
                 </section>
             </div>
 

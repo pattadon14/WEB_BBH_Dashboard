@@ -460,7 +460,7 @@ async function loadBedSummary() {
     try {
         const data = await (await fetch('api/bed_summary.php')).json();
         const occ = Number(data.occupancy);
-        const level = occ >= 100 ? 'hot' : occ >= 85 ? 'warm' : 'ok';
+        const level = occ >= 100 ? 'hot' : occ >= 80 ? 'warm' : 'ok';   // เกณฑ์เดียวกับการ์ดรายหอ (80% ผู้ใช้กำหนด 18 ธ.ค. 2569)
 
         const ring = document.getElementById('hx-ring');
         ring.className = 'hx-ring is-' + level;
@@ -528,9 +528,9 @@ async function loadWardBed() {
         const lv = { hot: 0, warm: 0, ok: 0 };
         box.innerHTML = data.map(w => {
             const rate = parseFloat(w.occupancy_rate) || 0;
-            // เกณฑ์เดียวกับการ์ดเดิม: ≥100 เต็ม/เกิน, ≥75 ใกล้เต็ม, ≥50 ปานกลาง — สีคู่กับข้อความเสมอ
-            const level = rate >= 100 ? 'hot' : rate >= 75 ? 'warm' : 'ok';
-            const label = rate >= 100 ? 'เต็ม/เกิน' : rate >= 75 ? 'ใกล้เต็ม' : rate >= 50 ? 'ปานกลาง' : 'ว่าง';
+            // เกณฑ์เดียวกับวงรวมและหน้า IPD: ≥100 เต็ม/เกิน, ≥80 ใกล้เต็ม, ≥50 ปานกลาง — สีคู่กับข้อความเสมอ
+            const level = rate >= 100 ? 'hot' : rate >= 80 ? 'warm' : 'ok';
+            const label = rate >= 100 ? 'เต็ม/เกิน' : rate >= 80 ? 'ใกล้เต็ม' : rate >= 50 ? 'ปานกลาง' : 'ว่าง';
             const admit = parseInt(w.admitnow, 10), beds = parseInt(w.bedcount, 10);
             const free = admit >= beds ? (admit > beds ? `เกิน ${fmt(admit - beds)} เตียง` : 'เต็มทุกเตียง') : `ว่าง ${fmt(w.available_bed)} เตียง`;
             if (w.ward !== HOME_WARD) lv[level]++;

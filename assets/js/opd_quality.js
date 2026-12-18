@@ -109,9 +109,10 @@
     let slaData = null, slaGroup = 'gen';
     // การ์ด SLA แยกแผนก (ผู้ใช้สั่ง 15 ธ.ค. 2569): general = OPD ตรวจโรคทั่วไป, special = คลินิคพิเศษ ตาม main_dep (config/opd.php ชุดเดียวกับแท็บ)
     // ส่วนอื่นของแท็บยังเป็นภาพรวมทั้งหมด · slaAll = คำตอบรวมจาก load()
+    // เปิดมาที่ภาพรวมทั้งหมด ตัวเลขตรงกับการ์ดเวลารอหน้าแรก (ผู้ใช้เลือก 18 ธ.ค. 2569)
     const BLD_NAME = { general: 'OPD ตรวจโรคทั่วไป', special: 'คลินิคพิเศษ', all: 'ภาพรวมทั้งหมด' };
     // คลินิก = main_dep (แผนกที่ลงทะเบียน) ภายในแผนกที่เลือก · รายการมาจากคำตอบของแผนกนั้นแบบไม่กรองคลินิก (clinics)
-    let slaAll = null, bld = 'general', slaSeq = 0, clinic = '';
+    let slaAll = null, bld = 'all', slaSeq = 0, clinic = '';
     const clinicSel = $('oq-clinic');
     async function loadSla() {
         const seq = ++slaSeq;

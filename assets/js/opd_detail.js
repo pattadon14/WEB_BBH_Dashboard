@@ -11,19 +11,21 @@ function formatThaiDate(dateString) {
     return `${d.getDate()} ${thaiMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
 }
 
-// กลุ่มสิทธิ์หลักตาม pttype.hipdata_code (ชื่อกลุ่มตั้งจากชื่อสิทธิ์ย่อยที่ใช้จริงของ รพ.)
+// กลุ่มสิทธิ์หลักตาม pttype.hipdata_code — จัดกลุ่มเดียวกับการ์ดรายรับหน้าแรก (FIN_GROUPS ใน api/finance_income_pttype.php)
+// PVT = ครูเอกชน (เบิกได้), GOF = เบิกต้นสังกัด → อยู่กลุ่มข้าราชการ/เบิกต้นสังกัด
 const PAYER_GROUPS = {
     UCS: 'บัตรทอง (UC)',
     SSS: 'ประกันสังคม',
     SSI: 'ประกันสังคม',
-    OFC: 'ข้าราชการ / เบิกกรมบัญชีกลาง',
-    BKK: 'ข้าราชการ / เบิกกรมบัญชีกลาง',
+    OFC: 'ข้าราชการ / เบิกต้นสังกัด',
+    BKK: 'ข้าราชการ / เบิกต้นสังกัด',
+    GOF: 'ข้าราชการ / เบิกต้นสังกัด',
+    PVT: 'ข้าราชการ / เบิกต้นสังกัด',
     LGO: 'ท้องถิ่น (อปท.)',
     NRH: 'ต่างด้าว',
     STP: 'ผู้มีปัญหาสถานะและสิทธิ',
     INS: 'พ.ร.บ.',
-    OTH: 'ชำระเงินเอง / อื่นๆ',
-    PVT: 'ชำระเงินเอง / อื่นๆ'
+    OTH: 'ชำระเงินเอง / อื่นๆ'
 };
 
 // ชุดสีกราฟหน้า OPD: เขียวเป็นหลัก (ตามธีม opd_theme.css) · แท่งแต่ละแถวมีชื่อกำกับอยู่แล้ว จึงใช้เขียวไล่เฉดสีเดียว
@@ -446,9 +448,9 @@ function renderOpdExtras(data, isToday) {
         if (p === 0) return ' <span class="opd-delta">(เท่ากัน)</span>';
         return ` <span class="opd-delta ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`;
     };
-    // เทียบวันเดียวกันของสัปดาห์ก่อน (จันทร์กับจันทร์) — เทียบเมื่อวานไม่ได้ถ้าเมื่อวานเป็นวันหยุด
-    const prev = new Date(getSelectedServiceDate() + 'T00:00:00');
-    prev.setDate(prev.getDate() - 7);
+    // เทียบวันเดียวกันของสัปดาห์ก่อน (จันทร์กับจันทร์) — ถ้าเป็นวันหยุด API ถอยไปอีกสัปดาห์ (prev_date)
+    const prev = new Date((data.prev_date || getSelectedServiceDate()) + 'T00:00:00');
+    if (!data.prev_date) prev.setDate(prev.getDate() - 7);
     const prevLabel = prev.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
     document.getElementById('opd-compare').innerHTML =
         `เทียบ${prevLabel} ${fmtN(data.prev_week)} ครั้ง${change(data.prev_week)}` +

@@ -10,6 +10,7 @@
 require_once __DIR__ . '/../auth/provider.php';
 require_once __DIR__ . '/../config/services.php';
 require_once __DIR__ . '/../config/period.php';
+require_once __DIR__ . '/../config/prev_day.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -57,8 +58,10 @@ try {
     $st->execute([':d' => $date]);
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 
-    // สัปดาห์ก่อน (วันเดียวกัน) — ถ้าเป็นวันนี้นับถึงเวลาเดียวกัน
-    $prevDate = date('Y-m-d', strtotime("$date -7 days"));
+    // สัปดาห์ก่อน (วันเดียวกัน ข้ามวันหยุด ชุดเดียวกับการ์ดหน้าแรก) — ถ้าเป็นวันนี้นับถึงเวลาเดียวกัน
+    $st = $conn->prepare('SELECT (' . prev_workday_sql('CAST(:d AS date)') . ')::text');
+    $st->execute([':d' => $date]);
+    $prevDate = $st->fetchColumn();
     $prev = service_count($conn, $def['sql'], $prevDate, $date === $today ? date('H:i:s') : null);
 
     $hours = [];
@@ -88,6 +91,7 @@ try {
         'date'     => $date,
         'total'    => count($rows),
         'prev'     => $prev,
+        'prev_date' => $prevDate,
         'hours'    => array_map(fn($h, $n) => ['h' => $h, 'n' => $n], array_keys($hours), $hours),
         'groups'   => array_map(fn($k, $n) => ['name' => (string) $k, 'n' => $n], array_keys($groups), $groups),
         'rows'     => $logged ? $rows : null,

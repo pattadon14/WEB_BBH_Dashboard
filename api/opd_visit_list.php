@@ -53,7 +53,7 @@ if ($isRange) {
     }
 }
 
-$EXIT_DEPS = "'014','053','083','200','225','234','025','203','204','076','131','176','199','206'";
+$EXIT_DEPS = opd_past_exam_sql();   // ชุดเดียวกับการ์ดสถานะ (config/opd.php)
 $IN_SERVICE = "(o.an IS NULL AND o.cur_dep IS DISTINCT FROM '999' AND o.main_dep NOT IN (" . OPD_REMOTE_DEPS_SQL . "))";
 $WAIT_TRIAGE = "$IN_SERVICE AND st.doctor_at IS NULL AND st.screen_at IS NULL";
 $WAIT_EXAM = "$IN_SERVICE AND st.doctor_at IS NULL AND st.screen_at IS NOT NULL AND o.cur_dep NOT IN ($EXIT_DEPS)";

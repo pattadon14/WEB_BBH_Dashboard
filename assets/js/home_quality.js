@@ -46,28 +46,34 @@
             const d = await getJson(`api/opd_service_kpi.php?d1=${day}&d2=${day}`);
             const t = d.targets || {};
             const pass = t.pass ?? 80;
-            // ตัวเลข = Median · ผ่านเมื่อผู้ป่วยทันเป้า ≥ pass % (เกณฑ์เดียวกับหน้า OPD เวลารอ)
-            const step = (s, label) => ({
+            // สถานะ 3 ระดับสูตรเดียวกับแท็บเวลารอ (opd_quality.js level): ต่ำกว่า pass = เกินเป้า
+            // · pass ถึงต่ำกว่า pass/0.9 (80–88%) = ใกล้เกินเป้า · ที่เหลือ = ทันเป้า · น้อยกว่า 5 รายไม่ตัดสิน (แกว่งมาก)
+            const lv = (pct, n) => pct === null || pct === undefined || !(n >= 5) ? null
+                : pct < pass ? 'bad' : pct < pass / 0.9 ? 'warn' : 'ok';
+            const WARN = 'ใกล้เกินเป้า';
+            // ตัวเลข = Median · ผ่านเมื่อผู้ป่วยทันเป้า ≥ pass % · ขั้นย่อย = กลุ่มผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ) ทุกแผนก
+            const step = (s, label, note) => ({
                 label: label || s.label,
                 value: s.p50 === null ? null : fmt(s.p50), unit: 'นาที',
-                state: s.ok_pct === null || !s.n ? null : (s.ok_pct >= pass ? 'ok' : 'bad'),
+                state: lv(s.ok_pct, s.n), stateText: lv(s.ok_pct, s.n) === 'warn' ? WARN : '',
                 meter: s.n ? s.ok_pct : null,
                 // บรรทัดล่าง = เป้า + % ทันเป้า (ผ่านเกณฑ์เมื่อ ≥ pass)
                 sub: `เป้า ≤ ${s.target} นาที` + (s.n ? ` · ทัน ${s.ok_pct}%` : ''),
-                tip: s.n ? `Median ${s.p50} นาที · ทันเป้า ${s.ok_pct}% จาก ${fmt(s.n)} ราย (ผ่านเมื่อ ≥ ${pass}%)` : ''
+                tip: s.n ? `Median ${s.p50} นาที · ทันเป้า ${s.ok_pct}% จาก ${fmt(s.n)} ราย${note || ''} (ผ่านเมื่อ ≥ ${pass}%)` : ''
             });
+            const GEN = ' · ผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ)';
             const by = k => d.steps.find(s => s.key === k);
             box.innerHTML = [
-                step(d.d2d),
-                step(by('wait_scr')),
-                step(by('wait_dr')),
-                step(by('rx')),
+                step(d.d2d, null, ' · ทุกกลุ่ม'),
+                step(by('wait_scr'), null, GEN),
+                step(by('wait_dr'), null, GEN),
+                step(by('rx'), null, GEN),
                 {
                     // ตัวเลข = Median · ผ่านเมื่อ % จบใน 2 ชม. (= ทันเป้าเวลารวม) ≥ pass
                     // ตัวหาร = visit ที่จบบริการแล้ว (คนละชุดกับแต่ละขั้น) จึงบอกจำนวนรายกำกับ
                     wide: true,   // 5 ช่องในตาราง 3 คอลัมน์: ช่องนี้กว้าง 2 ให้แถวที่สองเต็ม
                     label: 'เวลารวมต่อราย', value: d.kpi.total === null ? null : fmt(d.kpi.total), unit: 'นาที',
-                    state: d.kpi.done === null ? null : (d.kpi.done >= pass ? 'ok' : 'bad'),
+                    state: lv(d.kpi.done, d.kpi.fin), stateText: lv(d.kpi.done, d.kpi.fin) === 'warn' ? WARN : '',
                     meter: d.kpi.done,
                     sub: `เป้า ≤ ${t.total} นาที` + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}%`),
                     tip: (d.kpi.fin ? `จาก ${fmt(d.kpi.fin)} รายที่จบบริการ` : '')
@@ -116,5 +122,5 @@
 
     function load() { loadOpd(); loadEr(); }
     load();
-    bbhPoll(load, 60000);   // API เก็บผลไว้ 60 วินาที
+    bbhPoll(load, 60000);   // ER now เก็บผล 60 วินาที · OPD เวลารอ (opd_service_kpi) และ Door-to-Doctor ER เก็บ 5 นาที
 })();
