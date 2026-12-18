@@ -10,6 +10,7 @@ $all = ($_GET['all'] ?? '') === '1';
 api_cache($all ? 'home_ward_bed_all' : 'home_ward_bed'); // คำตอบเดียวกันทุกจอ รีเฟรชทุก 60 วินาที
 require_once '../config/database.php';
 require_once '../config/ward.php';
+require_once '../config/ipd.php';   // รหัส ward ที่ไม่ใช่หอ / LR ชุดเดียวกับหน้า IPD และวงเตียง
 
 try {
 
@@ -27,7 +28,7 @@ FROM
 	AND i.dchdate IS NULL 
 WHERE
 	w.ward_active = 'Y' 
-	AND w.ward NOT IN ('10','11','05'" . ($all ? '' : ",'04'") . ")
+	AND w.ward NOT IN (" . IPD_NONWARD_WARDS . ($all ? '' : ", '" . IPD_LR_WARD . "'") . ")
 GROUP BY
 	w.ward,
 	w.NAME,

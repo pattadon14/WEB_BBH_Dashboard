@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/database.php';
 require_once '../config/ward.php';
+require_once '../config/ipd.php';
 
 try {
 
@@ -23,7 +24,7 @@ FROM
 	AND i.dchdate IS NULL 
 WHERE
 	w.ward_active = 'Y' 
-	AND w.ward NOT IN ('10','11','05','04')
+	AND w.ward NOT IN (" . IPD_NONWARD_WARDS . ", '" . IPD_LR_WARD . "')
 GROUP BY
 	w.ward,
 	w.NAME,

@@ -117,7 +117,7 @@ if (($type === 'payer' && !preg_match('/^[A-Z]{2,4}(,[A-Z]{2,4})*$/', $key))
 }
 
 $params = $isRange ? [':d1' => $d1, ':d2' => $d2] : [':d' => $date];
-$visitDate = $isRange ? 'o.vstdate BETWEEN CAST(:d1 AS date) AND CAST(:d2 AS date)' : 'o.vstdate = :d';
+$visitDate = $isRange ? 'o.vstdate BETWEEN CAST(:d1 AS date) AND CAST(:d2 AS date) AND o.vstdate <= CURRENT_DATE' : 'o.vstdate = :d';
 if ($needsKey) $params[':key'] = $key;
 
 // นัดหมาย: กรองคลินิก (key = ชื่อคลินิกในกราฟนัดหมายรายคลินิก) และช่วงเวลานัด 30 นาที (slot = "HH:MM" | "ไม่ระบุ")

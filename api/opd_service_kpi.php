@@ -98,8 +98,16 @@ const SK_TARGET_D2D = 60;       // Door-to-Doctor (ลงทะเบียน �
 // ในเวลาราชการ = จ.–ศ. ที่ไม่ใช่วันหยุด และลงทะเบียน 05:00–15:59 (คลินิกเรื้อรังเริ่มลงทะเบียนตั้งแต่ 05:00 เพื่อเจาะเลือด)
 // วันหยุดราชการ = bbh_not_holiday_sql() ใน config/prev_day.php (ชุดเดียวกับการเทียบสัปดาห์ก่อน)
 const SK_SHIFTS = ['in' => 'ในเวลาราชการ', 'out' => 'นอกเวลาราชการ'];
-define('SK_OFFICE_SQL', "(EXTRACT(ISODOW FROM o.vstdate) <= 5 AND o.vsttime >= '05:00' AND o.vsttime < '16:00'
-    AND " . bbh_not_holiday_sql('o.vstdate') . ")");
+// หาวันทำการของช่วงก่อน แล้วส่งเป็นรายการวันที่ — ถ้าใส่ NOT EXISTS วันหยุดต่อแถวใน CTE o ฐานข้อมูลประเมินจำนวนแถวผิด
+// เลือกแผนช้า (1-17 ธ.ค. 2569: 75 วินาที เทียบทั้งวัน 3.5 วินาที) จนหน้าเว็บ timeout
+function sk_office_sql(PDO $conn, string $d1, string $d2): string
+{
+    $st = $conn->prepare("SELECT d::date::text FROM generate_series(CAST(:a AS date), CAST(:b AS date), interval '1 day') d
+        WHERE EXTRACT(ISODOW FROM d) <= 5 AND " . bbh_not_holiday_sql('d::date'));
+    $st->execute([':a' => $d1, ':b' => $d2]);
+    $days = array_filter($st->fetchAll(PDO::FETCH_COLUMN), 'bbh_is_date');   // วันที่จากฐานข้อมูล ตรวจรูปแบบก่อนต่อสตริง
+    return $days ? "(o.vstdate IN ('" . implode("','", $days) . "') AND o.vsttime >= '05:00' AND o.vsttime < '16:00')" : '(FALSE)';
+}
 const SK_TARGET_TOTAL = 120;    // เวลารวมเฉลี่ยต่อราย (นาที)
 const SK_TARGET_DONE = 80;      // % จบบริการภายใน 2 ชม.
 const SK_TARGET_NOSHOW = 10;    // % ผิดนัด
@@ -158,7 +166,10 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
     $tt = "CASE WHEN w.ended THEN EXTRACT(EPOCH FROM (w.fin - w.reg))/60.0 END";
     $ttv = "CASE WHEN $tt BETWEEN 1 AND " . SK_MAX_TOTAL . " THEN $tt END";
     // shift มาจาก whitelist SK_SHIFTS เท่านั้น
-    $shiftSql = $shift === 'in' ? 'AND ' . SK_OFFICE_SQL : ($shift === 'out' ? 'AND NOT ' . SK_OFFICE_SQL : '');
+    // ไม่กรองช่วงเวลาใน CTE o: ถ้ากรองที่นั่น ฐานข้อมูลประเมิน o ได้ 1 แถว (จริงหลายพันแถว) แล้วใช้ nested loop
+    // สแกน CTE ซ้ำทุกแถว (1-17 ธ.ค. 2569 ในเวลาราชการ 75 วินาที เทียบทั้งวัน 3.5 วินาที) — ติดป้าย off ไว้แล้วกรองที่ CTE w
+    $office = $shift === '' ? 'TRUE' : sk_office_sql($conn, $d1, $d2);
+    $shiftSql = $shift === 'in' ? 'WHERE v.off' : ($shift === 'out' ? 'WHERE NOT v.off' : '');
     // กลุ่ม: หัตถการ / ทั่วไป (ไม่มีใบ Lab) + มีใบ Lab แยกตามเวลาสั่งเทียบแพทย์เข้าชื่อครั้งแรก · หัตถการที่มี Lab อยู่ 2 กลุ่ม
     $grp = "unnest(array_remove(ARRAY[CASE WHEN w.is_proc THEN 'proc' WHEN NOT w.has_lab THEN 'gen' END,
         CASE WHEN w.has_lab THEN CASE WHEN w.lo >= w.dr THEN 'lab' ELSE 'pre' END END], NULL)) g(g)";
@@ -168,14 +179,15 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
             CAST(:proc AS text[]) proc, CAST(:anyt AS text[]) anyt, CAST(:opd AS text[]) opd, CAST(:rm AS text[]) rm, CAST(:sc AS text[]) sc, CAST(:spx AS text[]) spx, CAST(:spc AS boolean) spc, CAST(:dep AS text) dep
         ), o AS (
           SELECT o.vn, o.main_dep md, o.vstdate + o.vsttime reg, EXTRACT(HOUR FROM o.vsttime)::int h,
-            " . opd_appt_came_sql('o.vn') . " ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd
+            " . opd_appt_came_sql('o.vn') . " ap, COALESCE(o.main_dep, '') = ANY(p.rm) rm, COALESCE(o.main_dep, '') = ANY(p.opd) opd,
+            $office off
           FROM ovst o CROSS JOIN p
           WHERE o.vstdate BETWEEN :d1 AND :d2 AND (o.an IS NULL OR o.an = '')
             AND COALESCE(o.pt_subtype::text, '0') = '0'
             -- แยกแท็บตาม main_dep ยกเว้น visit OPD ที่ส่งคิวไปจุดหลังพบแพทย์คลินิกพิเศษ (213/218) = คลินิกพิเศษ
             AND (cardinality(p.sc) = 0 OR CASE WHEN o.main_dep = ANY(p.opd) AND EXISTS (SELECT 1 FROM opd_dep_queue qx
                 WHERE qx.vn = o.vn AND qx.depcode = ANY(p.spx)) THEN p.spc ELSE o.main_dep = ANY(p.sc) END)
-            AND (p.dep = '' OR o.main_dep = p.dep) $shiftSql
+            AND (p.dep = '' OR o.main_dep = p.dep)
         ), t AS (
           SELECT t.vn,
             MIN(t.service_begin_datetime) FILTER (WHERE {$ty('OPD-SCREEN')} AND NOT t.depcode = ANY(p.exits) AND NOT t.depcode = ANY(p.noscr)) scr0,
@@ -250,7 +262,7 @@ function sk_query(PDO $conn, array $deps, string $d1, string $d2, array $remote,
           FROM o JOIN v0 ON v0.vn = o.vn LEFT JOIN t ON t.vn = o.vn LEFT JOIN se ON se.vn = o.vn LEFT JOIN lb ON lb.vn = o.vn
             LEFT JOIN q ON q.vn = o.vn LEFT JOIN pr ON pr.vn = o.vn
         ), w AS (
-          SELECT v.*, $mcols, EXTRACT(EPOCH FROM (v.cf - v.cq))/60.0 > " . SK_CASH_MAX . " cash_late FROM v
+          SELECT v.*, $mcols, EXTRACT(EPOCH FROM (v.cf - v.cq))/60.0 > " . SK_CASH_MAX . " cash_late FROM v $shiftSql
         )
         SELECT
           (SELECT json_agg(r) FROM (

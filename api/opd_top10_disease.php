@@ -49,6 +49,7 @@ try {
             ON i.code = v.pdx
         WHERE
             o.vstdate BETWEEN :startDate::date AND :endDate::date
+            AND o.vstdate <= CURRENT_DATE   -- ไม่นับ visit ที่เปิดล่วงหน้า (ชุดเดียวกับกราฟแนวโน้ม)
             AND o.main_dep IN (" . opd_dep_sql($scope) . ")
             AND COALESCE(v.pdx, '') != ''
         GROUP BY

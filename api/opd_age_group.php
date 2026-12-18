@@ -51,6 +51,7 @@ try {
             ON p.hn = o.hn
         WHERE
             o.vstdate BETWEEN :startDate::date AND :endDate::date
+            AND o.vstdate <= CURRENT_DATE   -- ไม่นับ visit ที่เปิดล่วงหน้า (ชุดเดียวกับกราฟแนวโน้ม)
             AND o.main_dep IN (" . opd_main_dep_sql() . ")
             AND p.birthday IS NOT NULL
 

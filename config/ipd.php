@@ -8,9 +8,13 @@ require_once __DIR__ . '/period.php';
 
 // ward ที่ไม่นับเตียง/อัตราครองเตียง/ผู้ป่วยปัจจุบัน: 10 ส่องกล้อง, 11 ผ่าตัด, 05 Observe ER, 04 LR, 23 Home Ward
 // (รับใหม่/จำหน่าย/LOS/Readmission/10 อันดับโรค ยังนับทุก ward ตามนิยามเดิม)
-const IPD_EXCLUDED_WARDS = "'10', '11', '05', '04', '23'";
+// ไม่ใช่หอผู้ป่วย (ไม่มีการ์ดหอ): 10 ส่องกล้อง, 11 ผ่าตัด, 05 Observe ER
+const IPD_NONWARD_WARDS = "'10', '11', '05'";
+// LR ห้องคลอด: ไม่นับเตียงรวม ไม่มีการ์ดหน้าแรก แต่หน้ารายละเอียดหอแสดงได้ (api/index_ward_bed.php?all=1)
+const IPD_LR_WARD = '04';
 // Home Ward: ผู้ป่วยนอนที่บ้าน ไม่นับเตียงรวม แต่หน้าแรกแสดงเป็นการ์ดท้ายสุด (api/index_ward_bed.php) — หน้า IPD แสดงเหมือนกัน
 const IPD_HOME_WARD = '23';
+const IPD_EXCLUDED_WARDS = IPD_NONWARD_WARDS . ", '" . IPD_LR_WARD . "', '" . IPD_HOME_WARD . "'";
 
 // ประเภทการจำหน่าย (ipt.dchtype) — ชื่อไทยแทนชื่ออังกฤษในตาราง dchtype
 const IPD_DCH_NAMES = [
