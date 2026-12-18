@@ -44,17 +44,31 @@ $services = [
 
     <section class="content">
 
-        <!-- ธีมกระจกเขียว: assets/css/home.css (ครอบด้วย #hx) -->
+        <!-- ธีมเดียวกับหน้า OPD/ER/IPD Detail (แถบหัวเขียว + การ์ดหัวข้อเลขลำดับ): assets/css/home.css (ครอบด้วย #hx) -->
         <div id="hx">
-            <div class="hx-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 
             <div class="hx-wrap">
 
+                <header class="hx-mast">
+                    <div class="hx-mast-title-row">
+                        <h1 class="hx-mast-title">ภาพรวมโรงพยาบาลบ้านบึง</h1>
+                        <span class="hx-live" title="ข้อมูลวันนี้ รีเฟรชทุก 60 วินาที"><span class="hx-live-dot" aria-hidden="true"></span>Live</span>
+                    </div>
+                    <p class="hx-mast-sub">ผู้ป่วยนอก · ฉุกเฉิน · ผู้ป่วยใน · เตียง · บริการ ของวันนี้ จาก HOSxP</p>
+                </header>
+
                 <!-- ============ ตัวเลขหลักวันนี้ (assets/js/dashboard.js loadCard) ============ -->
-                <section class="glass hx-strip" aria-label="ตัวเลขหลักวันนี้">
+                <section class="glass hx-sec hx-top" aria-labelledby="hx-top-title">
+                    <div class="hx-sec-h">
+                        <div>
+                            <h2 id="hx-top-title"><span class="hx-no" aria-hidden="true">1</span>ผู้รับบริการวันนี้</h2>
+                            <p>เทียบสัปดาห์ก่อน ถึงเวลาเดียวกัน</p>
+                        </div>
+                    </div>
+                <div class="hx-strip">
 
                     <!-- นิยามเดียวกับหน้า OPD หัวข้อ 7 (api/opd.php: ทุกแผนก OPD นับครั้ง) -->
-                    <div class="hx-kpi">
+                    <div class="hx-kpi is-opd">
                         <div class="hx-lbl"><i class="bi bi-stethoscope" aria-hidden="true"></i>ผู้ป่วยนอก (OPD) วันนี้ <?= home_info_btn('opd', 'ผู้ป่วยนอกวันนี้') ?></div>
                         <div class="hx-big"><span id="opd-total">–</span><small>ครั้ง</small></div>
                         <!-- วันทำการเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน (prev_week ของ API การ์ด) -->
@@ -67,7 +81,7 @@ $services = [
                     </div>
 
                     <!-- นิยามเดียวกับ "ผู้มารับบริการ ER" หน้า ER (api/er.php: er_regist ทุกประเภท นับครั้ง) -->
-                    <div class="hx-kpi">
+                    <div class="hx-kpi is-er">
                         <div class="hx-lbl"><i class="bi bi-ambulance" aria-hidden="true"></i>ผู้มารับบริการ ER วันนี้ <?= home_info_btn('er', 'ผู้มารับบริการ ER วันนี้') ?></div>
                         <div class="hx-big"><span id="er-total">–</span><small>ครั้ง</small></div>
                         <span class="kpi-trend" id="er-trend"></span>
@@ -78,7 +92,7 @@ $services = [
                     </div>
 
                     <!-- นิยามเดียวกับช่อง "รับใหม่" หน้า IPD (api/ipd.php: ipt.regdate ทุกหอ นับ AN) -->
-                    <div class="hx-kpi">
+                    <div class="hx-kpi is-ipd">
                         <div class="hx-lbl"><i class="bi bi-hospital-bed" aria-hidden="true"></i>ผู้ป่วยในรับใหม่ (Admit) วันนี้ <?= home_info_btn('ipd', 'ผู้ป่วยในรับใหม่วันนี้') ?></div>
                         <div class="hx-big"><span id="ipd-total">–</span><small>ราย</small></div>
                         <span class="kpi-trend" id="ipd-trend"></span>
@@ -88,6 +102,7 @@ $services = [
                         </div>
                     </div>
 
+                </div>
                 </section>
 
                 <!-- ============ คุณภาพบริการวันนี้ (assets/js/home_quality.js) ============
@@ -97,13 +112,13 @@ $services = [
                     <section class="q-panel q-opd" aria-labelledby="q-opd-title">
                         <header class="q-head">
                             <div class="q-title">
-                                <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                                <span class="hx-no" aria-hidden="true">2</span>
                                 <div>
                                     <h6 id="q-opd-title">เวลารอ OPD วันนี้ <?= home_info_btn('q_opd', 'เวลารอ OPD') ?></h6>
                                     <p>Median นาทีต่อราย · ผ่านเกณฑ์เมื่อผู้ป่วยทันเป้า ≥ 80%</p>
                                 </div>
                             </div>
-                            <a class="q-go" href="pages/opd_detail.php">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            <a class="q-go" href="pages/opd_detail.php#quality">ดูเวลารอ OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         </header>
                         <div class="q-grid" id="q-opd" aria-live="polite"><p class="q-msg">กำลังโหลด…</p></div>
                     </section>
@@ -111,7 +126,7 @@ $services = [
                     <section class="q-panel q-er" aria-labelledby="q-er-title">
                         <header class="q-head">
                             <div class="q-title">
-                                <i class="bi bi-ambulance" aria-hidden="true"></i>
+                                <span class="hx-no" aria-hidden="true">3</span>
                                 <div>
                                     <h6 id="q-er-title">ER ตอนนี้ <?= home_info_btn('q_er', 'ER ตอนนี้') ?></h6>
                                     <p id="q-er-at">สถานะผู้ป่วยในห้องฉุกเฉิน</p>
@@ -130,7 +145,7 @@ $services = [
                     <section class="glass hx-sec" aria-labelledby="hx-ward-title">
                         <div class="hx-sec-h">
                             <div>
-                                <h2 id="hx-ward-title"><i class="bi bi-hospital" aria-hidden="true"></i>สถานะเตียงรายหอผู้ป่วย <?= home_info_btn('wards', 'สถานะเตียงรายหอผู้ป่วย') ?></h2>
+                                <h2 id="hx-ward-title"><span class="hx-no" aria-hidden="true">4</span>สถานะเตียงรายหอผู้ป่วย <?= home_info_btn('wards', 'สถานะเตียงรายหอผู้ป่วย') ?></h2>
                             </div>
                             <div class="hx-count" id="ward-sum"></div>
                         </div>
@@ -141,7 +156,7 @@ $services = [
                     <section class="glass hx-sec" aria-labelledby="hx-bed-title">
                         <div class="hx-sec-h">
                             <div>
-                                <h2 id="hx-bed-title">เตียงผู้ป่วยใน <?= home_info_btn('beds', 'สถิติผู้ป่วยในวันนี้') ?></h2>
+                                <h2 id="hx-bed-title"><span class="hx-no" aria-hidden="true">5</span>เตียงผู้ป่วยใน <?= home_info_btn('beds', 'สถิติผู้ป่วยในวันนี้') ?></h2>
                                 <p>อัตราครองเตียงทั้ง รพ. ตอนนี้</p>
                             </div>
                             <span class="chip" id="hx-bed-chip"></span>
@@ -167,7 +182,7 @@ $services = [
                 <section class="glass hx-sec" aria-labelledby="hx-svc-title">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-svc-title"><i class="bi bi-first-aid-kit" aria-hidden="true"></i>บริการอื่น ๆ วันนี้ <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
+                            <h2 id="hx-svc-title"><span class="hx-no" aria-hidden="true">6</span>บริการอื่น ๆ วันนี้ <?= home_info_btn('services', 'สถิติการใช้บริการอื่นๆ') ?></h2>
                             <p>เรียงจากมากไปน้อย · เทียบวันทำการเดียวกันของสัปดาห์ก่อน ถึงเวลาเดียวกัน</p>
                         </div>
                     </div>
@@ -189,7 +204,7 @@ $services = [
                 <section class="glass hx-hm" aria-labelledby="hx-hm-title">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-hm-title"><i class="bi bi-flame" aria-hidden="true"></i>ภาระงานแต่ละแผนกตามช่วงเวลา วันนี้ <?= home_info_btn('heatmap', 'ภาระงานแต่ละแผนก') ?></h2>
+                            <h2 id="hx-hm-title"><span class="hx-no" aria-hidden="true">7</span>ภาระงานแต่ละแผนกตามช่วงเวลา วันนี้ <?= home_info_btn('heatmap', 'ภาระงานแต่ละแผนก') ?></h2>
                         </div>
                     </div>
                     <div class="hx-hm-k">
@@ -200,14 +215,11 @@ $services = [
                     <div id="heatmap-chart" style="min-height:400px;"></div>
                 </section>
 
-                <!-- ============ กลุ่ม: ภาพรวมและแนวโน้ม ============ -->
-                <div class="hx-group"><b>ภาพรวมและแนวโน้ม</b></div>
-
                 <!-- api/service_trend.php?year= (นับ visit ทุกแผนก OPD รายเดือน — นิยามเดียวกับกราฟแนวโน้มหน้า OPD) -->
                 <section class="glass hx-sec hx-chart" aria-labelledby="hx-trend-title">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-trend-title">แนวโน้มผู้ป่วยนอกรายเดือน</h2>
+                            <h2 id="hx-trend-title"><span class="hx-no" aria-hidden="true">8</span>แนวโน้มผู้ป่วยนอกรายเดือน</h2>
                             <p id="hx-trend-sum">กำลังโหลด…</p>
                         </div>
                         <div class="hx-tools">
@@ -228,7 +240,7 @@ $services = [
                 <section class="glass hx-sec hx-fin" aria-labelledby="hx-fin-title">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-fin-title"><i class="bi bi-banknote" aria-hidden="true"></i>รายรับตามสิทธิการรักษา <?= home_info_btn('finance', 'รายรับตามสิทธิ') ?></h2>
+                            <h2 id="hx-fin-title"><span class="hx-no" aria-hidden="true">9</span>รายรับตามสิทธิการรักษา <?= home_info_btn('finance', 'รายรับตามสิทธิ') ?></h2>
                             <p id="hx-fin-sub">ยอดเรียกเก็บ ทั้งเดือน</p>
                         </div>
                         <div class="hx-tools fin-tools" id="hx-fin-tools" hidden>
@@ -259,7 +271,7 @@ $services = [
                     data-geo="assets/geo/banbueng_tambon.geojson?v=<?= filemtime(__DIR__ . '/assets/geo/banbueng_tambon.geojson') ?>">
                     <div class="hx-sec-h">
                         <div>
-                            <h2 id="hx-area-title"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>ผู้มารับบริการตามพื้นที่ตำบล</h2>
+                            <h2 id="hx-area-title"><span class="hx-no" aria-hidden="true">10</span>ผู้มารับบริการตามพื้นที่ตำบล</h2>
                             <p>อ.บ้านบึง และตำบลข้างเคียง</p>
                         </div>
                         <div class="hx-tools" id="hx-area-tools" hidden>

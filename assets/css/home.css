@@ -67,12 +67,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
     font-size: 15px;
     line-height: 1.5;
 }
-/* fixed: ลูกแสงอยู่หลังจอตลอด การ์ดกระจกจึงมีสีให้เบลอทุกตำแหน่งที่เลื่อน */
-#hx .hx-orbs { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: -1; }
-#hx .hx-orbs i { position: absolute; border-radius: 50%; }
-#hx .hx-orbs i:nth-child(1) { width: 520px; height: 520px; left: -220px; top: 30%; background: radial-gradient(circle at 60% 40%, var(--orb1), transparent 68%); opacity: .55; }
-#hx .hx-orbs i:nth-child(2) { width: 380px; height: 380px; right: 4%; top: -200px; background: radial-gradient(circle at 50% 60%, var(--orb2), transparent 66%); opacity: .5; }
-#hx .hx-orbs i:nth-child(3) { width: 500px; height: 500px; right: -180px; top: 55%; background: radial-gradient(circle at 40% 40%, var(--orb3), transparent 66%); opacity: .45; }
 
 #hx .hx-wrap { max-width: 1600px; margin: 0 auto; display: grid; gap: 24px; }
 
@@ -130,11 +124,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 
 /* ---------- แนวโน้ม + เตียง ---------- */
 #hx .hx-lay { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; }
-/* หัวกลุ่ม: วันนี้ · ตอนนี้ / ภาพรวมและแนวโน้ม (index.php) */
-#hx .hx-group { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 12px 4px -8px; }
-#hx .hx-group:first-child { margin-top: 0; }
-#hx .hx-group b { font-size: 18px; font-weight: 600; color: var(--ink); }
-#hx .hx-group span { font-size: 14px; color: var(--muted); }
 #hx .hx-chart { position: relative; }
 #hx .hx-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
 #hx .hx-chart text { fill: var(--muted); font-size: 13px; font-family: var(--font); font-variant-numeric: tabular-nums; }
@@ -175,8 +164,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .hx-q { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; }
 #hx .q-panel { height: 100%; padding: 24px; background: var(--glass); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); display: flex; flex-direction: column; }
 #hx .q-head { margin-bottom: 20px; }
-#hx .q-title > i { width: 36px; height: 36px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; }
-#hx .q-er .q-title > i { background: var(--bad-bg); color: var(--bad); }
 #hx .q-title h6 { font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.3; }
 #hx .q-title p { font-size: 14px; color: var(--muted); }
 #hx .q-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 12px; border: 0; font-size: 14px; font-weight: 500; text-decoration: none; background: var(--accent-soft); color: var(--accent-ink); }
@@ -535,3 +522,98 @@ html[data-theme="dark"] #hx .area-map .a-amp { stroke: #0b100e; }
     #hx .area-top .a-nm b { font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) { #hx .area-map path { transition: none; } }
+
+/* =========================================================
+   ธีมเดียวกับหน้า OPD/ER/IPD Detail (er_theme.css) — ผู้ใช้เลือก 18 ธ.ค. 2569
+   แถบหัวเขียว · การ์ดพื้นทึบขอบบาง มีหัวข้อเลขลำดับ · ช่องตัวเลขหลักพื้นสีทึบตัวอักษรขาว
+   ขนาดตัวอักษรเทียบ BBH Sans ของหน้า Detail (BBH Sans = Prompt ย่อ 62%: หน้า Detail 20.8px ≈ Prompt 13px)
+   อยู่ท้ายไฟล์เพื่อชนะกฎผิวกระจกและ media query ด้านบน
+   ========================================================= */
+#hx {
+    --bg: #f1f6f3; --card: #ffffff; --card-line: #dfe9e3; --wash: #f7faf8;
+    --head-ink: #146c3c; --no-bg: #157a43;
+    --mast: #11653a; --on-mast: #ffffff; --on-mast-dim: #d3eadb;
+    --k-opd: #11653a; --k-er: #a8221b; --k-ipd: #0e7490;
+    --tile-sheen: rgba(255, 255, 255, .16);
+    font-size: 14px;
+}
+html[data-theme="dark"] #hx {
+    --card: #141a17; --card-line: rgba(255, 255, 255, .08); --wash: #1a211d;
+    --head-ink: #5be3a4; --no-bg: #1d8a50;
+    --mast: #0f5532; --on-mast-dim: #c4e3cf;
+    --k-opd: #0f5532; --k-er: #8c1d17; --k-ipd: #0b5d73;
+}
+.content-wrapper.home-dash, body:has(#hx) { background: var(--bg, #f1f6f3); }
+html[data-theme="dark"] :is(.content-wrapper.home-dash, body:has(#hx)) { background: #070c0a; }
+
+#hx .hx-wrap { max-width: 1680px; gap: 16px; }
+#hx .hx-wrap > * { min-width: 0; }
+
+/* การ์ด: พื้นทึบ ไม่เบลอ ไม่เงา (แบบ .er-panel) */
+#hx :is(.glass, .q-panel) {
+    background: var(--card); background-image: none; border: 1px solid var(--card-line); border-radius: 16px;
+    box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#hx :is(.hx-sec, .q-panel, .hx-hm) { padding: 16px 20px 20px; }
+#hx :is(.hx-mini, .q-tile, .ward-card) { background-color: var(--wash); border-color: var(--card-line); box-shadow: none; }
+#hx .q-tile.is-bad { background-color: var(--bad-bg); }
+#hx .hx-q, #hx .hx-lay { gap: 16px; }
+
+/* หัวการ์ด: เลขลำดับ + หัวข้อสีเขียว + เส้นคั่น (แบบ .er-sec-head) */
+#hx :is(.hx-sec-h, .q-head) { align-items: center; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--card-line); }
+#hx .hx-sec-h h2, #hx .q-title h6 { gap: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.25; color: var(--head-ink); }
+#hx .q-title h6 { display: flex; align-items: center; }
+#hx :is(.hx-sec-h p, .q-title p) { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+#hx .hx-sec-h h2:has(> .hx-no) + p { padding-left: 40px; }
+#hx .q-title { gap: 10px; }
+#hx .hx-no {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 30px; height: 30px; border-radius: 10px; background: var(--no-bg); color: #ffffff;
+    font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+#hx .q-er .hx-no { background: var(--k-er); }
+
+/* แถบหัวเขียว (แบบ .er-mast) */
+#hx .hx-mast { padding: 18px 24px; border-radius: 16px; background: var(--mast); color: var(--on-mast); }
+#hx .hx-mast-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#hx .hx-mast-title { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; color: var(--on-mast); }
+#hx .hx-mast-sub { margin: 4px 0 0; font-size: 13px; color: var(--on-mast-dim); }
+#hx .hx-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--tile-sheen); font-size: 12.5px; font-weight: 700; }
+#hx .hx-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .3); }
+
+/* 1 ผู้รับบริการวันนี้: ช่องสีทึบ (แบบ .er-kpi) */
+#hx .hx-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#hx .hx-kpi {
+    --k: var(--k-opd); gap: 4px; padding: 14px 16px; border: 0; border-radius: 14px; color: var(--on-mast);
+    background: var(--k) linear-gradient(135deg, var(--tile-sheen), transparent 60%);
+}
+#hx .hx-kpi.is-er { --k: var(--k-er); }
+#hx .hx-kpi.is-ipd { --k: var(--k-ipd); }
+#hx .hx-kpi .hx-lbl { font-size: 13px; font-weight: 700; color: var(--on-mast); }
+#hx .hx-kpi .hx-lbl > i { width: 28px; height: 28px; border-radius: 8px; background: var(--tile-sheen); color: var(--on-mast); font-size: 13px; }
+#hx .hx-kpi .er-info-btn { color: var(--on-mast-dim); }
+#hx .hx-kpi .hx-big { font-size: 28px; color: var(--on-mast); }
+#hx .hx-kpi .hx-big small, #hx .hx-kpi :is(.hx-sub, .hx-sub b, .kpi-prev) { color: var(--on-mast); }
+#hx .hx-kpi .hx-sub, #hx .hx-kpi .kpi-prev { font-size: 12.5px; }
+/* ผลต่าง: ป้ายพื้นขาว คงสีความหมาย (เพิ่ม = แดง ลด = เขียว) */
+#hx .hx-kpi .kpi-chip { background: var(--tile-sheen); color: var(--on-mast); font-size: 12.5px; }
+#hx .hx-kpi .kpi-chip.is-up { background: #ffffff; color: #b4261c; }
+#hx .hx-kpi .kpi-chip.is-down { background: #ffffff; color: #0b7a50; }
+#hx .hx-kpi .hx-go { min-height: 32px; font-size: 13px; background: var(--tile-sheen); color: var(--on-mast); }
+#hx .hx-kpi .hx-go:hover, #hx .hx-kpi .hx-go.is-solid { background: #ffffff; color: var(--k); filter: none; }
+#hx .hx-kpi :is(a, button):focus-visible { outline: 2px solid var(--on-mast); outline-offset: 2px; }
+
+/* ปุ่มลิงก์ในหัวการ์ด */
+#hx .q-go, #hx .hx-sec-h .hx-go { min-height: 32px; font-size: 13px; }
+
+@media (min-width: 576px) and (max-width: 1199.98px) {
+    #hx .hx-strip { grid-template-columns: minmax(0, 1fr); }
+    #hx .hx-kpi { border: 0; }
+}
+@media (max-width: 767.98px) {
+    #hx .hx-strip { grid-template-columns: minmax(0, 1fr); }
+    #hx .hx-kpi { border: 0; }
+    #hx :is(.hx-sec, .q-panel, .hx-hm) { padding: 14px; }
+    #hx .hx-mast { padding: 14px 16px; }
+    #hx .hx-mast-title { font-size: 18px; }
+}

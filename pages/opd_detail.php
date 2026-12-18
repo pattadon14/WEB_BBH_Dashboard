@@ -619,6 +619,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
             }));
         });
     });
+
+    // ลิงก์ตรงไปแท็บ เช่น opd_detail.php#quality (การ์ดเวลารอหน้าแรก)
+    const hashTab = location.hash.slice(1);
+    if (hashTab) document.querySelector(`[data-opd-tab="${CSS.escape(hashTab)}"]`)?.click();
 })();
 </script>
 
