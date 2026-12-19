@@ -1,5 +1,5 @@
 /* ไฟล์สร้างอัตโนมัติจาก tools/build_dark_css.mjs — ห้ามแก้ตรง ๆ (แก้ใน dark.css แทน)
- * แหล่ง: 20 ชุด CSS + style="…" 5 แบบ */
+ * แหล่ง: 21 ชุด CSS + style="…" 5 แบบ */
 
 /* ---- assets/css/anc_theme.css ---- */
 html[data-theme="dark"] .er-theme.opd-theme.anc-theme {
@@ -527,6 +527,19 @@ html[data-theme="dark"] .er-theme {
     --er-ref-in-text: #7bd2c8;
     --er-ipd-bg: #1e1913;
     --er-ipd-text: #fcab7b;
+}
+html[data-theme="dark"] .er-theme {
+    --erw-door-bg: #181a1b;
+    --erw-door-line: #323941;
+    --erw-exam-bg: #1b191d;
+    --erw-exam-line: #3b3445;
+    --erw-exit-bg: #1b1814;
+    --erw-exit-line: #423627;
+    --erw-total-bg: #1d1918;
+    --erw-total-line: #463231;
+    --erw-good-text: #83d7a5;
+    --erw-bad-text: #ffa698;
+    --erw-chip-bg: #161616;
 }
 
 /* ---- assets/css/index.css ---- */

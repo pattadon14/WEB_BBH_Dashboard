@@ -384,3 +384,112 @@
 
 .er-lvl { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .er-lvl::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--lvl); box-shadow: inset 0 0 0 1px var(--lvl-ring, transparent); }
+
+/* =========================================================
+   แท็บ 2: ระยะเวลารอคอยและคุณภาพบริการ (er_wait.js) — แกนหลัก สป. 20 + 70 + 30 = 120 นาที
+   สีแต่ละช่วงของแกน (วงกลม) ไม่มีบทบาท → คงเดิมทั้งสองโหมด · พื้นการ์ดใช้ *-bg ให้ build_dark_css.mjs แปลงเอง
+========================================================= */
+:root .er-theme {
+    --erw-door: #1e3a5f;  --erw-door-bg: #f1f4f8;  --erw-door-line: #cfd8e3;
+    --erw-exam: #7e2fc4;  --erw-exam-bg: #f6f1fc;  --erw-exam-line: #ddcdf2;
+    --erw-exit: #b45309;  --erw-exit-bg: #fff6ec;  --erw-exit-line: #f5d9b8;
+    --erw-total: #b3261e; --erw-total-bg: #fcefee; --erw-total-line: #f0c9c6;
+    --erw-good-text: #157347; --erw-bad-text: #b42318;
+    --erw-chip-bg: #ffffff;
+}
+.er-theme #er-tab-wait .er-mast { margin-bottom: 16px; }
+.er-theme .erw-total { display: flex; flex-direction: column; align-items: flex-end; color: var(--er-on-mast); line-height: 1.1; }
+.er-theme .erw-total span, .er-theme .erw-total small { color: var(--er-on-mast-dim); font-size: 1.05rem; }
+.er-theme .erw-total b { font-size: 3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.er-theme .erw-controls { margin-top: 12px; }
+
+/* ตัวกรอง */
+.er-theme .erw-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; }
+.er-theme .erw-filter-label { font-weight: 700; color: var(--er-text); }
+.er-theme .erw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.er-theme .erw-chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 5px;
+    border: 1px solid var(--er-card-line); border-radius: 999px; background: var(--erw-chip-bg);
+    color: var(--er-ink-text); font: inherit; font-size: 1.1rem; cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.er-theme .erw-chip:hover { border-color: var(--er-solid); }
+.er-theme .erw-chip[aria-pressed="true"] { border-color: var(--er-solid); box-shadow: 0 0 0 2px var(--er-solid); font-weight: 700; }
+:root .er-theme .erw-chip:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 3px; }
+.er-theme .erw-chip .er-lvl-chip {
+    display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--lvl); color: var(--lvl-on, var(--er-on-solid)); box-shadow: inset 0 0 0 1px var(--lvl-ring, transparent);
+    font-weight: 700; font-variant-numeric: tabular-nums;
+}
+:root .er-theme .erw-seg { background: var(--er-wash); border-color: var(--er-line); }
+:root .er-theme .erw-seg button { color: var(--er-text); }
+:root .er-theme .erw-seg button:hover { background: var(--er-tint); }
+:root .er-theme .erw-seg button[aria-pressed="true"] { background: var(--er-solid); color: var(--er-on-solid); box-shadow: none; }
+:root .er-theme .erw-seg button:focus-visible { outline-color: var(--er-solid); }
+.er-theme .erw-filter-note { color: var(--er-muted-text); font-size: 1.02rem; }
+
+/* แกนหลัก */
+.er-theme .erw-eq { margin-left: 6px; color: var(--er-ink-text); font-variant-numeric: tabular-nums; }
+.er-theme .erw-eq em { font-style: normal; font-size: 1.25em; color: var(--er-text); }
+.er-theme .erw-axis { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; }
+.er-theme .erw-op { align-self: center; font-size: 1.8rem; color: var(--er-muted-text); }
+.er-theme .erw-step { display: flex; gap: 14px; align-items: center; padding: 14px; border: 1px solid var(--step-line); border-radius: 14px; background: var(--step-bg); min-width: 0; }
+.er-theme .erw-step.is-door  { --step: var(--erw-door);  --step-bg: var(--erw-door-bg);  --step-line: var(--erw-door-line); }
+.er-theme .erw-step.is-exam  { --step: var(--erw-exam);  --step-bg: var(--erw-exam-bg);  --step-line: var(--erw-exam-line); }
+.er-theme .erw-step.is-exit  { --step: var(--erw-exit);  --step-bg: var(--erw-exit-bg);  --step-line: var(--erw-exit-line); }
+.er-theme .erw-step.is-total { --step: var(--erw-total); --step-bg: var(--erw-total-bg); --step-line: var(--erw-total-line); }
+.er-theme .erw-ring {
+    flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 76px; height: 76px; border-radius: 50%; background: var(--step); color: var(--er-on-solid); line-height: 1;
+    box-shadow: 0 0 0 4px var(--er-page-bg), 0 0 0 5px var(--step-line);
+}
+.er-theme .erw-ring b { font-size: 1.9rem; font-variant-numeric: tabular-nums; }
+.er-theme .erw-ring small { font-size: .9rem; }
+.er-theme .erw-step-body { min-width: 0; }
+.er-theme .erw-step h3 { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--er-ink-text); }
+.er-theme .erw-step p { margin: 2px 0 0; }
+.er-theme .erw-step-sub, .er-theme .erw-step-meta, .er-theme .erw-step-extra { font-size: 1.02rem; color: var(--er-muted-text); }
+.er-theme .erw-step-extra { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--step-line); }
+.er-theme .erw-step-avg { color: var(--er-ink-text); }
+.er-theme .erw-step-avg b { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.er-theme .erw-step-avg small { color: var(--er-muted-text); font-size: 1rem; }
+.er-theme .is-good { color: var(--erw-good-text); }
+.er-theme .is-bad { color: var(--erw-bad-text); }
+
+/* จุดที่ผู้ป่วยรอ + Admit */
+.er-theme .erw-subs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.er-theme .erw-sub { padding: 14px; border: 1px solid var(--er-card-line); border-top: 4px solid var(--er-solid); border-radius: 12px; background: var(--er-page-bg); min-width: 0; }
+.er-theme .erw-sub.is-empty { border-style: dashed; border-top-style: solid; border-top-color: var(--er-muted-text); background: var(--er-wash); }
+.er-theme .erw-sub h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; color: var(--er-ink-text); }
+.er-theme .erw-sub-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--er-solid); color: var(--er-on-solid); font-size: 1rem; }
+.er-theme .erw-sub.is-empty .erw-sub-no { background: var(--er-muted-text); }
+.er-theme .erw-sub p { margin: 0; }
+.er-theme .erw-sub-num { color: var(--er-muted-text); }
+.er-theme .erw-sub-num b { font-size: 2rem; line-height: 1.1; color: var(--er-text); font-variant-numeric: tabular-nums; }
+.er-theme .erw-sub-meta, .er-theme .erw-sub-note { font-size: 1rem; color: var(--er-muted-text); font-variant-numeric: tabular-nums; }
+.er-theme .erw-sub-note { margin-top: 4px; }
+.er-theme .erw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.er-theme .erw-kpi { padding: 14px; border: 1px solid var(--er-card-line); border-radius: 12px; background: var(--er-wash); min-width: 0; }
+.er-theme .erw-kpi > span { font-weight: 700; color: var(--er-ink-text); }
+.er-theme .erw-kpi p { margin: 4px 0 0; color: var(--er-muted-text); }
+.er-theme .erw-kpi p b { font-size: 2.1rem; line-height: 1.1; color: var(--er-text); font-variant-numeric: tabular-nums; }
+.er-theme .erw-kpi p b.is-good { color: var(--erw-good-text); }
+.er-theme .erw-kpi > small { font-size: 1rem; color: var(--er-muted-text); font-variant-numeric: tabular-nums; }
+.er-theme .erw-chart { height: 340px; min-width: 0; }
+
+@media (max-width: 1399.98px) {
+    .er-theme .erw-axis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .er-theme .erw-op { display: none; }
+    .er-theme .erw-subs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+    .er-theme .erw-axis, .er-theme .erw-subs, .er-theme .erw-kpis { grid-template-columns: minmax(0, 1fr); }
+    .er-theme .erw-total { align-items: flex-start; }
+    .er-theme .erw-ring { width: 64px; height: 64px; }
+}
+@media (max-width: 1199.98px) and (min-width: 768px) {
+    .er-theme .erw-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .er-theme .erw-chip { transition: none; }
+}

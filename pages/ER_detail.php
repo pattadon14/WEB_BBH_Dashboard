@@ -26,8 +26,18 @@ include '../templates/sidebar.php';
                 <a class="opd-tool-btn is-3d" href="<?= BASE_URL ?>index.php">
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> หน้าแรก
                 </a>
+                <!-- แท็บแบบหน้า OPD (opd_tabs.css) · ลิงก์ตรงแท็บ: ER_detail.php#wait (สลับแท็บใน er_wait.js) -->
+                <div class="opd-page-tabs" role="tablist" aria-label="มุมมองข้อมูล ER">
+                    <button class="opd-page-tab active" type="button" role="tab" id="er-tabbtn-overview" aria-selected="true" aria-controls="er-tab-overview" data-er-tab="overview">
+                        <i class="fa-solid fa-truck-medical" aria-hidden="true"></i> ภาพรวม ER
+                    </button>
+                    <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-wait" aria-selected="false" aria-controls="er-tab-wait" data-er-tab="wait">
+                        <i class="fa-solid fa-stopwatch" aria-hidden="true"></i> ระยะเวลารอคอย &amp; คุณภาพบริการ
+                    </button>
+                </div>
             </div>
 
+            <div class="opd-tab-panel active" id="er-tab-overview" role="tabpanel" aria-labelledby="er-tabbtn-overview">
             <!-- สรุปรายวัน (api/er_today_summary.php · er_d2d.php · er_los.php · assets/js/er_summary.js)
                  ทุกตัวเลขที่มี data-drill ต้องอยู่ใน #er-summary (bbhDrill.bind) · หัวข้อมีเลขลำดับ (.er-sec-no) แยกส่วนให้ชัด -->
             <div id="er-summary">
@@ -341,6 +351,129 @@ include '../templates/sidebar.php';
                     </table>
                 </div>
             </section>
+            </div><!-- /#er-tab-overview -->
+
+            <!-- =====================================================
+                 แท็บ 2 : ระยะเวลารอคอย & คุณภาพบริการ (api/er_wait.php → assets/js/er_wait.js)
+                 แกนหลักตามเกณฑ์ สป. 20 + 70 + 30 = 120 นาที · นิยามจุดเวลาของบ้านบึงอยู่ใน comment ของ api/er_wait.php
+            ====================================================== -->
+            <div class="opd-tab-panel" id="er-tab-wait" role="tabpanel" aria-labelledby="er-tabbtn-wait" hidden>
+                <header class="er-mast">
+                    <div class="er-mast-top">
+                        <div class="er-mast-heading">
+                            <div class="er-mast-title-row"><h1 class="er-mast-title" id="erw-title">ระยะเวลารอคอยและคุณภาพบริการ ER</h1><button type="button" class="er-info-btn is-on-mast" data-info="w_mast" aria-label="ที่มาและนิยามของข้อมูล: ระยะเวลารอคอย ER" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
+                            <p class="er-mast-sub">เกณฑ์แกนหลัก สป. · นับทั้งวัน 24 ชั่วโมง · ไม่รวมงานบริการทำแผล/ฉีดยา และ Black</p>
+                            <p class="er-mast-sub" id="erw-period">—</p>
+                        </div>
+                        <div class="erw-total" aria-live="polite">
+                            <span>ผู้ป่วย ER</span>
+                            <b id="erw-n">—</b>
+                            <small>ราย</small>
+                        </div>
+                    </div>
+                    <div class="oq-controls er-mast-controls erw-controls">
+                        <div class="oq-seg" role="group" aria-label="ช่วงวันที่ด่วน">
+                            <button type="button" data-erw-days="1" aria-pressed="false">วันนี้</button>
+                            <button type="button" data-erw-days="1" data-erw-back="1" aria-pressed="false">เมื่อวาน</button>
+                            <button type="button" data-erw-days="7" aria-pressed="false">7 วัน</button>
+                            <button type="button" data-erw-days="30" aria-pressed="true">30 วัน</button>
+                            <button type="button" data-erw-fy="1" aria-pressed="false">ปีงบนี้</button>
+                        </div>
+                        <div class="oq-range">
+                            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                            <label class="oq-date"><span id="erw-d1-text">—</span><input type="date" id="erw-d1" aria-label="วันที่เริ่มต้น"></label>
+                            <span class="oq-range-sep" aria-hidden="true">ถึง</span>
+                            <label class="oq-date"><span id="erw-d2-text">—</span><input type="date" id="erw-d2" aria-label="วันที่สิ้นสุด"></label>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- ตัวกรอง: ระดับ Triage (เลือกได้หลายระดับ ไม่เลือก = ทุกระดับรวมไม่ระบุ) + มี/ไม่มี Lab หรือ X-ray -->
+                <section class="er-panel erw-filters" aria-label="ตัวกรอง">
+                    <span class="erw-filter-label" id="erw-lvl-label">ระดับความเร่งด่วน (Triage)</span>
+                    <div class="erw-chips" role="group" aria-labelledby="erw-lvl-label">
+                        <button type="button" class="erw-chip" data-erw-lvl="1" aria-pressed="false"><span class="er-lvl-chip er-tri-1" aria-hidden="true">1</span>วิกฤต</button>
+                        <button type="button" class="erw-chip" data-erw-lvl="2" aria-pressed="false"><span class="er-lvl-chip er-tri-2" aria-hidden="true">2</span>ฉุกเฉินมาก</button>
+                        <button type="button" class="erw-chip" data-erw-lvl="3" aria-pressed="false"><span class="er-lvl-chip er-tri-3" aria-hidden="true">3</span>ฉุกเฉิน</button>
+                        <button type="button" class="erw-chip" data-erw-lvl="4" aria-pressed="false"><span class="er-lvl-chip er-tri-4" aria-hidden="true">4</span>ไม่รุนแรง</button>
+                        <button type="button" class="erw-chip" data-erw-lvl="5" aria-pressed="false"><span class="er-lvl-chip er-tri-5" aria-hidden="true">5</span>ทั่วไป</button>
+                    </div>
+                    <span class="erw-filter-label" id="erw-lab-label">Lab / X-ray</span>
+                    <div class="oq-seg erw-seg" role="group" aria-labelledby="erw-lab-label">
+                        <button type="button" data-erw-lab="all" aria-pressed="true">ทั้งหมด</button>
+                        <button type="button" data-erw-lab="yes" aria-pressed="false">มี Lab / X-ray</button>
+                        <button type="button" data-erw-lab="no" aria-pressed="false">ไม่มี Lab / X-ray</button>
+                    </div>
+                    <small class="erw-filter-note">ไม่เลือกระดับ = ทุกระดับ (รวมไม่ระบุ triage)</small>
+                </section>
+
+                <section class="er-panel" aria-labelledby="erw-axis-title">
+                    <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true">1</span>
+                        <div>
+                            <h2 class="er-h2" id="erw-axis-title">แกนหลัก <span class="erw-eq">20 + 70 + 30 = <em>120</em> นาที</span> <button type="button" class="er-info-btn" data-info="w_axis" aria-label="ที่มาและนิยามของข้อมูล: แกนหลัก" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                            <p class="er-sec-sub">เวลาเฉลี่ยแต่ละช่วงเทียบเกณฑ์ สป. · ได้ตามเป้า = ร้อยละของรายที่ใช้เวลาไม่เกินเกณฑ์</p>
+                        </div>
+                    </header>
+                    <div class="erw-axis" id="erw-axis" aria-live="polite"></div>
+                    <p class="er-note" id="erw-axis-note"></p>
+                </section>
+
+                <section class="er-panel" aria-labelledby="erw-sub-title">
+                    <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true">2</span>
+                        <div>
+                            <h2 class="er-h2" id="erw-sub-title">จุดที่ผู้ป่วยรอ <button type="button" class="er-info-btn" data-info="w_sub" aria-label="ที่มาและนิยามของข้อมูล: จุดที่ผู้ป่วยรอ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                            <p class="er-sec-sub">แยกช่วงย่อยเพื่อหาคอขวด · ฐาน = รายที่มีเวลาครบทั้งสองจุด</p>
+                        </div>
+                    </header>
+                    <div class="erw-subs" id="erw-subs"></div>
+                </section>
+
+                <section class="er-panel" aria-labelledby="erw-kpi-title">
+                    <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true">3</span>
+                        <div>
+                            <h2 class="er-h2" id="erw-kpi-title">ผู้ป่วย Admit และช่วงเวลาที่คนมาก <button type="button" class="er-info-btn" data-info="w_kpi" aria-label="ที่มาและนิยามของข้อมูล: ผู้ป่วย Admit" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                        </div>
+                    </header>
+                    <div class="erw-kpis" id="erw-kpis"></div>
+                </section>
+
+                <div class="er-split">
+                    <section class="er-panel" aria-labelledby="erw-lvl-title">
+                        <header class="er-sec-head">
+                            <span class="er-sec-no" aria-hidden="true">4</span>
+                            <div>
+                                <h2 class="er-h2" id="erw-lvl-title">รอตรวจ ตามระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="w_lvl" aria-label="ที่มาและนิยามของข้อมูล: รอตรวจตามระดับ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                                <p class="er-sec-sub">ชี้เมาส์ดู Lab / X-ray และร้อยละ Admit</p>
+                            </div>
+                        </header>
+                        <div id="erw-lvl-chart" class="erw-chart"></div>
+                    </section>
+                    <section class="er-panel" aria-labelledby="erw-hour-title">
+                        <header class="er-sec-head">
+                            <span class="er-sec-no" aria-hidden="true">5</span>
+                            <div>
+                                <h2 class="er-h2" id="erw-hour-title">ผู้ป่วย ER ตามชั่วโมงที่มาถึง <button type="button" class="er-info-btn" data-info="w_hour" aria-label="ที่มาและนิยามของข้อมูล: ผู้ป่วยตามชั่วโมง" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                                <p class="er-sec-sub">จำนวนราย (แท่ง) และเวลารอตรวจเฉลี่ย (เส้น) ตลอด 24 ชั่วโมง</p>
+                            </div>
+                        </header>
+                        <div id="erw-hour-chart" class="erw-chart"></div>
+                    </section>
+                </div>
+
+                <section class="er-panel" aria-labelledby="erw-trend-title">
+                    <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true">6</span>
+                        <div>
+                            <h2 class="er-h2" id="erw-trend-title">แนวโน้มเวลารอก่อนพบแพทย์ <button type="button" class="er-info-btn" data-info="w_trend" aria-label="ที่มาและนิยามของข้อมูล: แนวโน้มเวลารอ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                            <p class="er-sec-sub" id="erw-trend-sub">รอคัดกรอง + รอตรวจ เฉลี่ยต่อราย</p>
+                        </div>
+                    </header>
+                    <div id="erw-trend-chart" class="erw-chart"></div>
+                </section>
+            </div><!-- /#er-tab-wait -->
 
         </div>
 
@@ -356,5 +489,6 @@ include '../templates/sidebar.php';
 <script src="<?= BASE_URL ?>assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/../assets/js/bbh_drill.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_summary.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_summary.js') ?>"></script>
+<script src="<?= BASE_URL ?>assets/js/er_wait.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_wait.js') ?>"></script>
 
 <?php include '../templates/footer.php'; ?>
