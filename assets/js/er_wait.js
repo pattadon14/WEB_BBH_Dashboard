@@ -218,7 +218,7 @@
             tooltip: { ...base().tooltip, shared: true, valueDecimals: 0 },
             series: [
                 { type: 'column', name: 'ผู้ป่วย ER', color: '#f2a59e', borderRadius: 2, data: d.hours.map(h => h.n), tooltip: { valueSuffix: ' ราย' } },
-                { type: 'spline', name: 'รอตรวจเฉลี่ย', color: '#a8221b', yAxis: 1, data: d.hours.map(h => h.wait), marker: { radius: 3, fillColor: '#ffffff', lineWidth: 2, lineColor: '#a8221b' }, tooltip: { valueSuffix: ' นาที', valueDecimals: 1 } }
+                { type: 'spline', name: 'รอตรวจเฉลี่ย', color: '#d93a2f', yAxis: 1, data: d.hours.map(h => h.wait), marker: { radius: 3, fillColor: '#ffffff', lineWidth: 2, lineColor: '#d93a2f' }, tooltip: { valueSuffix: ' นาที', valueDecimals: 1 } }
             ]
         }));
 
