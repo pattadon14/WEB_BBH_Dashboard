@@ -3,7 +3,7 @@
 /*
  * สถานะ ER ตอนนี้ + ระยะเวลาอยู่ใน ER (LOS) — ?date=YYYY-MM-DD (ค่าเริ่มต้นวันนี้) · นิยามใน config/er.php
  * now (เฉพาะวันนี้): อยู่ใน ER = ยังไม่มี leave_datetime + cur_dep เป็นแผนก ER + เข้า ER ภายใน 24 ชม.
- *   waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL + HPI) · over4h = อยู่เกิน 240 นาที · longest = นาทีของรายที่อยู่นานสุด
+ *   waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · longest = นาทีของรายที่อยู่นานสุด
  * los: visit ที่ ER คัดกรองแล้ว ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) · avg / median เฉพาะรายที่มี leave_datetime
  * admit / refer: เวลาเข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลา Refer (referout) — ตรงกับต้นแบบ time_to_disposition
  * ยอดรวมเท่านั้น ไม่มีข้อมูลรายคน
@@ -53,7 +53,7 @@ try {
     };
     $admit = $ttd("SELECT (EXTRACT(EPOCH FROM ((i.regdate::date + i.regtime) - e.enter_er_time)) / 60)::integer AS m
                    FROM er_regist e JOIN ipt i ON i.vn = e.vn WHERE e.vstdate = :d AND $screen AND i.regtime IS NOT NULL");
-    $refer = $ttd("SELECT (EXTRACT(EPOCH FROM ((SELECT MIN(r.refer_date::date + r.refer_time) FROM referout r WHERE r.vn = e.vn)
+    $refer = $ttd("SELECT (EXTRACT(EPOCH FROM ((SELECT MIN(r.refer_date::date + r.refer_time) FROM referout r WHERE r.vn = e.vn AND COALESCE(r.cancel_status, '') <> 'Y')
                           - e.enter_er_time)) / 60)::integer AS m
                    FROM er_regist e WHERE e.vstdate = :d AND $screen AND ($dch) = 2");
 
@@ -72,15 +72,12 @@ try {
     if ($date === $today) {
         $level = ER_LEVEL_SQL;
         $d2d   = ER_D2D_SQL;
-        $hpi   = ER_D2D_HPI_SQL;
         $st = $conn->prepare("
-            SELECT $level AS lvl, $d2d AS d2d, e.enter_er_time AS t, $hpi AS hpi,
+            SELECT $level AS lvl, $d2d AS d2d,
                    (EXTRACT(EPOCH FROM (LOCALTIMESTAMP - e.enter_er_time)) / 60)::integer AS stay
             FROM er_regist e
             JOIN ovst o                    ON o.vn = e.vn
             LEFT JOIN er_emergency_type et ON et.er_emergency_type = e.er_emergency_type
-            LEFT JOIN service_time s       ON s.vn = e.vn
-            LEFT JOIN opdscreen sc         ON sc.vn = e.vn
             WHERE e.vstdate >= CAST(:d AS date) - 1
               AND e.enter_er_time BETWEEN LOCALTIMESTAMP - interval '24 hours' AND LOCALTIMESTAMP
               AND e.leave_datetime IS NULL AND o.cur_dep IN $deps
@@ -90,8 +87,7 @@ try {
         $waiting = 0;
         $l12 = 0;
         foreach ($rows as $r) {
-            $seen = $r['d2d'] !== null || er_hpi_minutes($r['t'], $r['hpi']) !== null;
-            $waiting += $seen ? 0 : 1;
+            $waiting += $r['d2d'] === null ? 1 : 0;
             $l12 += in_array((int)$r['lvl'], [1, 2], true) ? 1 : 0;
         }
         $stays = array_map(fn($r) => (int)$r['stay'], $rows);

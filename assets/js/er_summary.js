@@ -103,7 +103,7 @@
             });
         }).join('');
         const n = data.items.reduce((s, it) => s + it.n, 0), t = data.items.reduce((s, it) => s + it.timed, 0);
-        note.textContent = `มีเวลาพบแพทย์ ${fmt(t)} จาก ${fmt(n)} ราย (${pct(t, n)}%) ไม่รวม Black. ใช้เวลาที่เร็วที่สุดของการกดเริ่มตรวจ สั่ง Lab, X-ray, สั่งยา หรือบันทึกรายงานแพทย์ใน HPI`;
+        note.textContent = `มีเวลาพบแพทย์ ${fmt(t)} จาก ${fmt(n)} ราย (${pct(t, n)}%) ไม่รวม Black. ใช้เวลาที่เร็วที่สุดของการที่แพทย์กดเริ่มตรวจ สั่ง Lab, X-ray หรือสั่งยา`;
     }
 
     /* แถวตัวชี้วัดเวลา (Door-to-Doctor / LOS): ชื่อ + เกณฑ์ | ค่าเฉลี่ย | แถบสัดส่วน + คำอธิบาย */

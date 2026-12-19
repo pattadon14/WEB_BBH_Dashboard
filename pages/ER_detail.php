@@ -87,7 +87,7 @@ include '../templates/sidebar.php';
                                 <b class="er-kpi-num" id="er-now-l12">—</b>
                                 <span class="er-kpi-sub">ราย</span>
                             </div>
-                            <div class="er-kpi er-k5" data-drill="now_wait" title="ยังไม่มีบันทึกการพบแพทย์ (กดเริ่มตรวจ / สั่ง Lab / X-ray / ยา / HPI)">
+                            <div class="er-kpi er-k5" data-drill="now_wait" title="ยังไม่มีบันทึกการพบแพทย์ (แพทย์กดเริ่มตรวจ / สั่ง Lab / X-ray / ยา)">
                                 <span class="er-kpi-label"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i>ยังไม่พบแพทย์</span>
                                 <b class="er-kpi-num" id="er-now-wait">—</b>
                                 <span class="er-kpi-sub">ราย</span>
@@ -144,7 +144,7 @@ include '../templates/sidebar.php';
                             <div><h2 class="er-h2" id="er-sec4">ระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="sec4" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">Triage และการส่งต่อ</p></div>
                         </header>
                         <div class="er-stat er-stat-lead" data-drill="l12">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>วิกฤต / ฉุกเฉิน <small>ระดับ 1–2 ต้องพบแพทย์ภายใน 10 นาที</small></span>
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>วิกฤต / ฉุกเฉิน <small>ระดับ 1–2 ต้องพบแพทย์ภายใน 5 นาที</small></span>
                             <span class="er-stat-value"><b id="er-l12">—</b> ครั้ง</span>
                         </div>
                         <div class="er-mix-bar" role="img" id="er-level-bar" aria-label="สัดส่วนระดับความเร่งด่วน">

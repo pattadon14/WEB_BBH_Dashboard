@@ -68,7 +68,7 @@ $FILTERS = [
     // ช่อง "ตอนนี้" ของการ์ดภาพรวม (ไม่ใช้วันที่ — ผู้ที่อยู่ใน ER ขณะนี้ เงื่อนไขเดียวกับ now ใน api/er_los.php)
     'now_in'        => 'TRUE',
     'now_l12'       => 'x.lvl IN (1, 2)',
-    'now_wait'      => 'TRUE',               // กรองต่อใน PHP: ยังไม่มีเวลาพบแพทย์ (d2d รวม HPI = null) แบบเดียวกับ er_los.php
+    'now_wait'      => 'TRUE',               // กรองต่อใน PHP: ยังไม่มีเวลาพบแพทย์ (d2d = null) แบบเดียวกับ er_los.php
     'now_over'      => 'x.stay > 120',   // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 ];
 // ค่าประกอบของ type ที่มี :v (ตรวจรูปแบบก่อน bind)
@@ -88,7 +88,6 @@ $level = ER_LEVEL_SQL;
 $refIn = ER_REFER_IN_SQL;
 $dch   = ER_DCH_SQL;
 $d2d   = ER_D2D_SQL;
-$hpi   = ER_D2D_HPI_SQL;
 $ipdRef = ER_IPD_REFER_SQL;
 // ขอบเขตแถว: รายการ "ตอนนี้" = ยังไม่ออกจาก ER (ไม่มี leave_datetime) อยู่แผนก ER และเข้า ER ภายใน 24 ชม. — ชุดเดียวกับ api/er_los.php
 $isNow = strncmp($type, 'now_', 4) === 0;
@@ -104,13 +103,13 @@ $picks  = ER_REFER_OUT_PICK . "\n" . ER_REFER_IN_PICK . "\n" . ER_IPD_REFER_PICK
 // ประเภทผู้ป่วย: ชื่อในตาราง er_pt_type ยาวและถูกตัดกลางคำ จึงใช้ชื่อสั้นชุดเดียวกับการ์ด (ER_PT_NAMES)
 // refer_from: รพ.ต้นทางจากใบรับส่งต่อ (referin) · ลงวิธีมา 04 แต่ไม่มีใบ referin จะว่าง
 // admit_ward / refer_to: ward ที่ Admit (ipt ของ visit) / รพ.ปลายทาง (referout ทุกจุดของ visit รวมในช่องเดียว) — ชุดเดียวกับ opd_visit_list.php
-// d2d: door-to-doctor (นาที) = ER_D2D_SQL + er_hpi_minutes() ใน config/er.php (ชุดเดียวกับ api/er_d2d.php)
+// d2d: door-to-doctor (นาที) = ER_D2D_SQL ใน config/er.php (ชุดเดียวกับ api/er_d2d.php)
 //      ไม่ใช้ door_to_doctor_second (ลงแค่ราว 17% ของ visit)
 
 try {
     $sql = "
         SELECT x.hn, x.name, x.age, x.enter_at, x.lvl, x.pt AS pt_code, x.arrival, x.dch, x.dch_name,
-               x.pdx, x.diag_th, x.diag_en, x.d2d, x.enter_ts, x.hpi, x.admit_ward, x.refer_to, x.refer_from, x.refer_in,
+               x.pdx, x.diag_th, x.diag_en, x.d2d, x.admit_ward, x.refer_to, x.refer_from, x.refer_in,
                x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer
         FROM (
             SELECT
@@ -131,8 +130,6 @@ try {
                 NULLIF(TRIM(i.tname), '')                       AS diag_th,
                 i.name                                          AS diag_en,
                 $d2d                                            AS d2d,
-                e.enter_er_time                                 AS enter_ts,
-                $hpi                                            AS hpi,
                 (SELECT COALESCE(w.name, i.ward) FROM ipt i LEFT JOIN ward w ON w.ward = i.ward
                   WHERE i.vn = e.vn LIMIT 1)                    AS admit_ward,
                 (SELECT STRING_AGG(DISTINCT COALESCE(h.name, r.refer_hospcode), ', ')
@@ -158,8 +155,6 @@ try {
             LEFT JOIN ovstist ist          ON ist.ovstist = o.ovstist
             LEFT JOIN er_dch_type dt       ON dt.er_dch_type = e.er_dch_type
             LEFT JOIN icd101 i             ON i.code = v.pdx
-            LEFT JOIN service_time s       ON s.vn = e.vn
-            LEFT JOIN opdscreen sc         ON sc.vn = e.vn
             $picks
             LEFT JOIN hospcode hro ON hro.hospcode = ro.code
             LEFT JOIN rfrcs rfo    ON rfo.rfrcs = ro.rfrcs
@@ -194,11 +189,8 @@ try {
         $out = $dchCode === 2;
         $r['ref_dir'] = $in && $out ? 'in+out' : ($in ? 'in' : ($out ? 'out' : null));
         unset($r['refer_in']);
-        // Door-to-Doctor นิยามเดียวกับ api/er_d2d.php: เร็วที่สุดของแหล่งใน SQL กับเวลาใน HPI
-        $m = $r['d2d'] === null ? null : (int)$r['d2d'];
-        $h = $r['enter_ts'] === null ? null : er_hpi_minutes($r['enter_ts'], $r['hpi']);
-        $r['d2d'] = $h !== null && ($m === null || $h < $m) ? $h : $m;
-        unset($r['enter_ts'], $r['hpi']);
+        // Door-to-Doctor นิยามเดียวกับ api/er_d2d.php (ER_D2D_SQL)
+        $r['d2d'] = $r['d2d'] === null ? null : (int)$r['d2d'];
         // การส่งต่อ: ชื่อ รพ. แบบสั้นชุดเดียวกับ api/er_refer.php · null = ไม่มีใบ
         foreach (['refer_dest', 'refer_src', 'ipd_dest'] as $k) {
             $r[$k] = er_hosp_short($r[$k]);

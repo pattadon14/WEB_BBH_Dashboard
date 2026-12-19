@@ -2,7 +2,7 @@
 
 /*
  * เวลาเข้า ER ถึงพบแพทย์ (Door-to-Doctor) แยกตามระดับความเร่งด่วน — ?date=YYYY-MM-DD (ค่าเริ่มต้นวันนี้)
- * นิยามเวลา: ER_D2D_SQL + er_hpi_minutes() ใน config/er.php (ตรงกับต้นแบบ er-dashboard บล็อก Triage)
+ * นิยามเวลา: ER_D2D_SQL ใน config/er.php
  * นับเป็นครั้ง เฉพาะ visit ที่ ER คัดกรองแล้ว (มีระดับ และมีประเภทผู้ป่วย) เหมือนต้นแบบ
  * avg = ค่าเฉลี่ยนาทีของรายที่มีเวลาพบแพทย์ · within = จำนวนที่พบแพทย์ทันเป้า (≤ ER_D2D_TARGET)
  * ยอดรวมเท่านั้น ไม่มีข้อมูลรายคน
@@ -25,13 +25,10 @@ try {
 
     $level = ER_LEVEL_SQL;
     $d2d   = ER_D2D_SQL;
-    $hpi   = ER_D2D_HPI_SQL;
     $st = $conn->prepare("
-        SELECT $level AS lvl, $d2d AS d2d, e.enter_er_time AS t, $hpi AS hpi
+        SELECT $level AS lvl, $d2d AS d2d
         FROM er_regist e
         LEFT JOIN er_emergency_type et ON et.er_emergency_type = e.er_emergency_type
-        LEFT JOIN service_time s       ON s.vn = e.vn
-        LEFT JOIN opdscreen sc         ON sc.vn = e.vn
         WHERE e.vstdate = :d AND e.enter_er_time IS NOT NULL
           AND (e.er_emergency_level_id IS NOT NULL OR e.er_emergency_type IS NOT NULL)
           AND e.er_pt_type IS NOT NULL
@@ -44,12 +41,7 @@ try {
         if ($lv < 1 || $lv > 5) {
             continue;   // Black / ไม่ระบุระดับ: ไม่มีเป้าหมายเวลาพบแพทย์
         }
-        $m = $r['d2d'] === null ? null : (int)$r['d2d'];
-        $h = er_hpi_minutes($r['t'], $r['hpi']);
-        if ($h !== null && ($m === null || $h < $m)) {
-            $m = $h;
-        }
-        $g[$lv][] = $m;
+        $g[$lv][] = $r['d2d'] === null ? null : (int)$r['d2d'];
     }
 
     $items = [];
