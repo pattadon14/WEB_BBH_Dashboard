@@ -133,7 +133,7 @@
             $('er-now-in').textContent = fmt(data.now.in_er);
             $('er-now-l12').textContent = fmt(data.now.l12);
             $('er-now-wait').textContent = fmt(data.now.waiting);
-            $('er-now-over').textContent = fmt(data.now.over4h);
+            $('er-now-over').textContent = fmt(data.now.over2h);   // เกณฑ์ สป. 2 ชม.
             $('er-now-long').textContent = data.now.longest === null ? '—'
                 : `${Math.floor(data.now.longest / 60)}:${String(data.now.longest % 60).padStart(2, '0')}`;
         }
@@ -168,7 +168,7 @@
         admit: 'Admit', refer: 'Refer out — ส่งต่อไปสถานพยาบาลอื่น',
         refer_all: 'Refer ทั้งหมด (รับเข้า + ส่งออก)',
         now_in: 'อยู่ใน ER ตอนนี้', now_l12: 'ระดับ 1–2 ที่อยู่ใน ER ตอนนี้',
-        now_wait: 'อยู่ใน ER และยังไม่พบแพทย์', now_over: 'อยู่ใน ER เกิน 4 ชม.'
+        now_wait: 'อยู่ใน ER และยังไม่พบแพทย์', now_over: 'อยู่ใน ER เกิน 2 ชม.'
     };
     // ตัวเลือกคอลัมน์ (bbh_drill.js) แบบเดียวกับหน้า OPD: nowrap = บรรทัดเดียว · max = ยาวเกินตัด … (ชี้/แตะดูเต็ม) · display = ย่อเฉพาะตอนแสดง
     const NW = { nowrap: true };

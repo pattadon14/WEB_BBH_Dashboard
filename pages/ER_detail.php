@@ -93,7 +93,7 @@ include '../templates/sidebar.php';
                                 <span class="er-kpi-sub">ราย</span>
                             </div>
                             <div class="er-kpi er-k6" data-drill="now_over">
-                                <span class="er-kpi-label"><i class="fa-solid fa-hourglass-end" aria-hidden="true"></i>อยู่เกิน 4 ชม.</span>
+                                <span class="er-kpi-label"><i class="fa-solid fa-hourglass-end" aria-hidden="true"></i>อยู่เกิน 2 ชม.</span>
                                 <b class="er-kpi-num" id="er-now-over">—</b>
                                 <span class="er-kpi-sub">ราย</span>
                             </div>
