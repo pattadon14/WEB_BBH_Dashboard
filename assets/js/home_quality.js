@@ -99,21 +99,26 @@
             const urgent = d2d.items.filter(i => i.level <= 2);
             const uw = urgent.reduce((s, i) => s + i.within, 0), ut = urgent.reduce((s, i) => s + i.timed, 0);
             const p = timed ? Math.round(within * 100 / timed) : null;
+            // เป้าพบแพทย์ตามระดับ (config/er.php ER_D2D_TARGET_LABEL) เช่น "1 ทันที · 2 ≤ 10 นาที"
+            const goals = d2d.items.map(i => `${i.level} ${i.target_label.replace(' นาที', '')}`).join(' · ') + ' นาที';
             box.innerHTML = [
-                { label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
-                { label: 'ยังไม่พบแพทย์', value: fmt(now.waiting ?? 0), unit: 'ราย', state: now.waiting ? 'warn' : null, stateText: 'รอพบแพทย์' },
+                { label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ตอนนี้ · ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
+                {
+                    label: 'ยังไม่พบแพทย์', value: fmt(now.waiting ?? 0), unit: 'ราย', state: now.waiting ? 'warn' : null, stateText: 'รอพบแพทย์',
+                    sub: 'ยังไม่มีเวลาพบแพทย์ในบันทึก'
+                },
                 {
                     label: 'อยู่เกิน 4 ชม.', value: fmt(now.over4h ?? 0), unit: 'ราย', state: now.over4h ? 'bad' : null, stateText: 'ควรติดตาม',
-                    sub: now.longest == null ? '' : `นานสุด ${hm(now.longest)} ชม.`
+                    sub: 'เป้า อยู่ ER ≤ 4 ชม.' + (now.longest == null ? '' : ` · นานสุด ${hm(now.longest)} ชม.`)
                 },
                 {
                     // ไม่มีเป้ารวม (หน้า ER ตั้งเป้าแยกตามระดับ) จึงไม่ใส่สถานะ
                     wide: true,
                     label: 'Door-to-Doctor ทันเป้า', value: p, unit: '%', meter: p,
-                    sub: timed ? '' : 'ยังไม่มีเวลาพบแพทย์',
+                    sub: `เป้าตามระดับ ${goals}` + (timed ? ` · ทัน ${fmt(within)}/${fmt(timed)} ราย` : ' · ยังไม่มีเวลาพบแพทย์'),
                     tip: timed ? `${fmt(within)} จาก ${fmt(timed)} ราย · เป้าตามระดับความเร่งด่วน` + (ut ? ` · ระดับ 1–2 ทัน ${fmt(uw)}/${fmt(ut)} ราย` : '') : ''
                 },
-                { label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย' }
+                { label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย', sub: 'รับไว้รักษา / ส่งต่อ ตั้งแต่ 00:00 น.' }
             ].map(tile).join('');
         } catch (e) {
             box.innerHTML = '<p class="q-msg">โหลดข้อมูลไม่สำเร็จ</p>';

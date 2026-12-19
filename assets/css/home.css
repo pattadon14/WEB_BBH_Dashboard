@@ -569,3 +569,5 @@ html[data-theme="dark"] #hx { --head-ink: #5be3a4; --btn-bg: #222a26; --btn-line
 #hx :is(.hx-go, .q-go) { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--btn-shadow); }
 #hx .q-er .q-go { border-color: color-mix(in srgb, var(--bad-line) 40%, transparent); }
 #hx .hx-more:hover, #hx #hm-toggle:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+/* การ์ด ER ตอนนี้: หัวข้อสีแดง (ผู้ใช้ขอ 19 ธ.ค. 2569) */
+#hx .q-er .q-title h6 { color: var(--bad); }
