@@ -34,7 +34,7 @@ try {
     $st = $conn->prepare("
         SELECT COUNT(*) AS n, COUNT(m) AS timed, ROUND(AVG(m)) AS avg,
                percentile_cont(0.5) WITHIN GROUP (ORDER BY m) AS median,
-               COUNT(*) FILTER (WHERE m > 240) AS over4h, COUNT(*) FILTER (WHERE m > 360) AS over6h
+               COUNT(*) FILTER (WHERE m > 120) AS over2h, COUNT(*) FILTER (WHERE m > 240) AS over4h, COUNT(*) FILTER (WHERE m > 360) AS over6h
         FROM (
             SELECT CASE WHEN x.m BETWEEN 0 AND 1440 THEN x.m END AS m
             FROM (SELECT (EXTRACT(EPOCH FROM (e.leave_datetime - e.enter_er_time)) / 60)::integer AS m
@@ -63,7 +63,7 @@ try {
             'n' => (int)$los['n'], 'timed' => (int)$los['timed'],
             'avg' => $los['avg'] === null ? null : (int)$los['avg'],
             'median' => $los['median'] === null ? null : (int)round($los['median']),
-            'over4h' => (int)$los['over4h'], 'over6h' => (int)$los['over6h'],
+            'over2h' => (int)$los['over2h'], 'over4h' => (int)$los['over4h'], 'over6h' => (int)$los['over6h'],
         ],
         'admit' => $admit, 'refer' => $refer, 'boarding_min' => $board,
         'now'   => null,

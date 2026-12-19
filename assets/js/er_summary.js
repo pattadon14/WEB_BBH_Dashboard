@@ -152,8 +152,8 @@
             icon: ico('amber', 'hourglass-half'),
             key: 'อยู่ใน ER ทั้งหมด', sub: L.median === null ? 'ยังไม่มีข้อมูล' : `มัธยฐาน ${fmt(L.median)} นาที`,
             avg: L.avg === null ? null : fmt(L.avg),
-            meter: L.timed ? { p: pct(L.over4h, L.timed), label: `เกิน 4 ชม. ${pct(L.over4h, L.timed)}%`, cls: 'is-warn' } : null,
-            line: L.timed ? `เกิน 4 ชม. ${fmt(L.over4h)} ราย, เกิน 6 ชม. ${fmt(L.over6h)} ราย` : 'ยังไม่มีเวลาออกจาก ER'
+            meter: L.timed ? { p: pct(L.over2h, L.timed), label: `เกิน 2 ชม. ${pct(L.over2h, L.timed)}%`, cls: 'is-warn' } : null,
+            line: L.timed ? `เกิน 2 ชม. (เกณฑ์ สป.) ${fmt(L.over2h)} ราย, เกิน 4 ชม. ${fmt(L.over4h)} ราย` : 'ยังไม่มีเวลาออกจาก ER'
         }) + ttd('Admit', data.admit) + ttd('Refer', data.refer);
         note.textContent = `มีเวลาออกจาก ER ${fmt(L.timed)} จาก ${fmt(L.n)} ราย (${pct(L.timed, L.n)}%) ไม่นับงานบริการทำแผลและฉีดยา. Admit และ Refer นับถึงเวลาลงทะเบียน Admit หรือส่งต่อ`;
     }
