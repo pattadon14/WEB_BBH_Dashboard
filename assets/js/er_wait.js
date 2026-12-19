@@ -95,7 +95,7 @@
     }));
 
     /* ---------- โหลดและแสดงผล ---------- */
-    let seq = 0;
+    let seq = 0, lastQuery = null;
     async function load() {
         markDays();
         const my = ++seq;
@@ -103,6 +103,7 @@
         if (state.lvl.size) q.set('lvl', [...state.lvl].sort().join(','));
         if (state.lab !== 'all') q.set('lab', state.lab);
         panel.setAttribute('aria-busy', 'true');
+        lastQuery = q;
         let data;
         try {
             data = await (await fetch('../api/er_wait.php?' + q, { cache: 'no-store' })).json();
@@ -120,7 +121,74 @@
 
     const LVL_NAME = { 1: 'วิกฤต', 2: 'ฉุกเฉินมาก', 3: 'ฉุกเฉิน', 4: 'ไม่รุนแรง', 5: 'ทั่วไป', 0: 'ไม่ระบุ' };
 
+    /* ---------- รายชื่อผู้ป่วย (api/er_wait_list.php · ต้อง login · ตัวกรองและนิยามเดียวกับตัวเลข) ---------- */
+    // การ์ดที่สร้างหลัง bbhDrill.bind ใส่ role/tabindex เอง — การคลิก/Enter จับที่ panel อยู่แล้ว
+    const DRILL_ATTR = key => `data-drill="${key}" role="button" tabindex="0" title="คลิกเพื่อดูรายชื่อ"`;
+    const STEP = {
+        triage: 'รอคัดกรอง', wait: 'รอตรวจ', door: 'เข้า ER → แพทย์', exam: 'ตรวจ → ตรวจเสร็จ',
+        exit: 'ตรวจเสร็จ → ออก ER', total: 'รวมอยู่ใน ER', lab: 'รอผล Lab', admit: 'Admit → ออก ER'
+    };
+    const TARGET = { door: 20, exam: 70, exit: 30, total: 120 };   // = ER_WAIT_TARGET ใน config/er_wait.php
+    const AXIS_KEYS = ['door', 'exam', 'exit', 'total'];
+    const thaiShort = s => { const [y, m, dd] = s.split('-').map(Number); return `${dd}/${m}/${String(y + 543).slice(2)}`; };
+    const NW = { nowrap: true };
+    const minCol = k => [k, STEP[k] + ' (นาที)', { nowrap: true, sort: r => r[k] }];
+
+    function openDrill(key) {
+        if (!lastQuery) return;
+        const [type, v] = key.split(':');
+        const titles = {
+            all: 'ผู้ป่วย ER ทั้งหมด', admitted: 'ผู้ป่วย Admit', admit_los: 'ผู้ป่วย Admit ที่มีเวลาอยู่ใน ER',
+            lvl: `ระดับ ${v} ${LVL_NAME[v] || ''}`, hour: `มาถึง ER ช่วง ${String(v).padStart(2, '0')}:00–${String(v).padStart(2, '0')}:59 น.`,
+            bucket: 'ช่วง ' + (last && (last.trend.find(t => t.start === v) || {}).label || v)
+        };
+        const isStep = !!STEP[type];
+        // คอลัมน์เวลา: ขั้นที่คลิกก่อน (เรียงนานสุดก่อน) ตามด้วยแกนหลัก · Lab / Admit แสดงเมื่อเกี่ยวข้อง
+        const steps = [...new Set([...(isStep ? [type] : []), ...(type === 'triage' || type === 'wait' ? ['triage', 'wait'] : []),
+            ...AXIS_KEYS, ...(type.startsWith('admit') ? ['admit'] : [])])];
+        const q = new URLSearchParams(lastQuery);
+        q.set('type', type);
+        if (v !== undefined) q.set('v', v);
+        bbhDrill.open({
+            title: isStep ? STEP[type] + (TARGET[type] ? ` (เกณฑ์ ${TARGET[type]} นาที)` : '') : titles[type],
+            sub: $('erw-period').textContent,
+            url: '../api/er_wait_list.php?' + q,
+            cols: [['vstdate', 'วันที่', { nowrap: true, display: thaiShort }], ['enter_at', 'เข้า ER', NW], ['hn', 'HN', NW],
+                ['name', 'ชื่อ-สกุล', { max: '12em' }], ['lvl', 'ระดับ', NW], ['dch', 'ผลจำหน่าย', NW], ...steps.map(minCol)],
+            filters: [['lvl', 'ระดับ'], ['pt', 'ประเภท'], ['dch', 'ผลจำหน่าย']],
+            exportCols: [['vstdate', 'วันที่'], ['enter_at', 'เข้า ER'], ['hn', 'HN'], ['name', 'ชื่อ-สกุล'], ['age', 'อายุ (ปี)'],
+                ['lvl', 'ระดับ'], ['pt', 'ประเภท'], ['dch', 'ผลจำหน่าย'], ...Object.keys(STEP).map(k => [k, STEP[k] + ' (นาที)'])],
+            placeholder: 'ค้นหา HN / ชื่อ',
+            searchKeys: ['hn', 'name'],
+            cell(r, k) {
+                if (k === 'lvl') {
+                    const n = (/\d/.exec(r.lvl) || ['0'])[0];
+                    return `<span class="er-lvl er-tri-${n}">${bbhDrill.esc(r.lvl)}</span>`;
+                }
+                if (STEP[k]) {
+                    if (r[k] === null) return '<span class="erw-none">–</span>';
+                    return TARGET[k] && r[k] > TARGET[k] ? `<b class="erw-over" title="เกินเกณฑ์ ${TARGET[k]} นาที">${fmt(r[k])}</b>` : fmt(r[k]);
+                }
+                return undefined;
+            },
+            pageSize: 20,
+            file: `ER_wait_${type}${v !== undefined ? '_' + v : ''}_${q.get('d1') || q.get('year')}_${q.get('d2') || ''}.csv`,
+            summary: rows => {
+                let s = `${fmt(rows.length)} ราย`;
+                if (isStep) {
+                    const xs = rows.map(r => r[type]).filter(x => x !== null);
+                    if (xs.length) s += ` · เฉลี่ย ${fmt(xs.reduce((a, b) => a + b, 0) / xs.length, 1)} นาที`;
+                    if (TARGET[type]) s += ` · เกินเกณฑ์ ${fmt(xs.filter(x => x > TARGET[type]).length)} ราย`;
+                }
+                return s;
+            }
+        });
+    }
+    let last = null;
+    bbhDrill.bind(panel, openDrill);
+
     function render(d) {
+        last = d;
         $('erw-n').textContent = fmt(d.n);
         const filt = [d.lvl.length ? 'ระดับ ' + d.lvl.join(', ') : 'ทุกระดับ',
             { all: '', yes: 'มี Lab / X-ray', no: 'ไม่มี Lab / X-ray' }[d.lab]].filter(Boolean).join(' · ');
@@ -139,7 +207,7 @@
         $('erw-axis').innerHTML = AXIS.map(([k, cls, title, sub], i) => {
             const s = S[k], late = s.avg !== null && s.avg > s.target;
             const op = i === 0 ? '' : `<span class="erw-op" aria-hidden="true">${i === 3 ? '=' : '→'}</span>`;
-            return `${op}<article class="erw-step ${cls}">
+            return `${op}<article class="erw-step ${cls}"${s.n ? ` ${DRILL_ATTR(k)}` : ''}>
                 <div class="erw-ring" aria-hidden="true"><b>${s.target}</b><small>นาที</small></div>
                 <div class="erw-step-body">
                     <h3>${title}</h3><p class="erw-step-sub">${sub} · เกณฑ์ ${s.target} นาที</p>
@@ -151,9 +219,9 @@
         $('erw-axis-note').textContent = `ฐานแต่ละช่วง = รายที่มีเวลาครบทั้งสองจุด (จาก ${fmt(d.n)} ราย) · สีเขียว = เฉลี่ยไม่เกินเกณฑ์, สีแดง = เกินเกณฑ์ · ช่วงย่อยใช้ฐานต่างกัน ผลรวมเฉลี่ยจึงไม่เท่ากับช่องรวมทั้งหมดพอดี`;
 
         // 2 จุดที่ผู้ป่วยรอ
-        const sub = (no, title, s, note) => {
+        const sub = (no, title, s, note, key) => {
             const has = s && s.n;
-            return `<article class="erw-sub${has ? '' : ' is-empty'}">
+            return `<article class="erw-sub${has ? '' : ' is-empty'}"${has ? ` ${DRILL_ATTR(key)}` : ''}>
                 <h3><span class="erw-sub-no" aria-hidden="true">${no}</span>${title}</h3>
                 ${has ? `<p class="erw-sub-num"><b>${fmt(s.avg, 1)}</b> นาที <small>เฉลี่ย</small></p>
                 <p class="erw-sub-meta">มัธยฐาน ${fmt(s.median, 1)} นาที · ฐาน ${fmt(s.n)} ราย (${fmt(s.share, 1)}%)</p>`
@@ -161,21 +229,21 @@
                 <p class="erw-sub-note">${note}</p></article>`;
         };
         $('erw-subs').innerHTML =
-            sub(1, 'รอคัดกรอง', S.triage, 'เข้า ER → เริ่มคัดกรอง') +
-            sub(2, 'รอตรวจ', S.wait, 'เริ่มคัดกรอง → แพทย์ตรวจ') +
-            sub(3, 'รอผล Lab', S.lab, `ห้อง Lab รับสิ่งส่งตรวจ → ผลครบ · สั่ง Lab ${fmt(d.lab_n)} ราย`) +
+            sub(1, 'รอคัดกรอง', S.triage, 'เข้า ER → เริ่มคัดกรอง', 'triage') +
+            sub(2, 'รอตรวจ', S.wait, 'เริ่มคัดกรอง → แพทย์ตรวจ', 'wait') +
+            sub(3, 'รอผล Lab', S.lab, `ห้อง Lab รับสิ่งส่งตรวจ → ผลครบ · สั่ง Lab ${fmt(d.lab_n)} ราย`, 'lab') +
             sub(4, 'รอ X-ray', null, `ยังไม่มีข้อมูล: HOSxP ไม่บันทึกเวลาถ่ายภาพ/อ่านผล · สั่ง X-ray ${fmt(d.xray_n)} ราย`) +
-            sub(5, 'Admit → ออกจาก ER', S.admit, 'ลงทะเบียน Admit → ออกจาก ER (ไม่มีเวลาถึงหอผู้ป่วย)');
+            sub(5, 'Admit → ออกจาก ER', S.admit, 'ลงทะเบียน Admit → ออกจาก ER (ไม่มีเวลาถึงหอผู้ป่วย)', 'admit');
 
         // 3 Admit / ช่วงคนมาก
         const A = d.admit;
-        const kpi = (label, val, unit, meta, bad) => `<article class="erw-kpi">
-            <span>${label}</span><p><b class="${bad === undefined ? '' : bad ? 'is-bad' : 'is-good'}">${val}</b> <small>${unit}</small></p><small>${meta}</small></article>`;
+        const kpi = (label, val, unit, meta, bad, drill) => `<article class="erw-kpi"${drill ? ` ${DRILL_ATTR(drill)}` : ''}>
+            <span>${label}</span><p><b class="${bad === undefined || bad === null ? '' : bad ? 'is-bad' : 'is-good'}">${val}</b> <small>${unit}</small></p><small>${meta}</small></article>`;
         $('erw-kpis').innerHTML =
-            kpi('เวลาอยู่ใน ER เฉลี่ย (ผู้ป่วย Admit)', fmt(A.los_avg, 1), 'นาที', `เข้า ER → ออกจาก ER · ฐาน ${fmt(A.los_n)} ราย`, A.los_avg !== null && A.los_avg > 120) +
-            kpi('Admit เสร็จภายใน 120 นาที', fmt(A.within_pct, 1), '%', `${fmt(A.within)} จาก ${fmt(A.los_n)} ราย`) +
-            kpi('Admit', fmt(A.pct, 1), '%', `${fmt(A.n)} จาก ${fmt(d.n)} ราย`) +
-            kpi('ช่วงผู้ป่วยมากที่สุด', d.peak ? String(d.peak.hour).padStart(2, '0') + ':00' : '—', 'น.', d.peak ? `${fmt(d.peak.n)} รายในช่วงที่เลือก` : '');
+            kpi('เวลาอยู่ใน ER เฉลี่ย (ผู้ป่วย Admit)', fmt(A.los_avg, 1), 'นาที', `เข้า ER → ออกจาก ER · ฐาน ${fmt(A.los_n)} ราย`, A.los_avg !== null && A.los_avg > 120, A.los_n && 'admit_los') +
+            kpi('Admit เสร็จภายใน 120 นาที', fmt(A.within_pct, 1), '%', `${fmt(A.within)} จาก ${fmt(A.los_n)} ราย`, null, A.los_n && 'admit_los') +
+            kpi('Admit', fmt(A.pct, 1), '%', `${fmt(A.n)} จาก ${fmt(d.n)} ราย`, null, A.n && 'admitted') +
+            kpi('ช่วงผู้ป่วยมากที่สุด', d.peak ? String(d.peak.hour).padStart(2, '0') + ':00' : '—', 'น.', d.peak ? `${fmt(d.peak.n)} รายในช่วงที่เลือก` : '', null, d.peak && 'hour:' + d.peak.hour);
 
         drawCharts(d);
     }
@@ -207,7 +275,7 @@
                         + `เข้า ER → แพทย์ตรวจ ${fmt(x.door, 1)} นาที<br>ผู้ป่วย ${fmt(x.n)} ราย · มี Lab / X-ray ${fmt(x.labx_pct, 1)}% · Admit ${fmt(x.admit_pct, 1)}%`;
                 }
             },
-            plotOptions: { bar: { borderRadius: 3, dataLabels: { enabled: true, format: '{y:.1f} นาที', style: { fontSize: '13px', fontWeight: 'normal', textOutline: 'none' } } } },
+            plotOptions: { bar: { borderRadius: 3, cursor: 'pointer', point: { events: { click() { openDrill('lvl:' + lv[this.index].level); } } }, dataLabels: { enabled: true, format: '{y:.1f} นาที', style: { fontSize: '13px', fontWeight: 'normal', textOutline: 'none' } } } },
             series: [{ name: 'รอตรวจ', color: '#c8312a', data: lv.map(x => x.wait) }]
         }));
 
@@ -217,7 +285,8 @@
             yAxis: [{ min: 0, title: { text: 'ราย' }, labels: axisLabel }, { min: 0, title: { text: 'นาที' }, labels: axisLabel, opposite: true }],
             tooltip: { ...base().tooltip, shared: true, valueDecimals: 0 },
             series: [
-                { type: 'column', name: 'ผู้ป่วย ER', color: '#f2a59e', borderRadius: 2, data: d.hours.map(h => h.n), tooltip: { valueSuffix: ' ราย' } },
+                { type: 'column', name: 'ผู้ป่วย ER', color: '#f2a59e', borderRadius: 2, cursor: 'pointer',
+                  point: { events: { click() { if (this.y) openDrill('hour:' + this.index); } } }, data: d.hours.map(h => h.n), tooltip: { valueSuffix: ' ราย' } },
                 { type: 'spline', name: 'รอตรวจเฉลี่ย', color: '#d93a2f', yAxis: 1, data: d.hours.map(h => h.wait), marker: { radius: 3, fillColor: '#ffffff', lineWidth: 2, lineColor: '#d93a2f' }, tooltip: { valueSuffix: ' นาที', valueDecimals: 1 } }
             ]
         }));
@@ -230,7 +299,8 @@
             yAxis: { min: 0, title: { text: 'นาที' }, labels: axisLabel, stackLabels: { enabled: true, format: '{total:.0f}', style: { fontSize: '12px', fontWeight: 'normal', textOutline: 'none', color: '#6b5753' } } },
             tooltip: { ...base().tooltip, shared: true, valueDecimals: 1, valueSuffix: ' นาที',
                 footerFormat: '', headerFormat: '<b>{point.key}</b><br>' },
-            plotOptions: { column: { stacking: 'normal', borderRadius: 2 } },
+            plotOptions: { column: { stacking: 'normal', borderRadius: 2, cursor: 'pointer',
+                point: { events: { click() { if (d.trend[this.index].n) openDrill('bucket:' + d.trend[this.index].start); } } } } },
             series: [
                 { name: 'รอคัดกรอง', color: '#f0806f', data: d.trend.map(t => t.triage) },
                 { name: 'รอตรวจ', color: '#b3261e', data: d.trend.map(t => t.wait) }

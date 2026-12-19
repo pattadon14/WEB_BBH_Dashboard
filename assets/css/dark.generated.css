@@ -522,6 +522,10 @@ html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d i {
 html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d:hover {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
 }
+html[data-theme="dark"] .er-theme .opd-page-tab.active {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+    border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
+}
 html[data-theme="dark"] .er-theme {
     --er-ref-in-bg: #141d1c;
     --er-ref-in-text: #7bd2c8;

@@ -365,7 +365,7 @@ include '../templates/sidebar.php';
                             <p class="er-mast-sub">เกณฑ์แกนหลัก สป. · นับทั้งวัน 24 ชั่วโมง · ไม่รวมงานบริการทำแผล/ฉีดยา และ Black</p>
                             <p class="er-mast-sub" id="erw-period">—</p>
                         </div>
-                        <div class="erw-total" aria-live="polite">
+                        <div class="erw-total" aria-live="polite" data-drill="all">
                             <span>ผู้ป่วย ER</span>
                             <b id="erw-n">—</b>
                             <small>ราย</small>
@@ -424,7 +424,7 @@ include '../templates/sidebar.php';
                         <span class="er-sec-no" aria-hidden="true">2</span>
                         <div>
                             <h2 class="er-h2" id="erw-sub-title">จุดที่ผู้ป่วยรอ <button type="button" class="er-info-btn" data-info="w_sub" aria-label="ที่มาและนิยามของข้อมูล: จุดที่ผู้ป่วยรอ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                            <p class="er-sec-sub">แยกช่วงย่อยเพื่อหาคอขวด · ฐาน = รายที่มีเวลาครบทั้งสองจุด</p>
+                            <p class="er-sec-sub">แยกช่วงย่อยเพื่อหาคอขวด · ฐาน = รายที่มีเวลาครบทั้งสองจุด · คลิกการ์ดดูรายชื่อ (นานสุดก่อน)</p>
                         </div>
                     </header>
                     <div class="erw-subs" id="erw-subs"></div>
@@ -446,7 +446,7 @@ include '../templates/sidebar.php';
                             <span class="er-sec-no" aria-hidden="true">4</span>
                             <div>
                                 <h2 class="er-h2" id="erw-lvl-title">รอตรวจ ตามระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="w_lvl" aria-label="ที่มาและนิยามของข้อมูล: รอตรวจตามระดับ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                                <p class="er-sec-sub">ชี้เมาส์ดู Lab / X-ray และร้อยละ Admit</p>
+                                <p class="er-sec-sub">ชี้เมาส์ดู Lab / X-ray และร้อยละ Admit · คลิกแท่งดูรายชื่อ</p>
                             </div>
                         </header>
                         <div id="erw-lvl-chart" class="erw-chart"></div>
@@ -456,7 +456,7 @@ include '../templates/sidebar.php';
                             <span class="er-sec-no" aria-hidden="true">5</span>
                             <div>
                                 <h2 class="er-h2" id="erw-hour-title">ผู้ป่วย ER ตามชั่วโมงที่มาถึง <button type="button" class="er-info-btn" data-info="w_hour" aria-label="ที่มาและนิยามของข้อมูล: ผู้ป่วยตามชั่วโมง" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                                <p class="er-sec-sub">จำนวนราย (แท่ง) และเวลารอตรวจเฉลี่ย (เส้น) ตลอด 24 ชั่วโมง</p>
+                                <p class="er-sec-sub">จำนวนราย (แท่ง) และเวลารอตรวจเฉลี่ย (เส้น) ตลอด 24 ชั่วโมง · คลิกแท่งดูรายชื่อ</p>
                             </div>
                         </header>
                         <div id="erw-hour-chart" class="erw-chart"></div>
