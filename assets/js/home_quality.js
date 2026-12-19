@@ -23,7 +23,7 @@
     // ทุกช่องมีลูก 4 ชิ้นเสมอ (หัว / ตัวเลข / แถบ / คำอธิบาย) — home.css ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
     // href = ทั้งช่องเป็นลิงก์ (การ์ด ER → ส่วนที่เกี่ยวข้องในหน้า ER)
     const tile = t => `
-        <${t.href ? `a href="${t.href}"` : 'div'} class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip ? ` title="${t.tip}"` : ''}>
+        <${t.href ? `a href="${t.href}"` : 'div'} class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip || t.sub ? ` title="${t.tip || t.sub}"` : ''}>
             <div class="q-top">
                 <span class="q-label">${t.label}</span>
                 ${t.state ? `<span class="q-state"><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> ${t.stateText || STATE[t.state][1]}</span>` : ''}
@@ -52,9 +52,10 @@
             const lv = (pct, n) => pct === null || pct === undefined || !(n >= 5) ? null
                 : pct < pass ? 'bad' : pct < pass / 0.9 ? 'warn' : 'ok';
             const WARN = 'ใกล้เกินเป้า';
+            const OPD = 'pages/opd_detail.php#quality';   // ทุกช่องกดไปแท็บเวลารอของหน้า OPD
             // ตัวเลข = Median · ผ่านเมื่อผู้ป่วยทันเป้า ≥ pass % · ขั้นย่อย = กลุ่มผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ) ทุกแผนก
             const step = (s, label, note) => ({
-                label: label || s.label,
+                href: OPD, label: label || s.label,
                 value: s.p50 === null ? null : fmt(s.p50), unit: 'นาที',
                 state: lv(s.ok_pct, s.n), stateText: lv(s.ok_pct, s.n) === 'warn' ? WARN : '',
                 meter: s.n ? s.ok_pct : null,
@@ -72,7 +73,7 @@
                 {
                     // ตัวเลข = Median · ผ่านเมื่อ % จบใน 2 ชม. (= ทันเป้าเวลารวม) ≥ pass
                     // ตัวหาร = visit ที่จบบริการแล้ว (คนละชุดกับแต่ละขั้น) จึงบอกจำนวนรายกำกับ
-                    wide: true,   // 5 ช่องในตาราง 3 คอลัมน์: ช่องนี้กว้าง 2 ให้แถวที่สองเต็ม
+                    wide: true, href: OPD,   // 5 ช่องในตาราง 3 คอลัมน์: ช่องนี้กว้าง 2 ให้แถวที่สองเต็ม
                     label: 'เวลารวมต่อราย', value: d.kpi.total === null ? null : fmt(d.kpi.total), unit: 'นาที',
                     state: lv(d.kpi.done, d.kpi.fin), stateText: lv(d.kpi.done, d.kpi.fin) === 'warn' ? WARN : '',
                     meter: d.kpi.done,
@@ -107,14 +108,14 @@
                 { href: `${ER}#er-summary`, label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
                 {
                     href: `${ER}#er-summary`,
-                    label: 'ยังไม่พบแพทย์', value: fmt(now.waiting ?? 0), unit: 'ราย', state: now.waiting ? 'warn' : null, stateText: 'รอพบแพทย์',
+                    label: 'ยังไม่พบแพทย์', value: fmt(now.waiting ?? 0), unit: 'ราย', state: now.waiting ? 'warn' : null, stateText: 'รอ',   // ป้ายสั้น: ชื่อ + ป้ายบรรทัดเดียว ช่องจึงตรงแถวกับการ์ด OPD
                     sub: 'ยังไม่มีเวลาพบแพทย์ในบันทึก'
                 },
                 {
                     // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (120 นาที) — ผู้ใช้กำหนด 19 ธ.ค. 2569 · หน้า ER ยังแสดงเกิน 4 ชม.
                     href: `${ER}#er-los-title`,
                     label: 'อยู่เกิน 2 ชม.', value: fmt(now.over2h ?? 0), unit: 'ราย', state: now.over2h ? 'bad' : null, stateText: 'ควรติดตาม',
-                    sub: 'เป้า ≤ 120 นาที' + (now.longest == null ? '' : ` · นานสุด ${hm(now.longest)} ชม.`)
+                    sub: 'เป้า ≤ 2 ชม.' + (now.longest == null ? '' : ` · นานสุด ${hm(now.longest)} ชม.`)
                 },
                 {
                     // ไม่มีเป้ารวม (หน้า ER ตั้งเป้าแยกตามระดับ) จึงไม่ใส่สถานะ
