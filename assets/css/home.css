@@ -571,3 +571,8 @@ html[data-theme="dark"] #hx { --head-ink: #5be3a4; --btn-bg: #222a26; --btn-line
 #hx .hx-more:hover, #hx #hm-toggle:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 /* การ์ด ER ตอนนี้: หัวข้อสีแดง (ผู้ใช้ขอ 19 ธ.ค. 2569) */
 #hx .q-er .q-title h6 { color: var(--bad); }
+/* ช่องการ์ด ER เป็นลิงก์ไปหน้า ER */
+#hx a.q-tile { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+#hx a.q-tile:hover { border-color: var(--bad-line); box-shadow: var(--btn-shadow); transform: translateY(-1px); }
+#hx a.q-tile:focus-visible { outline: 2px solid var(--bad-line); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #hx a.q-tile { transition: none; } #hx a.q-tile:hover { transform: none; } }

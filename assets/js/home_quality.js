@@ -21,8 +21,9 @@
     // ช่องตัวเลข: label, value (ตัวเลขหรือ null), unit, sub (บรรทัดล่าง), state (ok|bad|warn|null), stateText ทับข้อความสถานะ,
     // meter = % ทันเป้า (แถบใต้ตัวเลข, null = ช่องว่าง)
     // ทุกช่องมีลูก 4 ชิ้นเสมอ (หัว / ตัวเลข / แถบ / คำอธิบาย) — home.css ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
+    // href = ทั้งช่องเป็นลิงก์ (การ์ด ER → ส่วนที่เกี่ยวข้องในหน้า ER)
     const tile = t => `
-        <div class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip ? ` title="${t.tip}"` : ''}>
+        <${t.href ? `a href="${t.href}"` : 'div'} class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip ? ` title="${t.tip}"` : ''}>
             <div class="q-top">
                 <span class="q-label">${t.label}</span>
                 ${t.state ? `<span class="q-state"><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> ${t.stateText || STATE[t.state][1]}</span>` : ''}
@@ -30,7 +31,7 @@
             <span class="q-value">${t.value === null || t.value === undefined ? '—' : `<b>${t.value}</b>`}${t.unit && t.value !== null ? ` <small>${t.unit}</small>` : ''}</span>
             <span class="q-meter${t.meter == null ? ' is-empty' : ''}" aria-hidden="true">${t.meter == null ? '' : `<i style="width:${Math.max(0, Math.min(100, t.meter))}%"></i>`}</span>
             <span class="q-sub">${t.sub || ''}</span>
-        </div>`;
+        </${t.href ? 'a' : 'div'}>`;
 
     async function getJson(url) {
         const res = await fetch(url, { cache: 'no-store' });
@@ -99,26 +100,30 @@
             const urgent = d2d.items.filter(i => i.level <= 2);
             const uw = urgent.reduce((s, i) => s + i.within, 0), ut = urgent.reduce((s, i) => s + i.timed, 0);
             const p = timed ? Math.round(within * 100 / timed) : null;
-            // เป้าพบแพทย์ตามระดับ (config/er.php ER_D2D_TARGET_LABEL) เช่น "1 ทันที · 2 ≤ 10 นาที"
-            const goals = d2d.items.map(i => `${i.level} ${i.target_label.replace(' นาที', '')}`).join(' · ') + ' นาที';
+            // เป้าพบแพทย์ตามระดับ (config/er.php ER_D2D_TARGET_LABEL) อยู่ใน tooltip ของช่อง
+            // ทุกช่องกดไปส่วนที่เกี่ยวข้องในหน้า ER
+            const ER = 'pages/ER_detail.php';
             box.innerHTML = [
-                { label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ตอนนี้ · ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
+                { href: `${ER}#er-summary`, label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
                 {
+                    href: `${ER}#er-summary`,
                     label: 'ยังไม่พบแพทย์', value: fmt(now.waiting ?? 0), unit: 'ราย', state: now.waiting ? 'warn' : null, stateText: 'รอพบแพทย์',
                     sub: 'ยังไม่มีเวลาพบแพทย์ในบันทึก'
                 },
                 {
-                    label: 'อยู่เกิน 4 ชม.', value: fmt(now.over4h ?? 0), unit: 'ราย', state: now.over4h ? 'bad' : null, stateText: 'ควรติดตาม',
-                    sub: 'เป้า อยู่ ER ≤ 4 ชม.' + (now.longest == null ? '' : ` · นานสุด ${hm(now.longest)} ชม.`)
+                    // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (120 นาที) — ผู้ใช้กำหนด 19 ธ.ค. 2569 · หน้า ER ยังแสดงเกิน 4 ชม.
+                    href: `${ER}#er-los-title`,
+                    label: 'อยู่เกิน 2 ชม.', value: fmt(now.over2h ?? 0), unit: 'ราย', state: now.over2h ? 'bad' : null, stateText: 'ควรติดตาม',
+                    sub: 'เป้า ≤ 120 นาที' + (now.longest == null ? '' : ` · นานสุด ${hm(now.longest)} ชม.`)
                 },
                 {
                     // ไม่มีเป้ารวม (หน้า ER ตั้งเป้าแยกตามระดับ) จึงไม่ใส่สถานะ
-                    wide: true,
+                    wide: true, href: `${ER}#er-d2d-title`,
                     label: 'Door-to-Doctor ทันเป้า', value: p, unit: '%', meter: p,
-                    sub: `เป้าตามระดับ ${goals}` + (timed ? ` · ทัน ${fmt(within)}/${fmt(timed)} ราย` : ' · ยังไม่มีเวลาพบแพทย์'),
+                    sub: timed ? `ทัน ${fmt(within)} จาก ${fmt(timed)} ราย` : 'ยังไม่มีเวลาพบแพทย์',
                     tip: timed ? `${fmt(within)} จาก ${fmt(timed)} ราย · เป้าตามระดับความเร่งด่วน` + (ut ? ` · ระดับ 1–2 ทัน ${fmt(uw)}/${fmt(ut)} ราย` : '') : ''
                 },
-                { label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย', sub: 'รับไว้รักษา / ส่งต่อ ตั้งแต่ 00:00 น.' }
+                { href: `${ER}#er-sec7`, label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย' }
             ].map(tile).join('');
         } catch (e) {
             box.innerHTML = '<p class="q-msg">โหลดข้อมูลไม่สำเร็จ</p>';

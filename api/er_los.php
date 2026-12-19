@@ -100,6 +100,7 @@ try {
             'l12'     => $l12,
             'waiting' => $waiting,
             'over4h'  => count(array_filter($stays, fn($m) => $m > 240)),
+            'over2h'  => count(array_filter($stays, fn($m) => $m > 120)),   // การ์ดหน้าแรก: เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม.
             'longest' => $stays ? max($stays) : null,
             'at'      => date('H:i'),
         ];
