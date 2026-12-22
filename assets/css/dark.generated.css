@@ -491,7 +491,7 @@ html[data-theme="dark"] .status-finish .special-status-icon {
 
 /* ---- assets/css/er_theme.css ---- */
 html[data-theme="dark"] .er-theme {
-    --er-text: #ffa698;
+    --er-text: #fca9a2;
     --er-ink-text: #edd6d4;
     --er-muted-text: #d5bdb9;
     --er-tint: #1f1919;
@@ -703,7 +703,7 @@ html[data-theme="dark"] .svc-login:hover {
 
 /* ---- assets/css/ipd_detail.css ---- */
 html[data-theme="dark"] .er-theme.opd-theme.ipd-theme {
-    --er-text: #b1c8fc;
+    --er-text: #adc9fd;
     --er-ink-text: #cfdcf6;
     --er-muted-text: #b5c6df;
     --er-tint: #191c21;
@@ -746,7 +746,7 @@ html[data-theme="dark"] .content-wrapper.ipd-ward-page {
     background: linear-gradient(180deg, #191c21 0, #18191b 280px) !important;
 }
 html[data-theme="dark"] .ipd-ward-page .ward-page-header {
-    background: #1d4ed8;
+    background: #3259a8;
 }
 html[data-theme="dark"] .ipd-ward-page .ward-page-title {
     color: #ffffff !important;
@@ -757,17 +757,17 @@ html[data-theme="dark"] .ipd-ward-page .ward-page-subtitle {
 html[data-theme="dark"] .ipd-ward-page .back-btn {
     border: 1px solid #383838;
     background: #161616;
-    color: #b1c8fc;
+    color: #adc9fd;
 }
 html[data-theme="dark"] .ipd-ward-page .back-btn:hover,
 html[data-theme="dark"] .ipd-ward-page .back-btn:focus {
-    background: #1e3a8a;
-    border-color: #1e3a8a;
+    background: #24427f;
+    border-color: #24427f;
     color: #ffffff;
 }
 html[data-theme="dark"] .ipd-ward-page .back-btn:active {
-    background: #10613b;
-    border-color: #10613b;
+    background: #24427f;
+    border-color: #24427f;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-history-section {
     border-top: 1px solid #343937;
@@ -781,7 +781,7 @@ html[data-theme="dark"] .ipd-ward-page .ipd-history-card-head {
     color: #becdd6;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-history-card-head i {
-    color: #a7c2f9;
+    color: #a5c4fd;
 }
 
 /* ---- assets/css/navbar.css ---- */
@@ -794,7 +794,7 @@ html[data-theme="dark"] {
     --nav-bg: rgba(22, 22, 22, 0.88);
 }
 html[data-theme="dark"] body:has(.er-theme) {
-    --nav-text: #ffa698;
+    --nav-text: #fca9a2;
     --nav-tint: #1f1918;
     --nav-line: rgba(198, 40, 40, .22);
     --nav-ink: #edd6d4;
@@ -809,7 +809,7 @@ html[data-theme="dark"] body:has(.er-theme.opd-theme) {
 }
 html[data-theme="dark"] body:has(.er-theme.ipd-theme),
 html[data-theme="dark"] body:has(.ipd-ward-page) {
-    --nav-text: #b1c8fc;
+    --nav-text: #adc9fd;
     --nav-tint: #181b20;
     --nav-line: rgba(29, 78, 216, .2);
     --nav-ink: #cfdcf6;
@@ -950,7 +950,7 @@ html[data-theme="dark"] .oq-bar {
     background: #191a1c;
 }
 html[data-theme="dark"] .oq-bar i {
-    background: linear-gradient(90deg, #198754, #34c38f);
+    background: #2e9468;
 }
 html[data-theme="dark"] .oq-lv-high {
     background: #211919;
@@ -1124,7 +1124,7 @@ html[data-theme="dark"] .oq-pill.warn {
 }
 html[data-theme="dark"] .oq-sc-total,
 html[data-theme="dark"] .oq-sc-total:hover {
-    background: linear-gradient(135deg, #0b5d3f, #0e7a52);
+    background: #1c7a55;
     color: #fff;
 }
 html[data-theme="dark"] .oq-sc-total .oq-sc-desc,
@@ -1151,7 +1151,10 @@ html[data-theme="dark"] .er-theme .oq-sc-hero .er-info-btn:hover {
 }
 html[data-theme="dark"] .oq-sc-hero.is-bad,
 html[data-theme="dark"] .oq-sc-hero.is-bad:hover {
-    background: linear-gradient(135deg, #8f1b1b, #c62828);
+    background: #b43c3c;
+}
+html[data-theme="dark"] .er-theme .oq-sc-hero.is-bad {
+    color: #fff;
 }
 html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-desc,
 html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-val small,
@@ -1166,7 +1169,7 @@ html[data-theme="dark"] .oq-sc-hero.is-bad .oq-sc-val b {
 }
 html[data-theme="dark"] .oq-sc-hero.is-warn,
 html[data-theme="dark"] .oq-sc-hero.is-warn:hover {
-    background: linear-gradient(135deg, #3a2700, #2d2201);
+    background: #2d2204;
     color: #ecd9b7;
 }
 html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-val,
@@ -1782,7 +1785,7 @@ html[data-theme="dark"] .special-clinic-placeholder strong {
     }
 }
 html[data-theme="dark"] .opd-drill[data-tone="er"] {
-    --er-text: #ffa698;
+    --er-text: #fca9a2;
     --er-tint: #1f1919;
     --er-wash: #1a1817;
     --er-row-bg: #181717;
@@ -1794,7 +1797,7 @@ html[data-theme="dark"] .opd-drill[data-tone="opd"] {
     --er-row-bg: #161817;
 }
 html[data-theme="dark"] .opd-drill[data-tone="ipd"] {
-    --er-text: #b1c8fc;
+    --er-text: #adc9fd;
     --er-tint: #191c21;
     --er-wash: #17191b;
     --er-row-bg: #17181a;
@@ -1910,7 +1913,7 @@ html[data-theme="dark"] .bbh-range {
 
 /* ---- pages/ipd_ward_detail.php <style> ---- */
 html[data-theme="dark"] .ipd-ward-page {
-    --ipd-main-text: #b1c8fc;
+    --ipd-main-text: #adc9fd;
     --ipd-text: #bbbcc5;
     --ipd-muted: #aabac8;
     --ipd-border: #323942;
@@ -1927,26 +1930,14 @@ html[data-theme="dark"] .ipd-ward-page .ward-main-card {
 html[data-theme="dark"] .ipd-ward-page .overview-card {
     background: #181b20;
 }
-html[data-theme="dark"] .ipd-ward-page .overview-card::after {
-    background: rgba(29, 78, 216, .08);
-}
 html[data-theme="dark"] .ipd-ward-page .overview-card.blue {
     background: #161a1c;
-}
-html[data-theme="dark"] .ipd-ward-page .overview-card.blue::after {
-    background: rgba(22, 131, 197, .09);
 }
 html[data-theme="dark"] .ipd-ward-page .overview-card.orange {
     background: #1b1811;
 }
-html[data-theme="dark"] .ipd-ward-page .overview-card.orange::after {
-    background: rgba(68, 40, 0, 0.09);
-}
 html[data-theme="dark"] .ipd-ward-page .overview-card.red {
     background: #1d1818;
-}
-html[data-theme="dark"] .ipd-ward-page .overview-card.red::after {
-    background: rgba(220, 53, 69, .09);
 }
 html[data-theme="dark"] .ipd-ward-page .overview-icon {
     background: rgba(22, 22, 22, 0.78);
@@ -2030,15 +2021,15 @@ html[data-theme="dark"] .ipd-ward-page .ipd-filter-select {
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-filter-input:focus,
 html[data-theme="dark"] .ipd-ward-page .ipd-filter-select:focus {
-    border-color: #1d4ed8;
+    border-color: #3259a8;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-filter-reset {
-    border: 1px solid #1d4ed8;
+    border: 1px solid #3259a8;
     background: #161616;
-    color: #a7c2f9;
+    color: #a5c4fd;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-filter-reset:hover {
-    background: #1d4ed8;
+    background: #3259a8;
     color: #fff;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-filter-result {
@@ -2047,13 +2038,13 @@ html[data-theme="dark"] .ipd-ward-page .ipd-filter-result {
 
 /* ---- assets/js/ipd_ward_history.js (js style) ---- */
 html[data-theme="dark"] .ipd-ward-page .ipd-history-trigger {
-    border: 1px solid #1d4ed8;
+    border: 1px solid #3259a8;
     background: #161616;
-    color: #a7c2f9;
+    color: #a5c4fd;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-history-trigger:hover,
 html[data-theme="dark"] .ipd-ward-page .ipd-history-trigger:focus-visible {
-    background: #1d4ed8;
+    background: #3259a8;
     color: #fff;
 }
 html[data-theme="dark"] .bbh-history-modal-backdrop {
@@ -2068,7 +2059,7 @@ html[data-theme="dark"] .bbh-history-modal-head {
     background: #17181a;
 }
 html[data-theme="dark"] .bbh-history-modal-title {
-    color: #b7cdfe;
+    color: #b3cdfc;
 }
 html[data-theme="dark"] .bbh-history-modal-subtitle {
     color: #b4c2cf;
@@ -2091,9 +2082,9 @@ html[data-theme="dark"] .bbh-history-year-label {
     color: #b1bec8;
 }
 html[data-theme="dark"] .bbh-history-year {
-    border: 1px solid #1d4ed8;
+    border: 1px solid #3259a8;
     background: #161616;
-    color: #b1c8fc;
+    color: #adc9fd;
 }
 html[data-theme="dark"] .bbh-history-tabs {
     border-bottom: 1px solid #333a37;
@@ -2104,11 +2095,11 @@ html[data-theme="dark"] .bbh-history-tab {
 }
 html[data-theme="dark"] .bbh-history-tab:hover {
     background: #18191b;
-    color: #b1c8fc;
+    color: #adc9fd;
 }
 html[data-theme="dark"] .bbh-history-tab.active {
-    color: #b1c8fc;
-    border-bottom-color: #1d4ed8;
+    color: #adc9fd;
+    border-bottom-color: #3259a8;
     background: #17181a;
 }
 html[data-theme="dark"] .bbh-history-loading,
@@ -2163,7 +2154,7 @@ html[data-theme="dark"] .ipd-ward-page .ipd-flow-label {
     color: #b4c2cf;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-flow-value {
-    color: #a7c2f9;
+    color: #a5c4fd;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-flow-value.blue {
     color: #88c7fd;
@@ -2184,12 +2175,12 @@ html[data-theme="dark"] .ipd-ward-page .ipd-quick-label {
 html[data-theme="dark"] .ipd-ward-page .ipd-quick-btn {
     border: 1px solid #2d3c34;
     background: #161616;
-    color: #a7c2f9;
+    color: #a5c4fd;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-quick-btn:hover,
 html[data-theme="dark"] .ipd-ward-page .ipd-quick-btn.active {
-    background: #1d4ed8;
-    border-color: #1d4ed8;
+    background: #3259a8;
+    border-color: #3259a8;
     color: #fff;
 }
 html[data-theme="dark"] .ipd-ward-page .ipd-quick-btn.export {
@@ -2217,7 +2208,7 @@ html[data-theme="dark"] #ipd-history-insight .ipd-insight-label {
 }
 html[data-theme="dark"] .ipd-history-insight .ipd-insight-value,
 html[data-theme="dark"] #ipd-history-insight .ipd-insight-value {
-    color: #a7c2f9;
+    color: #a5c4fd;
 }
 html[data-theme="dark"] .ipd-history-insight .ipd-insight-value.red,
 html[data-theme="dark"] #ipd-history-insight .ipd-insight-value.red {

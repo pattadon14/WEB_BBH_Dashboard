@@ -8,26 +8,26 @@
    ตัวอักษรขาวบนช่องสีทึบผ่าน 5:1 ทุกช่อง · ตัวอักษรน้ำเงินบนขาว 8:1
 ========================================================= */
 :root .er-theme.opd-theme.ipd-theme {
-    --er-text: #1e40af;
+    --er-text: #2a4b91;
     --er-ink-text: #172033;
     --er-muted-text: #4b5a70;
-    --er-solid: #1d4ed8;
+    --er-solid: #3259a8;
     --er-tint: #e6eefc;
     --er-wash: #f3f7fe;
     --er-line: #dfe7f3;
     --er-card-line: #d3dff0;
-    --er-glow: rgba(29, 78, 216, .22);
+    --er-glow: rgba(50, 89, 168, .2);
     --er-row-bg: #f7faff;
     --er-canvas: #f0f4fa;
-    --er-mast: #1e3a8a;
-    --er-on-mast-dim: #d6e2fb;
-    --er-on-mast-veil: #2f4f9e;
+    --er-mast: #3259a8;
+    --er-on-mast-dim: #edf2fc;
+    --er-on-mast-veil: #294a8e;
 
-    --er-k1: #1e3a8a;   /* ผู้ป่วยในตอนนี้ */
-    --er-k2: #1d4ed8;   /* รับใหม่ */
-    --er-k3: #0369a1;   /* จำหน่าย */
-    --er-k4: #3730a3;   /* เสียชีวิต */
-    --er-k5: #0e7490;   /* ส่งต่อ */
+    --er-k1: #3259a8;   /* ผู้ป่วยในตอนนี้ */
+    --er-k2: #446fb0;   /* รับใหม่ */
+    --er-k3: #35708f;   /* จำหน่าย */
+    --er-k4: #5a569c;   /* เสียชีวิต */
+    --er-k5: #33766f;   /* ส่งต่อ */
 
     --opd-3d-solid: #1e3a8a;
 }

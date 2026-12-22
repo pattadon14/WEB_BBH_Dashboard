@@ -23,10 +23,10 @@
     --nav-on-solid: #fbfefc;
 }
 :root body:has(.er-theme) {
-    --nav-text: #b42318;
-    --nav-solid: #c62828;
-    --nav-solid-deep: #8f1a1a;
-    --nav-solid-hover: #a31d1d;
+    --nav-text: #a33030;
+    --nav-solid: #b43c3c;
+    --nav-solid-deep: #8a2626;
+    --nav-solid-hover: #9a3030;
     --nav-accent: #ef6b6b;
     --nav-tint: #fdecea;
     --nav-line: rgba(198, 40, 40, .22);
@@ -48,10 +48,10 @@
 }
 :root body:has(.er-theme.ipd-theme),
 :root body:has(.ipd-ward-page) {   /* หน้ารายละเอียดหอผู้ป่วย (pages/ipd_ward_detail.php) ใช้โทนเดียวกับหน้า IPD */
-    --nav-text: #1e40af;
-    --nav-solid: #1d4ed8;
-    --nav-solid-deep: #1e3a8a;
-    --nav-solid-hover: #1e40af;
+    --nav-text: #2a4b91;
+    --nav-solid: #3259a8;
+    --nav-solid-deep: #24427f;
+    --nav-solid-hover: #2a4b91;
     --nav-accent: #60a5fa;
     --nav-tint: #e8effd;
     --nav-line: rgba(29, 78, 216, .2);

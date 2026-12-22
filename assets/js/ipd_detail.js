@@ -4,10 +4,9 @@
    คลิกตัวเลข/แท่ง/แถว → รายชื่อ (api/ipd_visit_list.php ต้อง login) ผ่าน bbhDrill
 ========================================================= */
 
-const G = { light: '#60a5fa', main: '#2563eb', dark: '#1e40af', soft: '#bfdbfe' };   // ชุดฟ้า–น้ำเงินของหน้า IPD (ชื่อ G คงไว้แบบหน้า OPD)
+const G = { light: '#7ea3dd', main: '#4470bd', dark: '#2a4b91', soft: '#c5d5ef' };   // ชุดฟ้า–น้ำเงินของหน้า IPD (ชื่อ G คงไว้แบบหน้า OPD)
 const OCC_WARN = '#b45309';   // ครองเตียง 80–100% (เกณฑ์ใกล้เต็ม 80% ทุกหน้า ผู้ใช้กำหนด 18 ธ.ค. 2569)
 const OCC_BAD = '#c2410c';    // เกิน 100%
-const gCol = (top, bottom) => ({ linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, top], [1, bottom]] });
 const esc = bbhDrill.esc;
 const fmtN = n => Number(n || 0).toLocaleString('th-TH');
 const fmtP = n => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
@@ -156,7 +155,7 @@ async function loadTrend() {
         },
         series: [{
             name: 'รับใหม่',
-            color: gCol(G.main, G.dark),
+            color: G.main,
             data: rows.map((r, i) => (lastPartial && i === rows.length - 1 ? { y: r.admit, color: G.soft } : r.admit)),
             dataLabels: { enabled: !many, style: { fontSize: '16px', textOutline: 'none', color: '#17241d' } }
         }]

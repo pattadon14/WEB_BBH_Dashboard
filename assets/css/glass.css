@@ -87,6 +87,39 @@ html[data-theme="dark"] body .er-theme dialog { --er-page-bg: #1a201d; }
 :root body .ipd-ward-page .ipd-ward-management { background: var(--g-glass-2); border-color: var(--g-rim); }
 
 /* =========================================================
+   สีเรียบแบบหน้าแรก: หน้า ER / OPD / IPD / หอผู้ป่วย ไม่มีแสงสะท้อน ไม่ไล่สี (ผู้ใช้กำหนด 22 ธ.ค. 2569) — หน้า ANC คงเดิม
+   ใช้ #flat ใน :not() เพิ่มน้ำหนักให้ชนะปุ่มนูน .is-3d / แท็บ / ตัวเลือกช่วงเวลา / การ์ดย่อย ที่ตั้งไว้ใน er_theme.css, opd_theme.css และ dark.generated.css
+========================================================= */
+:root body:has(.er-theme:not(.anc-page), .ipd-ward-page) {
+    --g-glass: rgba(255, 255, 255, .62);
+    --g-glass-2: rgba(255, 255, 255, .72);
+    --g-sheen: none;
+    --g-shadow: 0 1px 2px rgba(19, 32, 26, .04), 0 8px 24px -18px rgba(19, 32, 26, .22);
+}
+html[data-theme="dark"] body:has(.er-theme:not(.anc-page), .ipd-ward-page) {
+    --g-glass: rgba(24, 30, 27, .55);
+    --g-glass-2: rgba(32, 40, 36, .6);
+    --g-shadow: 0 8px 24px -18px rgba(0, 0, 0, .8);
+}
+:root body:has(.er-theme:not(.anc-page), .ipd-ward-page)::before { opacity: .3; }
+html[data-theme="dark"] body:has(.er-theme:not(.anc-page), .ipd-ward-page)::before { opacity: .25; }
+:root body :is(.er-theme:not(.anc-page), .ipd-ward-page) :is(.er-panel, .ward-main-card) {
+    box-shadow: var(--g-shadow);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+}
+:root body :is(.er-theme:not(.anc-page), .ipd-ward-page) :is(.er-mast, .ward-page-header) { background-image: none; box-shadow: none; }
+:root body .er-theme:not(.anc-page) .er-kpi { background-image: none; }
+:root body .er-theme:not(.anc-page):not(#flat) :is(.er-chart, .opd-age-card, .oq-kpi, .opd-page-tabs, .opd-page-tab:hover) { box-shadow: none; }
+:root body .er-theme:not(.anc-page):not(#flat) :is(.opd-tool-btn.is-3d, .opd-page-tab.active, .bbh-seg button[aria-pressed="true"], .er-mast .oq-seg button[aria-pressed="true"]) {
+    background: var(--er-solid);
+    border-color: transparent;
+    box-shadow: none;
+}
+:root body .er-theme:not(.anc-page):not(#flat) .oq-overview { box-shadow: var(--g-shadow); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+:root body .ipd-ward-page :is(.overview-card, .patient-card, .ipd-history-card) { box-shadow: none; }
+
+/* =========================================================
    ขนาดตัวอักษรขั้นต่ำหลังเปลี่ยนเป็น Prompt (BBH Sans ย่อ 62% — custom.css)
    ข้อความรองที่เดิมตั้งเล็กไว้ (14–17px ของ THSarabun) จะเหลือ 9–11px → ยกขึ้นเป็นขั้นต่ำ ~12.4px (20px × 62%)
    หัวข้อย่อย/ชื่อผู้ป่วยในหน้าหอ ~15px · ใช้ !important เพราะ ipd_ward_detail.css ตั้งขนาดแบบ !important ไว้

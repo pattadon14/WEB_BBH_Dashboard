@@ -1110,9 +1110,9 @@
 /* ---------- สีหน้าต่างรายชื่อ: tone = ชุดสีของหน้า ER / OPD / IPD (ค่าเดียวกับ er_theme.css, opd_theme.css, ipd_detail.css)
    ผูกกับตัวหน้าต่าง เปิดจากหน้าไหนก็สีเดียวกัน (หน้าแรกไม่มี .er-theme) ---------- */
 :root .opd-drill[data-tone] { --er-on-solid: #ffffff; }
-:root .opd-drill[data-tone="er"] { --er-text: #b42318; --er-solid: #b3261e; --er-tint: #fbeceb; --er-wash: #fdf6f5; --er-row-bg: #fffafa; }
-:root .opd-drill[data-tone="opd"] { --er-text: #146c3c; --er-solid: #157a43; --er-tint: #e7f4ec; --er-wash: #f4faf6; --er-row-bg: #f8fcf9; }
-:root .opd-drill[data-tone="ipd"] { --er-text: #1e40af; --er-solid: #1d4ed8; --er-tint: #e6eefc; --er-wash: #f3f7fe; --er-row-bg: #f7faff; }
+:root .opd-drill[data-tone="er"] { --er-text: #a33030; --er-solid: #b43c3c; --er-tint: #fbeceb; --er-wash: #fdf6f5; --er-row-bg: #fffafa; }
+:root .opd-drill[data-tone="opd"] { --er-text: #146c3c; --er-solid: #1c7a55; --er-tint: #e7f4ec; --er-wash: #f4faf6; --er-row-bg: #f8fcf9; }
+:root .opd-drill[data-tone="ipd"] { --er-text: #2a4b91; --er-solid: #3259a8; --er-tint: #e6eefc; --er-wash: #f3f7fe; --er-row-bg: #f7faff; }
 :root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-head h3 { color: var(--er-text); }
 :root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-close:hover { background: var(--er-tint); }
 :root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-search:focus-within,

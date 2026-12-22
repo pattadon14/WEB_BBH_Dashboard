@@ -11,7 +11,7 @@
     --er-text: #146c3c;
     --er-ink-text: #17241d;
     --er-muted-text: #52615a;
-    --er-solid: #157a43;
+    --er-solid: #1c7a55;
     --er-tint: #e7f4ec;
     --er-wash: #f4faf6;
     --er-line: #e0ebe4;
@@ -19,25 +19,25 @@
     --er-glow: rgba(21, 122, 67, .22);
     --er-row-bg: #f8fcf9;
     --er-canvas: #f1f6f3;
-    --er-mast: #11653a;
-    --er-on-mast-dim: #d3eedd;
-    --er-on-mast-veil: #2b7a50;
+    --er-mast: #1c7a55;
+    --er-on-mast-dim: #ecf8f1;
+    --er-on-mast-veil: #166546;
 
-    --er-k1: #11653a;   /* ผู้มารับบริการ */
-    --er-k2: #0f766e;   /* ผู้ป่วยใหม่ */
-    --er-k3: #15803d;   /* ผู้ป่วยเก่า */
-    --er-k4: #0e7490;   /* Admit */
-    --er-k5: #4d7c0f;   /* Refer */
+    --er-k1: #1c7a55;   /* ผู้มารับบริการ */
+    --er-k2: #2f7672;   /* ผู้ป่วยใหม่ */
+    --er-k3: #437a50;   /* ผู้ป่วยเก่า */
+    --er-k4: #3a7088;   /* Admit */
+    --er-k5: #617338;   /* Refer */
 
     --opd-walkin-fill: #5fb98a;   /* สัดส่วน Walk-in: เขียวอ่อน (ชุดเดียวกับกราฟ) */
     --opd-appt-fill: #146c3c;     /* สัดส่วนมาตามนัด: เขียวเข้ม */
     --opd-miss-fill: #c2410c;     /* ยังไม่มา / ไม่มาตามนัด: ส้ม (สีเดียวกับกราฟนัดหมายรายคลินิก) */
     --opd-3d-solid: #0f5132;
 
-    /* วงแหวนช่วงเวลา: ฟ้าบน / ฟ้าล่าง / แสง — ตัวอักษรขาวผ่าน 4.5:1 ทุกช่วง ใช้ค่าเดียวกันทั้งโหมดสว่างและมืด */
-    --opd-night-a: #0b1437;  --opd-night-b: #2f3f86;  --opd-night-c: #f3e9b8;   /* กลางคืน: กรมท่า + แสงจันทร์ */
-    --opd-day-a: #0f5b9e;    --opd-day-b: #2475b5;    --opd-day-c: #ffc933;     /* กลางวัน: ฟ้าใส + แดด */
-    --opd-dusk-a: #4c2a6b;   --opd-dusk-b: #b8431f;   --opd-dusk-c: #ffb36b;    /* เย็น: ม่วงไล่ส้ม ตะวันตกดิน */
+    /* วงแหวนช่วงเวลา: พื้น / แสง (สีเดียวเรียบ) — ตัวอักษรขาวผ่าน 4.5:1 ทุกช่วง ใช้ค่าเดียวกันทั้งโหมดสว่างและมืด */
+    --opd-night-a: #2c3a6b;  --opd-night-c: #f3e9b8;   /* กลางคืน: กรมท่า + แสงจันทร์ */
+    --opd-day-a: #2c6a9c;    --opd-day-c: #ffd35c;     /* กลางวัน: ฟ้าใส + แดด */
+    --opd-dusk-a: #6b4a7d;   --opd-dusk-c: #ffc28a;    /* เย็น: ม่วง ตะวันตกดิน */
     --opd-sky-track: rgba(255, 255, 255, .2);
 }
 
@@ -165,10 +165,10 @@
 .er-theme.opd-theme .opd-gauge > small { font-size: 1.05rem; color: var(--er-muted-text); }
 .er-theme.opd-theme .opd-ring { position: relative; display: block; width: min(100%, 168px); aspect-ratio: 1; }
 .er-theme.opd-theme .opd-ring svg { display: block; width: 100%; transform: rotate(-90deg); }
-.er-theme.opd-theme .opd-ring { border-radius: 50%; background: radial-gradient(circle at 74% 24%, color-mix(in srgb, var(--sky-c) 38%, transparent), transparent 42%), linear-gradient(180deg, var(--sky-a), var(--sky-b)); color: var(--er-on-solid); }
-.er-theme.opd-theme .opd-ring.is-night { --sky-a: var(--opd-night-a); --sky-b: var(--opd-night-b); --sky-c: var(--opd-night-c); }
-.er-theme.opd-theme .opd-ring.is-day { --sky-a: var(--opd-day-a); --sky-b: var(--opd-day-b); --sky-c: var(--opd-day-c); }
-.er-theme.opd-theme .opd-ring.is-dusk { --sky-a: var(--opd-dusk-a); --sky-b: var(--opd-dusk-b); --sky-c: var(--opd-dusk-c); }
+.er-theme.opd-theme .opd-ring { border-radius: 50%; background: var(--sky-a); color: var(--er-on-solid); }
+.er-theme.opd-theme .opd-ring.is-night { --sky-a: var(--opd-night-a); --sky-c: var(--opd-night-c); }
+.er-theme.opd-theme .opd-ring.is-day { --sky-a: var(--opd-day-a); --sky-c: var(--opd-day-c); }
+.er-theme.opd-theme .opd-ring.is-dusk { --sky-a: var(--opd-dusk-a); --sky-c: var(--opd-dusk-c); }
 .er-theme.opd-theme .opd-ring circle { fill: none; stroke: var(--opd-sky-track); stroke-width: 9; }
 .er-theme.opd-theme .opd-ring .opd-ring-fill { stroke: var(--sky-c); stroke-dasharray: 100 102; stroke-dashoffset: 101; transition: stroke-dashoffset 700ms ease-out; }
 .er-theme.opd-theme .opd-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }

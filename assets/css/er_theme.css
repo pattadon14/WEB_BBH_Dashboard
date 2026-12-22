@@ -15,34 +15,34 @@
    --er-canvas / --er-mast / --er-k* ไม่มีบทบาท → คงค่าเดิมหรือตั้งเองใน dark.css
 ========================================================= */
 :root .er-theme {
-    --er-text: #b42318;         /* แดงบนพื้นขาว 6.5:1 */
+    --er-text: #a33030;         /* แดงบนพื้นขาว 6.5:1 */
     --er-ink-text: #2a1a19;     /* ตัวอักษรหลัก */
     --er-muted-text: #6b5753;   /* ข้อความรอง 6.9:1 บนขาว */
-    --er-solid: #b3261e;        /* พื้นปุ่ม/หัวตาราง ตัวอักษรขาว 6.0:1 */
+    --er-solid: #b43c3c;        /* พื้นปุ่ม/หัวตาราง ตัวอักษรขาว 6.0:1 */
     --er-on-solid: #ffffff;
     --er-tint: #fbeceb;
     --er-wash: #fdf6f5;
     --er-line: #eee3e1;
     --er-card-line: #e8dbd9;
-    --er-glow: rgba(179, 38, 30, .22);
+    --er-glow: rgba(180, 60, 60, .2);
     --er-row-bg: #fffafa;
     --er-page-bg: #ffffff;      /* พื้นการ์ด */
     --er-canvas: #f6f2f1;       /* พื้นหน้า: ขาวอุ่น */
-    --er-mast: #a8221b;         /* แถบหัวแดง ตัวอักษรขาว 6.9:1 */
+    --er-mast: #b43c3c;         /* แถบหัวแดง ตัวอักษรขาว 6.9:1 */
     --er-on-mast: #ffffff;
-    --er-on-mast-dim: #f6dcda;  /* ข้อความรองบนแถบหัว/ช่องสี 5.3:1 ขึ้นไป */
-    --er-on-mast-veil: #b63a33; /* แดงอ่อนกว่าแถบหัว (ทึบ) สำหรับปุ่มบนแถบ */
+    --er-on-mast-dim: #fdf0ef;  /* ข้อความรองบนแถบหัว/ช่องสี 5.3:1 ขึ้นไป */
+    --er-on-mast-veil: #a03232; /* แดงอ่อนกว่าแถบหัว (ทึบ) สำหรับปุ่มบนแถบ */
     --er-on-mast-rule: rgba(255, 255, 255, .3);
     --er-kpi-sheen: rgba(255, 255, 255, .16);
 
     /* ช่องภาพรวม: ตระกูลแดง–ส้ม ตัวอักษรขาวผ่าน 5:1 ทุกช่อง */
-    --er-k1: #a8221b;   /* ผู้มารับบริการ */
-    --er-k2: #c2410c;   /* EMS */
-    --er-k3: #be123c;   /* อยู่ใน ER ตอนนี้ */
-    --er-k4: #9f1239;   /* ระดับ 1–2 ตอนนี้ */
-    --er-k5: #b45309;   /* ยังไม่พบแพทย์ */
-    --er-k6: #c2185b;   /* อยู่เกิน 4 ชม. */
-    --er-k7: #7f1d1d;   /* อยู่นานสุด */
+    --er-k1: #b43c3c;   /* ผู้มารับบริการ */
+    --er-k2: #a9572f;   /* EMS */
+    --er-k3: #a8435c;   /* อยู่ใน ER ตอนนี้ */
+    --er-k4: #8a3a55;   /* ระดับ 1–2 ตอนนี้ */
+    --er-k5: #94632a;   /* ยังไม่พบแพทย์ */
+    --er-k6: #a34a72;   /* อยู่เกิน 4 ชม. */
+    --er-k7: #7c3a3a;   /* อยู่นานสุด */
 
     --er-good-fill: #1f9d55;   /* แถบทันเป้า */
     --er-bad-fill: #d0342c;    /* แถบเกินเป้า */
@@ -195,6 +195,7 @@
 .er-theme .er-chart { margin: 0; padding: 16px; border: 1px solid var(--er-line); border-radius: 12px; min-width: 0; }
 .er-theme .er-chart-wide { grid-column: 1 / -1; }
 .er-theme .er-chart-third { grid-column: span 2; }
+.er-theme .opd-span-3 { grid-column: span 3; }   /* กราฟครึ่งแถว (หน้า IPD) */
 .er-theme .er-chart figcaption { padding-bottom: 8px; border-bottom: 1px solid var(--er-line); }
 :root .er-theme .er-table .er-total { color: var(--er-text); }
 

@@ -60,17 +60,17 @@
 
             .ipd-ward-page .ipd-filter-input:focus,
             .ipd-ward-page .ipd-filter-select:focus {
-                border-color: #1d4ed8;
-                box-shadow: 0 0 0 2px rgba(29, 78, 216, .10);
+                border-color: #3259a8;
+                box-shadow: 0 0 0 2px rgba(50, 89, 168, .10);
             }
 
             .ipd-ward-page .ipd-filter-reset {
                 height: 38px;
                 padding: 6px 12px;
-                border: 1px solid #1d4ed8;
+                border: 1px solid #3259a8;
                 border-radius: 7px;
                 background: #fff;
-                color: #1d4ed8;
+                color: #3259a8;
                 font-size: 14px;
                 font-weight: 600;
                 cursor: pointer;
@@ -78,7 +78,7 @@
             }
 
             .ipd-ward-page .ipd-filter-reset:hover {
-                background: #1d4ed8;
+                background: #3259a8;
                 color: #fff;
             }
 

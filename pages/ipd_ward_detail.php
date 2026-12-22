@@ -17,8 +17,8 @@ $ward = trim((string)($_GET['ward'] ?? ''));
 ========================================================= */
 .ipd-ward-page {
     /* สีหลักโทนฟ้า–น้ำเงินของผู้ป่วยใน (ชุดเดียวกับหน้า IPD) — main = พื้น/เส้น, main-text = ตัวอักษร/ไอคอน (โหมดมืดเปลี่ยนใน dark.css) */
-    --ipd-main: #1d4ed8;
-    --ipd-main-text: #1e40af;
+    --ipd-main: #3259a8;
+    --ipd-main-text: #2a4b91;
     --ipd-blue: #0e6ba8;
     --ipd-orange: #f59e0b;
     --ipd-red: #dc3545;
@@ -121,39 +121,16 @@ $ward = trim((string)($_GET['ward'] ?? ''));
     overflow: hidden;
 }
 
-.ipd-ward-page .overview-card::after {
-    content: '';
-    position: absolute;
-    width: 115px;
-    height: 115px;
-    right: -30px;
-    bottom: -55px;
-    border-radius: 50%;
-    background: rgba(29, 78, 216, .08);
-}
-
 .ipd-ward-page .overview-card.blue {
     background: #edf7fc;
-}
-
-.ipd-ward-page .overview-card.blue::after {
-    background: rgba(22, 131, 197, .09);
 }
 
 .ipd-ward-page .overview-card.orange {
     background: #fff7e6;
 }
 
-.ipd-ward-page .overview-card.orange::after {
-    background: rgba(245, 158, 11, .09);
-}
-
 .ipd-ward-page .overview-card.red {
     background: #fff0f2;
-}
-
-.ipd-ward-page .overview-card.red::after {
-    background: rgba(220, 53, 69, .09);
 }
 
 .ipd-ward-page .overview-left {
