@@ -13,8 +13,6 @@ const fmtN = n => Number(n || 0).toLocaleString('th-TH');
 const fmtP = n => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
 const isoDate = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const todayIso = () => isoDate(new Date());
-const thaiDate = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-const shortDate = iso => { const [y, m, d] = String(iso || '').split('-').map(Number); return y ? `${d}/${m}/${String(y + 543).slice(2)}` : ''; };
 const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
 async function getJson(url) {
@@ -220,50 +218,10 @@ function diagCell(th, en) {
     return `<div>${esc(th || en || '—')}</div>${sub}`;
 }
 
-/* ---------- รายชื่อ (api/ipd_visit_list.php) ---------- */
-const LIST_TITLES = {
-    current: 'ผู้ป่วยในตอนนี้', admit: 'รับใหม่', dch: 'จำหน่าย', death: 'เสียชีวิต',
-    dchtype: 'จำหน่าย', readmit: 'Readmission ภายใน 1 เดือน (โรคเดิม)', pdx: 'การวินิจฉัยหลัก'
-};
-
+/* ---------- รายชื่อ (assets/js/ipd_list.js ใช้ร่วมกับหน้าแรก) ---------- */
 function openList(type, key, label, d1, d2) {
     const s = bbhPeriod.state;
-    d1 = d1 || s.d1;
-    d2 = d2 || s.d2;
-    const now = type === 'current';
-    const qs = new URLSearchParams({ type });
-    if (key) qs.set('key', key);
-    if (!now) { qs.set('d1', d1); qs.set('d2', d2); }
-
-    const date = { nowrap: true, display: shortDate };
-    const cols = [
-        ['an', 'AN', { nowrap: true }], ['hn', 'HN', { nowrap: true }], ['name', 'ชื่อ-สกุล', { nowrap: true }],
-        ['age', 'อายุ'], ['sex', 'เพศ'], ['ward', 'หอผู้ป่วย', { max: '10em' }],
-        ['regdate', 'วันที่ Admit', date],
-        ...(now ? [] : [['dchdate', 'วันที่จำหน่าย', date]]),
-        ...(type === 'readmit' ? [['prev_dch', 'จำหน่ายครั้งก่อน', date]] : []),
-        ['los', now ? 'นอนมาแล้ว (วัน)' : 'วันนอน'],
-        ['pdx', 'การวินิจฉัยหลัก', { max: '16em' }],
-        ...(now ? [] : [['dchtype', 'สถานะจำหน่าย']]),
-        ['pttype', 'สิทธิ์', { short: true, max: '12em' }]
-    ];
-    const head = type === 'dchtype' || type === 'pdx' ? `${LIST_TITLES[type]}: ${label}` : LIST_TITLES[type] + (label ? `: ${label}` : '');
-
-    bbhDrill.open({
-        title: head,
-        sub: now ? 'ผู้ป่วยที่ยังไม่จำหน่าย ณ ตอนนี้ (ไม่นับ LR, Observe ER, Home Ward)' : `${thaiDate(d1)} – ${thaiDate(d2)}`,
-        url: '../api/ipd_visit_list.php?' + qs,
-        placeholder: 'ค้นหา AN / HN / ชื่อ / หอผู้ป่วย / โรค',
-        cols,
-        exportCols: cols.map(c => (c[0] === 'pdx' ? ['pdx_text', 'การวินิจฉัยหลัก'] : c)),
-        filters: [['ward', 'หอผู้ป่วย'], ...(now ? [] : [['dchtype', 'สถานะจำหน่าย']]), ['pttype', 'สิทธิ์']],
-        mapRows: data => data.rows.map(r => ({ ...r, pdx_text: r.pdx ? `${r.pdx} ${r.diag_th || r.diag_en || ''}`.trim() : '' })),
-        cell: (r, k) => (k === 'pdx' && r.pdx ? `<b>${esc(r.pdx)}</b> ${esc(r.diag_th || r.diag_en || '')}` : undefined),
-        searchKeys: ['an', 'hn', 'name', 'ward', 'pdx_text', 'pttype'],
-        unit: 'ราย',
-        file: `IPD_${type}${key ? '_' + key : ''}${now ? '' : '_' + d1 + '_' + d2}.csv`,
-        summary: rows => `${fmtN(rows.length)} ราย (${fmtN(new Set(rows.map(r => r.hn)).size)} คน)`
-    });
+    ipdList.open({ type, key, label, d1: d1 || s.d1, d2: d2 || s.d2 });
 }
 
 // การ์ด/แถวที่มี data-drill ทั้งหน้า (แถวที่สร้างภายหลังใช้ event delegation เดียวกัน)

@@ -171,3 +171,5 @@ html[data-theme="dark"] .oq-journey li.is-skip > span { background: #3f4650; col
 html[data-theme="dark"] .oq-journey li.is-skip::before { background: #2c3138; }
 /* แถบสีสัดส่วนเวลา: ช่วง 'เกินไม่ถึง 2 เท่า' คงสีส้ม (build แปลงเป็นน้ำตาลเข้มจนมองไม่เห็นบนพื้นมืด/การ์ดสี) */
 html[data-theme="dark"] .oq-band .b-mid, html[data-theme="dark"] .oq-legend .b-mid { background: #f0a020; }
+/* ช่องค้นหา/ตัวกรองในหน้าต่างรายชื่อ: สีตัวอักษรเดียวกันทุกหน้า (หน้าแรกไม่มี .er-theme) */
+html[data-theme="dark"] .opd-drill :is(input, select) { color: #e4ece7 !important; }   /* ชนะ var(--bbh-text) !important ด้านบน */

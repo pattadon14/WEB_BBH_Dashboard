@@ -1781,6 +1781,24 @@ html[data-theme="dark"] .special-clinic-placeholder strong {
         border-top: 1px solid #36383b;
     }
 }
+html[data-theme="dark"] .opd-drill[data-tone="er"] {
+    --er-text: #ffa698;
+    --er-tint: #1f1919;
+    --er-wash: #1a1817;
+    --er-row-bg: #181717;
+}
+html[data-theme="dark"] .opd-drill[data-tone="opd"] {
+    --er-text: #89d9a3;
+    --er-tint: #171c19;
+    --er-wash: #161917;
+    --er-row-bg: #161817;
+}
+html[data-theme="dark"] .opd-drill[data-tone="ipd"] {
+    --er-text: #b1c8fc;
+    --er-tint: #191c21;
+    --er-wash: #17191b;
+    --er-row-bg: #17181a;
+}
 
 /* ---- assets/css/opd_theme.css ---- */
 html[data-theme="dark"] .er-theme.opd-theme {

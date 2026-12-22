@@ -38,6 +38,8 @@ $services = [
 ?>
 
 <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/index.css?v=<?= filemtime(__DIR__ . '/assets/css/index.css') ?>">
+<!-- หน้าต่างรายละเอียดขั้นเวลารอ (opd_step.js) ใช้หน้าตาเดียวกับหน้า OPD -->
+<link rel="stylesheet" href="<?= BASE_URL ?>assets/css/opd_quality.css?v=<?= filemtime(__DIR__ . '/assets/css/opd_quality.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/home.css?v=<?= filemtime(__DIR__ . '/assets/css/home.css') ?>">
 
 <div class="content-wrapper home-dash">
@@ -350,6 +352,10 @@ $services = [
 <script src="assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/assets/js/dashboard.js') ?>"></script>
 <script src="assets/js/service_detail.js?v=<?= filemtime(__DIR__ . '/assets/js/service_detail.js') ?>"></script>
 <script src="assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/assets/js/bbh_drill.js') ?>"></script>
+<script src="assets/js/er_list.js?v=<?= filemtime(__DIR__ . '/assets/js/er_list.js') ?>"></script>
+<script src="assets/js/opd_list.js?v=<?= filemtime(__DIR__ . '/assets/js/opd_list.js') ?>"></script>
+<script src="assets/js/opd_step.js?v=<?= filemtime(__DIR__ . '/assets/js/opd_step.js') ?>"></script>
+<script src="assets/js/ipd_list.js?v=<?= filemtime(__DIR__ . '/assets/js/ipd_list.js') ?>"></script>
 <script src="assets/js/home_drill.js?v=<?= filemtime(__DIR__ . '/assets/js/home_drill.js') ?>"></script>
 <script src="assets/js/home_area.js?v=<?= filemtime(__DIR__ . '/assets/js/home_area.js') ?>"></script>
 <script src="assets/js/home_quality.js?v=<?= filemtime(__DIR__ . '/assets/js/home_quality.js') ?>"></script>

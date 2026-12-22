@@ -19,6 +19,7 @@
  *   cell: (row, key) => html | undefined,   // แสดงเซลล์พิเศษ (ค่าที่คืนต้อง escape เองด้วย bbhDrill.esc)
  *   rowLink: row => url | null,           // คลิกที่แถวเปิด url ในแท็บใหม่ (ปุ่ม/ลิงก์ในแถวทำงานของตัวเอง)
  *   unit: 'ครั้ง', file: 'ER_xxx.csv',
+ *   tone: 'er' | 'opd' | 'ipd',             // สีหน้าต่าง (opd_tabs.css [data-tone]) · ไม่ใส่ = สีของหน้านั้น
  *   pageSize: 50,                          // แถวต่อหน้า (ไม่ใส่ = 10)
  *   summary: (rows, data) => ข้อความต่อท้ายหัวรอง เช่น "12 ครั้ง (11 คน)"
  * })
@@ -106,6 +107,7 @@ window.bbhDrill = (function () {
         if (!dlg) build();
         const my = ++seq;
         state = { rows: [], opts, page: 1, sort: null };
+        if (opts.tone) dlg.dataset.tone = opts.tone; else delete dlg.dataset.tone;
         el.title.textContent = opts.title;
         el.sub.textContent = opts.sub || '';
         el.count.textContent = '';
@@ -261,5 +263,7 @@ window.bbhDrill = (function () {
         root.addEventListener('keydown', trigger);
     }
 
-    return { open, bind, esc };
+    // root = ทางกลับไปโฟลเดอร์หลัก (หน้าแรก = '' · หน้าใน pages/ = '../') ให้ไฟล์รายชื่อกลาง er/opd/ipd_list.js ใช้ได้ทุกหน้า
+    const root = /\/pages\//.test(location.pathname) ? '../' : '';
+    return { open, bind, esc, root };
 })();

@@ -583,6 +583,8 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 <script src="<?= BASE_URL ?>assets/js/opd_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/../assets/js/bbh_drill.js') ?>"></script>
+<script src="<?= BASE_URL ?>assets/js/opd_list.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_list.js') ?>"></script>
+<script src="<?= BASE_URL ?>assets/js/opd_step.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_step.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/opd_detail.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_detail.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/opd_quality.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_quality.js') ?>"></script>
 

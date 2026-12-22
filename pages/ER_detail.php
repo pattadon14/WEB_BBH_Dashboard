@@ -488,6 +488,7 @@ include '../templates/sidebar.php';
 <script src="<?= BASE_URL ?>assets/js/ER_detail.js?v=<?= filemtime(__DIR__ . '/../assets/js/ER_detail.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/../assets/js/bbh_drill.js') ?>"></script>
+<script src="<?= BASE_URL ?>assets/js/er_list.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_list.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_summary.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_summary.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_wait.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_wait.js') ?>"></script>
 

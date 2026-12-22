@@ -1,8 +1,8 @@
-// คลิกกราฟ/ตาราง/แถว → รายชื่อผู้ป่วยของช่วงเวลาที่เลือก (erOpenList ใน er_summary.js · api/er_visit_list.php ต้อง login)
+// คลิกกราฟ/ตาราง/แถว → รายชื่อผู้ป่วยของช่วงเวลาที่เลือก (erList.open ใน er_list.js · api/er_visit_list.php ต้อง login)
 // o = { title, type, v?, d1?, d2?, sub?, keep? }
 function erPeriodList(o) {
     const s = bbhPeriod.state;
-    window.erOpenList({ d1: s.d1, d2: s.d2, sub: bbhPeriod.label(), ...o });
+    erList.open({ d1: s.d1, d2: s.d2, sub: bbhPeriod.label(), ...o });
 }
 const ER_SHIFT_TYPE = { 1: 'shift_morning', 2: 'shift_evening', 3: 'shift_night' };   // order ของ api/er_timeslot.php
 const erIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

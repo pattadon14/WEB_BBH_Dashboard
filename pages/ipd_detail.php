@@ -222,6 +222,7 @@ $currentYear = date('Y') + 543 + (date('n') >= 10 ? 1 : 0);
 <script src="<?= BASE_URL ?>assets/js/ipd_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/ipd_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/../assets/js/bbh_drill.js') ?>"></script>
+<script src="<?= BASE_URL ?>assets/js/ipd_list.js?v=<?= filemtime(__DIR__ . '/../assets/js/ipd_list.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/ipd_detail.js?v=<?= filemtime(__DIR__ . '/../assets/js/ipd_detail.js') ?>"></script>
 
 <?php

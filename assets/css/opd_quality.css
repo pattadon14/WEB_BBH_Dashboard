@@ -212,7 +212,9 @@ th.num .oq-sort { justify-content: flex-end; }
 /* Popup: เว้นระยะใต้หัวหน้าต่าง */
 .opd-drill .oq-pop-stats { margin-top: 16px; }
 .oq-pop-band { margin-bottom: 8px; }
-.opd-drill .er-h3 { margin: 12px 0 10px; }
+.opd-drill .oq-pop-stats small { font-size: 20px; }   /* เท่ากันทุกหน้า (หน้ารายละเอียดได้จาก glass.css) */
+.opd-drill .er-h3 { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; font-size: 1.3rem; font-weight: 700; color: var(--er-text); }
+.oq-pop-list { margin: 0 0 16px; }
 
 /* รอเกิน 2 ชม. */
 .oq-over-total { margin: 0 0 8px; color: #374151; }

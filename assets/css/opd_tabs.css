@@ -1106,3 +1106,37 @@
         font-size: 0.78rem;
     }
 }
+
+/* ---------- สีหน้าต่างรายชื่อ: tone = ชุดสีของหน้า ER / OPD / IPD (ค่าเดียวกับ er_theme.css, opd_theme.css, ipd_detail.css)
+   ผูกกับตัวหน้าต่าง เปิดจากหน้าไหนก็สีเดียวกัน (หน้าแรกไม่มี .er-theme) ---------- */
+:root .opd-drill[data-tone] { --er-on-solid: #ffffff; }
+:root .opd-drill[data-tone="er"] { --er-text: #b42318; --er-solid: #b3261e; --er-tint: #fbeceb; --er-wash: #fdf6f5; --er-row-bg: #fffafa; }
+:root .opd-drill[data-tone="opd"] { --er-text: #146c3c; --er-solid: #157a43; --er-tint: #e7f4ec; --er-wash: #f4faf6; --er-row-bg: #f8fcf9; }
+:root .opd-drill[data-tone="ipd"] { --er-text: #1e40af; --er-solid: #1d4ed8; --er-tint: #e6eefc; --er-wash: #f3f7fe; --er-row-bg: #f7faff; }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-head h3 { color: var(--er-text); }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-close:hover { background: var(--er-tint); }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-search:focus-within,
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-filter select:focus { border-color: var(--er-solid); box-shadow: none; outline: 2px solid var(--er-solid); outline-offset: 2px; }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-pages button:hover:not(:disabled) { border-color: var(--er-solid); color: var(--er-text); }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-pages button.is-current { background: var(--er-solid); border-color: var(--er-solid); color: var(--er-on-solid); }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-table tbody tr:nth-child(even) { background: var(--er-row-bg); }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-table tbody tr:hover { background: var(--er-wash); }
+:root :is(.er-theme, .opd-drill[data-tone]) .opd-drill-table th { background: var(--er-wash); color: var(--er-text); }
+/* ช่องค้นหา/ตัวกรอง: ขนาดเท่ากันทุกหน้า (หน้ารายละเอียดได้จาก glass.css) */
+.opd-drill :is(input, select) { font-size: 20px; }
+
+/* ---------- สีระดับความเร่งด่วน (Triage) ตามป้ายจำแนกผู้ป่วยหน้าห้อง ER ของ รพ. ----------
+   1 แดง (Resuscitation) · 2 ชมพู (Emergency) · 3 เหลือง (Urgency) · 4 เขียว (Semi-Urgency) · 5 ขาว (Non-Urgency)
+   ไม่ระบุ = เทาอ่อน · Black (6, ไม่มีในป้าย) = ดำ
+   ใช้ตัวแปร --lvl (ไม่ใช่ style="background:…") เพื่อให้ build_dark_css.mjs ไม่แปลงสี — สีระดับต้องเหมือนกันทั้งสองโหมด
+   ใช้กับ: แถบ/จุดสัดส่วน (.er-tri), แถว Door-to-Doctor และป้ายในหน้าต่างรายชื่อ (.er-lvl) · กราฟใช้สีชุดเดียวกันจาก api/er_triage.php */
+.er-tri-1 { --lvl: #dc2626; }
+.er-tri-2 { --lvl: #c2389a; }
+.er-tri-3 { --lvl: #facc15; }
+.er-tri-4 { --lvl: #65a30d; }
+.er-tri-5 { --lvl: #ffffff; --lvl-ring: #9ca3af; }   /* ขาว: ขอบเทาให้เห็นบนพื้นขาว */
+.er-tri-6 { --lvl: #343a40; }
+.er-tri-0 { --lvl: #d1d5db; }
+.er-tri { background: var(--lvl); box-shadow: inset 0 0 0 1px var(--lvl-ring, transparent); }
+.er-lvl { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.er-lvl::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--lvl); box-shadow: inset 0 0 0 1px var(--lvl-ring, transparent); }
