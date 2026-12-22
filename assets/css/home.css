@@ -13,7 +13,6 @@
     --glass: rgba(255, 255, 255, .42);
     --glass-2: rgba(255, 255, 255, .62);
     --rim: rgba(255, 255, 255, .75);           /* ขอบกระจกรับแสง */
-    --sheen: linear-gradient(140deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .08) 45%, rgba(255, 255, 255, .22));
     --track: rgba(19, 32, 26, .08);
     --accent: #0e9a63; --accent-strong: #0b7f52; /* ปุ่มพื้นทึบ: ขาวบน #0e9a63 ได้แค่ 3.6:1 */
     --accent-ink: #0b7a50;
@@ -35,7 +34,6 @@ html[data-theme="dark"] #hx {
     --glass: rgba(22, 30, 26, .42);
     --glass-2: rgba(30, 40, 35, .6);
     --rim: rgba(255, 255, 255, .14);
-    --sheen: linear-gradient(140deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, .04));
     --track: rgba(255, 255, 255, .09);
     --accent: #22c983; --accent-strong: #22c983;
     --accent-ink: #5be3a4;
@@ -283,18 +281,17 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 /* ---------- ผิวกระจกร่วม (การ์ดทุกใบ ยกเว้น heatmap ที่ต้องพื้นทึบให้ตรงกับ Highcharts) ---------- */
 #hx .glass, #hx .q-panel {
     background-color: var(--glass);
-    background-image: var(--sheen);
     border: 1px solid var(--rim);
-    box-shadow: inset 0 1px 0 var(--rim), inset 0 -1px 0 var(--line), var(--shadow);
-    -webkit-backdrop-filter: blur(28px) saturate(1.7);
-    backdrop-filter: blur(28px) saturate(1.7);
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);
 }
 #hx .hx-mini, #hx .q-tile { background-color: var(--glass-2); border-color: var(--rim); }
 /* เกินเป้า: การ์ดรูปเดิม เปลี่ยนแค่สีพื้นและขอบเป็นโทนแดง */
 #hx .q-tile.is-bad { background-color: var(--bad-bg); border-color: color-mix(in srgb, var(--bad-line) 35%, transparent); }
 /* การ์ดหออยู่ในกล่องกระจกแล้ว: เป็นแผ่นใสชั้นที่สอง ไม่เบลอซ้อน ไม่มีเงาหนัก */
-#hx .ward-card { background: var(--glass-2); border: 1px solid var(--rim); box-shadow: inset 0 1px 0 var(--rim); -webkit-backdrop-filter: none; backdrop-filter: none; }
-#hx .ward-card:hover { box-shadow: inset 0 1px 0 var(--rim), var(--shadow); }
+#hx .ward-card { background: var(--glass-2); border: 1px solid var(--rim); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#hx .ward-card:hover { box-shadow: var(--shadow); }
 
 /* ---------- motion: เข้ามาครั้งแรกเท่านั้น ---------- */
 @keyframes hx-rise { from { opacity: 0; transform: translateY(10px); } }
@@ -535,7 +532,7 @@ html[data-theme="dark"] #hx { --head-ink: #5be3a4; --btn-bg: #222a26; --btn-line
 #hx :is(.fin-seg, .hx-select, .hx-more, #hm-toggle) { background: var(--btn-bg); border: 1px solid var(--btn-line); box-shadow: var(--btn-shadow); }
 #hx .fin-seg button:not([aria-pressed="true"]) { color: var(--ink); }
 #hx .fin-seg button:hover:not([aria-pressed="true"]) { background: var(--accent-soft); }
-#hx .fin-seg button[aria-pressed="true"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 6px -2px var(--accent-strong); }
+#hx .fin-seg button[aria-pressed="true"] { box-shadow: none; }
 #hx .fin-pick-btn, #hx .fin-pick-btn .fin-pick-lbl { color: var(--ink); }
 #hx :is(.hx-select, .fin-pick-btn):hover { border-color: var(--accent); }
 #hx :is(.hx-go, .q-go) { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--btn-shadow); }
@@ -556,32 +553,33 @@ html[data-theme="dark"] #hx .service-item { box-shadow: 0 1px 2px rgba(0, 0, 0, 
    การ์ดหอ = ถังแก้ว ระดับน้ำ = อัตราครองเตียง (เต็มถังที่ 100%)
    ========================================================= */
 #hx.v2 {
-    --bg: #e6efea;
-    --glass: rgba(255, 255, 255, .46);
-    --glass-2: rgba(255, 255, 255, .66);
+    --bg: #eef3f0;
+    --glass: rgba(255, 255, 255, .58);
+    --glass-2: rgba(255, 255, 255, .72);
+    --shadow: 0 1px 2px rgba(19, 32, 26, .04), 0 8px 24px -18px rgba(19, 32, 26, .22);
     --muted: #4c5c54;
-    --opd-a: #0b7f52; --opd-b: #064a34; --opd-c: #2fc98a;
-    --er-a: #c62828;  --er-b: #7a1420; --er-c: #ff7d5c;
-    --ipd-a: #1d4ed8; --ipd-b: #1b2a78; --ipd-c: #4fa3ff;
+    --opd-a: #1c7a55; --opd-b: #0f5a3d;
+    --er-a: #b43c3c;  --er-b: #8a2626;
+    --ipd-a: #3259a8; --ipd-b: #24427f;
     --liq-ok: 24, 178, 118; --liq-warn: 232, 164, 34; --liq-hot: 226, 78, 66;
-    --liq-top: .34; --liq-end: .58;
+    --liq-a: .32;
 }
 html[data-theme="dark"] #hx.v2 {
     --bg: #070c0a;
     --glass: rgba(22, 30, 26, .5);
     --glass-2: rgba(34, 45, 39, .55);
     --muted: #a5b6ad;
-    --opd-a: #0a6442; --opd-b: #063524; --opd-c: #1c9464;
-    --er-a: #932121;  --er-b: #4f1010; --er-c: #cf5138;
-    --ipd-a: #1f3fa3; --ipd-b: #14235a; --ipd-c: #3a78cf;
-    --liq-top: .22; --liq-end: .42;
+    --opd-a: #155c41; --opd-b: #0d3f2c;
+    --er-a: #873030;  --er-b: #5e1f1f;
+    --ipd-a: #2a4785; --ipd-b: #1c3160;
+    --liq-a: .3;
 }
 
-/* แสงพื้นหลัง: สีของแต่ละสถานีส่องอยู่หลังกระจก */
-#hx.v2 .hx-orbs i:nth-child(1) { width: 900px; height: 900px; left: -160px; top: -260px; background: radial-gradient(circle, #34d399, transparent 66%); opacity: .5; }
-#hx.v2 .hx-orbs i:nth-child(2) { width: 760px; height: 760px; right: -160px; top: 4%; background: radial-gradient(circle, #fbbf6b, transparent 66%); opacity: .42; }
-#hx.v2 .hx-orbs i:nth-child(3) { width: 980px; height: 980px; right: 8%; left: auto; top: 48%; background: radial-gradient(circle, #6aa8ff, transparent 66%); opacity: .36; }
-html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
+/* แสงพื้นหลัง: จางพอให้เห็นว่าเป็นกระจก ไม่เป็นดวงสี (ผู้ใช้ขอสีมินิมอล ไม่สะท้อนแสง 22 ธ.ค. 2569) */
+#hx.v2 .hx-orbs i:nth-child(1) { width: 900px; height: 900px; left: -160px; top: -260px; background: radial-gradient(circle, #34d399, transparent 66%); opacity: .16; }
+#hx.v2 .hx-orbs i:nth-child(2) { width: 760px; height: 760px; right: -160px; top: 4%; background: radial-gradient(circle, #fbbf6b, transparent 66%); opacity: .1; }
+#hx.v2 .hx-orbs i:nth-child(3) { width: 980px; height: 980px; right: 8%; left: auto; top: 48%; background: radial-gradient(circle, #6aa8ff, transparent 66%); opacity: .12; }
+html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .08; }
 
 #hx.v2 .hx-wrap { gap: 16px; }
 #hx.v2 .glass { border-radius: 26px; }
@@ -593,25 +591,20 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
 
 /* ---------- สถานี ---------- */
 #hx.v2 .v2-band { display: grid; grid-template-columns: 316px minmax(0, 1fr); padding: 8px; }
-#hx.v2 .is-opd { --tone-a: var(--opd-a); --tone-b: var(--opd-b); --tone-c: var(--opd-c); }
-#hx.v2 .is-er { --tone-a: var(--er-a); --tone-b: var(--er-b); --tone-c: var(--er-c); }
-#hx.v2 .is-ipd { --tone-a: var(--ipd-a); --tone-b: var(--ipd-b); --tone-c: var(--ipd-c); }
+#hx.v2 .is-opd { --tone-a: var(--opd-a); --tone-b: var(--opd-b); }
+#hx.v2 .is-er { --tone-a: var(--er-a); --tone-b: var(--er-b); }
+#hx.v2 .is-ipd { --tone-a: var(--ipd-a); --tone-b: var(--ipd-b); }
 
-/* การ์ดยอดวันนี้: กระจกสี แสงส่องจากมุมขวาบน (ฝั่งที่ไม่มีตัวเลข ตัวอักษรขาวจึงอยู่บนพื้นเข้มเสมอ) */
+/* การ์ดยอดวันนี้: สีประจำสถานีสีเดียวเรียบ ไม่ไล่สี */
 #hx.v2 .hx-kpi {
     overflow: hidden; gap: 0; padding: 16px; border: 0; border-radius: 20px; color: #fff;
-    background:
-        radial-gradient(130% 105% at 112% -14%, var(--tone-c), transparent 62%),
-        radial-gradient(90% 80% at 100% 112%, color-mix(in srgb, var(--tone-c) 42%, transparent), transparent 70%),
-        linear-gradient(160deg, var(--tone-a), var(--tone-b));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14), 0 18px 32px -20px var(--tone-b);
+    background: var(--tone-a); box-shadow: none;
 }
 #hx.v2 .hx-kpi > * { position: relative; }
 #hx.v2 .hx-lbl { gap: 10px; font-size: 14.5px; font-weight: 500; line-height: 1.3; color: #fff; }
 #hx.v2 .hx-lbl > i {
     width: 38px; height: 38px; border-radius: 13px; font-size: 19px; color: #fff;
-    background: linear-gradient(145deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .1));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .16);
 }
 #hx.v2 .hx-kpi .er-info-btn { margin-left: auto; color: #fff; }
 #hx.v2 .hx-big { margin: 12px 0 10px; font-size: 62px; font-weight: 600; line-height: .95; letter-spacing: -.035em; color: #fff; }
@@ -624,7 +617,7 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
 #hx.v2 .hx-links { flex-wrap: nowrap; gap: 8px; padding-top: 12px; }
 #hx.v2 .hx-kpi .hx-go {
     flex: 1 1 auto; justify-content: center; min-height: 38px; padding: 0 10px; border-radius: 13px; font-size: 13px; white-space: nowrap; color: #fff;
-    background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+    background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .28);
 }
 #hx.v2 .hx-kpi .hx-go:is(:hover, .is-solid) { filter: none; background: #fff; border-color: #fff; color: var(--tone-b); }
 #hx.v2 .hx-kpi a:focus-visible, #hx.v2 .hx-kpi button:focus-visible { outline-color: #fff; }
@@ -652,8 +645,8 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
     --ic: var(--accent-ink); --ic-bg: var(--accent-soft);
     display: grid; grid-template: "ic st" 36px "lb lb" auto "vl vl" auto "sb sb" 1fr / auto minmax(0, 1fr); gap: 0; align-content: start;
     padding: 12px; border: 1px solid var(--rim); border-radius: 18px; cursor: pointer;
-    background: linear-gradient(to top, var(--st, transparent), transparent) var(--glass-2);
-    box-shadow: inset 0 1px 0 var(--rim), 0 10px 22px -18px rgba(19, 32, 26, .55);
+    background: linear-gradient(var(--st, transparent) 0 0) var(--glass-2);
+    box-shadow: none;
     transition: transform .15s ease, box-shadow .15s ease;
 }
 #hx.v2 .q-er .q-tile { --ic: var(--bad); --ic-bg: var(--bad-bg); }
@@ -669,10 +662,10 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
 #hx.v2 .q-er .q-tile:nth-child(3) { --qi: url("../img/iconsaga/stopwatch.svg"); }
 #hx.v2 .q-er .q-tile:nth-child(4) { --qi: url("../img/iconsaga/stethoscope.svg"); }
 #hx.v2 .q-er .q-tile:nth-child(5) { --qi: url("../img/iconsaga/hospital-bed.svg"); }
-/* สถานะ: สีไล่จากขอบล่าง · ช่องที่ต้องดูแลใช้ไอคอนพื้นทึบ */
-#hx.v2 .q-tile.is-ok { --st: var(--good-bg); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
-#hx.v2 .q-tile.is-warn { --st: var(--warn-bg); --ic: var(--surface); --ic-bg: var(--warn); border-color: color-mix(in srgb, var(--warn-line) 45%, transparent); }
-#hx.v2 .q-tile.is-bad { --st: var(--bad-bg); --ic: var(--surface); --ic-bg: var(--bad); border-color: color-mix(in srgb, var(--bad-line) 35%, transparent); }
+/* สถานะ: พื้นสีอ่อนเรียบ · ช่องที่ต้องดูแลใช้ไอคอนพื้นทึบ */
+#hx.v2 .q-tile.is-ok { --st: color-mix(in srgb, var(--good-bg) 45%, transparent); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+#hx.v2 .q-tile.is-warn { --st: color-mix(in srgb, var(--warn-bg) 45%, transparent); --ic: var(--surface); --ic-bg: var(--warn); border-color: color-mix(in srgb, var(--warn-line) 45%, transparent); }
+#hx.v2 .q-tile.is-bad { --st: color-mix(in srgb, var(--bad-bg) 45%, transparent); --ic: var(--surface); --ic-bg: var(--bad); border-color: color-mix(in srgb, var(--bad-line) 35%, transparent); }
 #hx.v2 .q-state { grid-area: st; place-self: start end; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
 #hx.v2 .q-label { grid-area: lb; margin-top: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hx.v2 .q-value { grid-area: vl; align-self: start; margin-top: 4px; line-height: 1; white-space: nowrap; }
@@ -683,7 +676,7 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
 
 /* ---------- คลิกแล้วเปิดรายละเอียด (data-drill · home_drill.js) ---------- */
 #hx.v2 :is([data-drill], .hx-kpi) { cursor: pointer; }
-#hx.v2 .q-tile:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--rim), var(--shadow); }
+#hx.v2 .q-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 #hx.v2 :is(.hx-mini, .fin-sum)[data-drill]:hover { border-color: var(--accent); }
 #hx.v2 .hx-kv > [data-drill]:hover b { text-decoration: underline; text-underline-offset: 3px; }
 #hx.v2 .hx-kpi [data-drill]:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 10px; }
@@ -694,7 +687,7 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
 #hx.v2 .ward-card {
     overflow: hidden; display: flex; flex-direction: column; gap: 0; height: 184px; padding: 12px 4px; text-align: center; letter-spacing: 0;
     border-radius: 14px 14px 26px 26px; background: var(--glass-2);
-    box-shadow: inset 0 1px 0 var(--rim), inset 0 -10px 18px -10px rgba(19, 32, 26, .18), 0 10px 20px -14px rgba(19, 32, 26, .4);
+    border-color: var(--line);
 }
 #hx.v2 .ward-card:hover { transform: translateY(-3px); }
 #hx.v2 .ward-card { --liq: var(--liq-ok); color: inherit; text-decoration: none; }
@@ -703,12 +696,9 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
 #hx.v2 .ward-card .hx-tr { position: absolute; inset: 0; z-index: 0; height: auto; border-radius: 0; background: none; }
 #hx.v2 .ward-card .hx-tr > i {
     position: absolute; inset: auto 0 0; height: calc(var(--w, 0) * 100%); border-radius: 0; transform: none;
-    background: linear-gradient(to bottom, rgba(var(--liq), var(--liq-top)), rgba(var(--liq), var(--liq-end)));
+    background: rgba(var(--liq), var(--liq-a));
     border-top: 2px solid rgba(var(--liq), .55);
 }
-/* แสงสะท้อนแนวตั้งบนแก้ว */
-#hx.v2 .ward-card::after { content: ""; display: block; position: absolute; left: 7px; top: 12px; bottom: 22px; width: 4px; height: auto; border-radius: 4px; background: linear-gradient(rgba(255, 255, 255, .75), rgba(255, 255, 255, .1)); opacity: .7; pointer-events: none; }
-html[data-theme="dark"] #hx.v2 .ward-card::after { opacity: .22; }
 #hx.v2 .ward-card :is(.wc-hd, .wc-ln) { position: relative; z-index: 1; }
 #hx.v2 .wc-hd { flex-direction: column; gap: 4px; }
 #hx.v2 .wc-hd > i, #hx.v2 .ward-card:is(.is-warm, .is-hot) .wc-hd > i { font-size: 18px; color: var(--ink); }
