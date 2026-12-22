@@ -230,7 +230,7 @@
          * เฉพาะ Guest เท่านั้น ส่วนผู้ที่ Login แล้วทำงานตามปกติ
          */
         document.addEventListener('click', function (event) {
-            var card = event.target.closest('.small-box, .hx-kpi a, #hx [data-drill]:not([data-open])');   /* หน้าแรก: การ์ดที่เปิดรายชื่อผู้ป่วย/รายรับ (home_drill.js) */
+            var card = event.target.closest('.small-box, .ward-card, .hx-kpi a, #hx [data-drill]:not([data-open])');   /* หน้าแรก: การ์ดที่เปิดรายชื่อผู้ป่วย/รายรับ (home_drill.js) */
             if (!card) return;
 
             event.preventDefault();

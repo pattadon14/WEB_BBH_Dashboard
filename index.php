@@ -544,11 +544,11 @@ async function loadWardBed() {
             if (w.ward !== HOME_WARD) lv[level]++;
             // การ์ดสั้น: ชื่อ / % / แถบ / ผู้ป่วย/เตียง · คำสถานะและเตียงว่าง/เกินอยู่ใน tooltip + aria-label (สีบอกระดับ คู่กับป้ายสรุปด้านบน)
             // ส่วนในวงเล็บของชื่ออยู่ใน span: ถังแคบจึงขึ้นบรรทัดใหม่ก่อนวงเล็บ ไม่ตัดกลางคำ
-            return `<div class="ward-card is-${level}" tabindex="0" role="button" data-drill="ward" data-key="${esc(w.ward)}" data-label="${esc(w.name)}" title="${esc(w.name)} · ${label} · ${free} · คลิกเพื่อดูรายชื่อ" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ${free} ดูรายชื่อผู้ป่วย">
+            return `<a class="ward-card is-${level}" href="pages/ipd_ward_detail.php?ward=${encodeURIComponent(w.ward)}" title="${esc(w.name)} · ${label} · ${free} · คลิกเพื่อดูรายชื่อ" aria-label="${esc(w.name)} ครองเตียง ${rate}% ${label} ${free} ดูรายชื่อผู้ป่วย">
                 <div class="wc-hd"><i class="bi ${wardIcon(w.name)}" aria-hidden="true"></i><div class="ward-name">${esc(w.name).replace(/(.)(\(.*)$/, '$1<span>$2</span>')}</div></div>
                 <div class="wc-ln"><span class="wc-pc">${rate.toFixed(1)}%</span><span class="wc-ft"><b>${fmt(admit)}</b>/${fmt(beds)}</span></div>
                 <div class="hx-tr" aria-hidden="true"><i style="--w:${Math.min(rate, 100) / 100}"></i></div>
-            </div>`;
+            </a>`;
         }).join('');
         // สรุปจำนวนหอตามสถานะ (ไม่นับ Home Ward) — สีคู่ข้อความ
         document.getElementById('ward-sum').innerHTML =

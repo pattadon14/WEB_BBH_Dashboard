@@ -101,7 +101,6 @@
         er_list: n => erList.openKey(n.dataset.key, today()),
         admit: () => ipdList.open({ type: 'admit', ...day() }), dch: () => ipdList.open({ type: 'dch', ...day() }),
         current: () => ipdList.open({ type: 'current' }),
-        ward: n => ipdList.open({ type: 'ward_current', key: n.dataset.key, label: n.dataset.label }),
         right: n => ipdList.open({ type: 'current', right: n.dataset.key, label: RIGHTS[n.dataset.key] }),
         beds: openBeds, heat: n => openHeat(n.dataset.key), trend: openTrend, fin: openFinance
     };
