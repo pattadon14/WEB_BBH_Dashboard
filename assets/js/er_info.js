@@ -12,6 +12,7 @@
         src:   ['database', 'ที่มาของข้อมูล'],
         cond:  ['filter', 'เงื่อนไขการนับ'],
         def:   ['ruler', 'นิยามและตัวชี้วัด'],
+        calc:  ['calculator', 'ตัวอย่างการคำนวณ (ตัวเลขบนหน้าตอนนี้)'],   // ฟังก์ชัน คืนรายการข้อความตอนเปิดหน้าต่าง
         limit: ['triangle-exclamation', 'ข้อจำกัดที่ควรรู้'],
         idea:  ['lightbulb', 'แนวคิด']
     };
@@ -462,8 +463,8 @@
     }
 
     function open(key) {
-        const info = INFO[key];
-        if (!info) return;
+        if (!INFO[key]) return;
+        const info = { ...INFO[key], calc: INFO[key].calc?.() };
         if (!dlg) build();
         dlg.querySelector('#er-info-title').textContent = 'ที่มาของข้อมูล: ' + info.title;
         dlg.querySelector('.er-info-body').innerHTML = Object.entries(LABELS)

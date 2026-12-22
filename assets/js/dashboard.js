@@ -13,6 +13,7 @@ async function loadCard(config) {
 
         const response = await fetch(config.api);
         const data     = await response.json();
+        (window.BBH_HOME ||= {})[config.today.replace('-total', '')] = data;   // ตัวอย่างการคำนวณในปุ่ม (i) — home_info.js
 
         if (config.today) {
             document.getElementById(config.today).innerHTML =
@@ -82,6 +83,7 @@ async function loadHeatmap() {
         const { depts, hours, data } = json;
 
         heatmapData = json;
+        (window.BBH_HOME ||= {}).heat = json;
 
         /*
         ==========================

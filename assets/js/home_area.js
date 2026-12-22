@@ -98,7 +98,7 @@
     // ชื่อตำบลอยู่ในหน่วยของ viewBox (กว้าง 600) จึงย่อ/ขยายตามแผนที่ — ปรับให้บนจอได้ 13px (จอแคบ 12px)
     // แล้วซ่อนชื่อที่ทับกัน (เก็บตำบลที่ผู้ป่วยมากไว้ก่อน) — ชื่อครบอยู่ในรายการ 10 อันดับและ tooltip
     function fitText() {
-        const svg = $('hx-area-map').querySelector('svg');
+        const svg = $('hx-area-map')?.querySelector('svg');   // guest: การ์ดถูกแทนด้วยข้อความ login
         if (!svg || !svg.clientWidth) return;
         svg.style.fontSize = ((svg.clientWidth < 480 ? 12 : 13) * 600 / svg.clientWidth).toFixed(1) + 'px';
         const kept = [];
@@ -189,6 +189,7 @@
             $('hx-area-tools').hidden = false;
             render(d);
             last = d;
+            (window.BBH_HOME ||= {}).area = d;   // ตัวอย่างการคำนวณในปุ่ม (i) — home_info.js
             ageShown = undefined;
             renderAge(null);
             shown = true;

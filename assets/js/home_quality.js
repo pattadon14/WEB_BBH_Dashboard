@@ -18,20 +18,15 @@
         warn: ['fa-triangle-exclamation', 'เฝ้าระวัง']
     };
 
-    // ช่องตัวเลข: label, value (ตัวเลขหรือ null), unit, sub (บรรทัดล่าง), state (ok|bad|warn|null), stateText ทับข้อความสถานะ,
-    // meter = % ทันเป้า (แถบใต้ตัวเลข, null = ช่องว่าง)
-    // ทุกช่องมีลูก 4 ชิ้นเสมอ (หัว / ตัวเลข / แถบ / คำอธิบาย) — home.css ใช้ subgrid ให้แต่ละชั้นตรงกันทั้งแถว
-    // href = ทั้งช่องเป็นลิงก์ (การ์ด ER → ส่วนที่เกี่ยวข้องในหน้า ER)
+    // ช่องตัวเลข: label, value (ตัวเลขหรือ null), unit, sub (บรรทัดล่าง), state (ok|bad|warn|null), stateText ทับข้อความสถานะ
+    // drill/key = คลิกแล้วเปิดรายชื่อ (home_drill.js) · ไอคอนตามลำดับช่องอยู่ใน home.css (.q-opd / .q-er :nth-child)
     const tile = t => `
-        <${t.href ? `a href="${t.href}"` : 'div'} class="q-tile${t.state ? ' is-' + t.state : ''}${t.wide ? ' is-wide' : ''}"${t.tip || t.sub ? ` title="${t.tip || t.sub}"` : ''}>
-            <div class="q-top">
-                <span class="q-label">${t.label}</span>
-                ${t.state ? `<span class="q-state"><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> ${t.stateText || STATE[t.state][1]}</span>` : ''}
-            </div>
+        <div class="q-tile${t.state ? ' is-' + t.state : ''}" data-drill="${t.drill}" data-key="${t.key}" role="button" tabindex="0" title="${t.tip || t.sub || t.label} · คลิกเพื่อดูรายชื่อ">
+            ${t.state ? `<span class="q-state"><i class="fa-solid ${STATE[t.state][0]}" aria-hidden="true"></i> ${t.stateText || STATE[t.state][1]}</span>` : ''}
+            <span class="q-label">${t.label}</span>
             <span class="q-value">${t.value === null || t.value === undefined ? '—' : `<b>${t.value}</b>`}${t.unit && t.value !== null ? ` <small>${t.unit}</small>` : ''}</span>
-            <span class="q-meter${t.meter == null ? ' is-empty' : ''}" aria-hidden="true">${t.meter == null ? '' : `<i style="width:${Math.max(0, Math.min(100, t.meter))}%"></i>`}</span>
             <span class="q-sub">${t.sub || ''}</span>
-        </${t.href ? 'a' : 'div'}>`;
+        </div>`;
 
     async function getJson(url) {
         const res = await fetch(url, { cache: 'no-store' });
@@ -47,18 +42,17 @@
             const d = await getJson(`api/opd_service_kpi.php?d1=${day}&d2=${day}`);
             const t = d.targets || {};
             const pass = t.pass ?? 80;
+            (window.BBH_HOME ||= {}).opdWait = d;   // ตัวอย่างการคำนวณในปุ่ม (i) — home_info.js
             // สถานะ 3 ระดับสูตรเดียวกับแท็บเวลารอ (opd_quality.js level): ต่ำกว่า pass = เกินเป้า
             // · pass ถึงต่ำกว่า pass/0.9 (80–88%) = ใกล้เกินเป้า · ที่เหลือ = ทันเป้า · น้อยกว่า 5 รายไม่ตัดสิน (แกว่งมาก)
             const lv = (pct, n) => pct === null || pct === undefined || !(n >= 5) ? null
                 : pct < pass ? 'bad' : pct < pass / 0.9 ? 'warn' : 'ok';
             const WARN = 'ใกล้เกินเป้า';
-            const OPD = 'pages/opd_detail.php#quality';   // ทุกช่องกดไปแท็บเวลารอของหน้า OPD
             // ตัวเลข = Median · ผ่านเมื่อผู้ป่วยทันเป้า ≥ pass % · ขั้นย่อย = กลุ่มผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ) ทุกแผนก
-            const step = (s, label, note) => ({
-                href: OPD, label: label || s.label,
+            const step = (s, note) => ({
+                drill: 'wait', key: s.key || 'd2d', label: s.label,
                 value: s.p50 === null ? null : fmt(s.p50), unit: 'นาที',
                 state: lv(s.ok_pct, s.n), stateText: lv(s.ok_pct, s.n) === 'warn' ? WARN : '',
-                meter: s.n ? s.ok_pct : null,
                 // บรรทัดล่าง = เป้า + % ทันเป้า (ผ่านเกณฑ์เมื่อ ≥ pass)
                 sub: `เป้า ≤ ${s.target} นาที` + (s.n ? ` · ทัน ${s.ok_pct}%` : ''),
                 tip: s.n ? `Median ${s.p50} นาที · ทันเป้า ${s.ok_pct}% จาก ${fmt(s.n)} ราย${note || ''} (ผ่านเมื่อ ≥ ${pass}%)` : ''
@@ -66,17 +60,16 @@
             const GEN = ' · ผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ)';
             const by = k => d.steps.find(s => s.key === k);
             box.innerHTML = [
-                step(d.d2d, null, ' · ทุกกลุ่ม'),
-                step(by('wait_scr'), null, GEN),
-                step(by('wait_dr'), null, GEN),
-                step(by('rx'), null, GEN),
+                step(d.d2d, ' · ทุกกลุ่ม'),
+                step(by('wait_scr'), GEN),
+                step(by('wait_dr'), GEN),
+                step(by('rx'), GEN),
                 {
                     // ตัวเลข = Median · ผ่านเมื่อ % จบใน 2 ชม. (= ทันเป้าเวลารวม) ≥ pass
                     // ตัวหาร = visit ที่จบบริการแล้ว (คนละชุดกับแต่ละขั้น) จึงบอกจำนวนรายกำกับ
-                    wide: true, href: OPD,   // 5 ช่องในตาราง 3 คอลัมน์: ช่องนี้กว้าง 2 ให้แถวที่สองเต็ม
+                    drill: 'wait', key: 'total',
                     label: 'เวลารวมต่อราย', value: d.kpi.total === null ? null : fmt(d.kpi.total), unit: 'นาที',
                     state: lv(d.kpi.done, d.kpi.fin), stateText: lv(d.kpi.done, d.kpi.fin) === 'warn' ? WARN : '',
-                    meter: d.kpi.done,
                     sub: `เป้า ≤ ${t.total} นาที` + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}%`),
                     tip: (d.kpi.fin ? `จาก ${fmt(d.kpi.fin)} รายที่จบบริการ` : '')
                         + (d.kpi.done === null ? '' : ` · จบใน 2 ชม. ${d.kpi.done}% (เป้า ≥ ${t.done}%)`)
@@ -94,6 +87,7 @@
                 getJson('api/er_los.php'), getJson('api/er_d2d.php'), getJson('api/er_today_summary.php')
             ]);
             const now = los.now || {};
+            (window.BBH_HOME ||= {}).erNow = { now, d2d };
             $('q-er-at').textContent = now.at ? `สถานะผู้ป่วยในห้องฉุกเฉิน ณ ${now.at} น.` : 'สถานะผู้ป่วยในห้องฉุกเฉิน';
             // Door-to-Doctor ทันเป้า: รวมระดับ 1–5 (ไม่รวม Black) ตัวหาร = รายที่มีเวลาพบแพทย์ เหมือนหน้า ER
             const within = d2d.items.reduce((s, i) => s + i.within, 0);
@@ -102,29 +96,27 @@
             const uw = urgent.reduce((s, i) => s + i.within, 0), ut = urgent.reduce((s, i) => s + i.timed, 0);
             const p = timed ? Math.round(within * 100 / timed) : null;
             // เป้าพบแพทย์ตามระดับ (config/er.php ER_D2D_TARGET_LABEL) อยู่ใน tooltip ของช่อง
-            // ทุกช่องกดไปส่วนที่เกี่ยวข้องในหน้า ER
-            const ER = 'pages/ER_detail.php';
             box.innerHTML = [
-                { href: `${ER}#er-summary`, label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
+                { drill: 'er_list', key: 'now_in', label: 'อยู่ใน ER', value: fmt(now.in_er ?? 0), unit: 'ราย', sub: `ระดับ 1–2: ${fmt(now.l12 ?? 0)} ราย` },
                 {
-                    href: `${ER}#er-summary`,
+                    drill: 'er_list', key: 'now_wait',
                     label: 'ยังไม่พบแพทย์', value: fmt(now.waiting ?? 0), unit: 'ราย', state: now.waiting ? 'warn' : null, stateText: 'รอ',   // ป้ายสั้น: ชื่อ + ป้ายบรรทัดเดียว ช่องจึงตรงแถวกับการ์ด OPD
                     sub: 'ยังไม่มีเวลาพบแพทย์ในบันทึก'
                 },
                 {
                     // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (120 นาที) — ผู้ใช้กำหนด 19 ธ.ค. 2569 · หน้า ER ใช้เกณฑ์เดียวกัน
-                    href: `${ER}#er-los-title`,
+                    drill: 'er_list', key: 'now_over',
                     label: 'อยู่เกิน 2 ชม.', value: fmt(now.over2h ?? 0), unit: 'ราย', state: now.over2h ? 'bad' : null, stateText: 'ควรติดตาม',
                     sub: 'เป้า ≤ 2 ชม.' + (now.longest == null ? '' : ` · นานสุด ${hm(now.longest)} ชม.`)
                 },
                 {
                     // ไม่มีเป้ารวม (หน้า ER ตั้งเป้าแยกตามระดับ) จึงไม่ใส่สถานะ
-                    wide: true, href: `${ER}#er-d2d-title`,
-                    label: 'Door-to-Doctor ทันเป้า', value: p, unit: '%', meter: p,
+                    drill: 'er_list', key: 'd2d',
+                    label: 'Door-to-Doctor ทันเป้า', value: p, unit: '%',
                     sub: timed ? `ทัน ${fmt(within)} จาก ${fmt(timed)} ราย` : 'ยังไม่มีเวลาพบแพทย์',
                     tip: timed ? `${fmt(within)} จาก ${fmt(timed)} ราย · เป้าตามระดับความเร่งด่วน` + (ut ? ` · ระดับ 1–2 ทัน ${fmt(uw)}/${fmt(ut)} ราย` : '') : ''
                 },
-                { href: `${ER}#er-sec7`, label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย' }
+                { drill: 'er_list', key: 'adm_ref', label: 'Admit / Refer วันนี้', value: `${fmt(sum.admit)} / ${fmt(sum.refer)}`, unit: 'ราย', sub: `รับเข้าหอผู้ป่วย / ส่งต่อ รพ.อื่น` }
             ].map(tile).join('');
         } catch (e) {
             box.innerHTML = '<p class="q-msg">โหลดข้อมูลไม่สำเร็จ</p>';

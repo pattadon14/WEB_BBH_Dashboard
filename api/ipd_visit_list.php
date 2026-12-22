@@ -90,7 +90,8 @@ try {
             d.name AS diag_en,
             COALESCE(i.dchtype, '') AS dchtype,
             $prevCol
-            pt.name AS pttype
+            pt.name AS pttype,
+            CASE WHEN pt.hipdata_code = 'UCS' THEN 'uc' WHEN pt.pcode IN ('A1', 'A2') THEN 'mo' ELSE 'ot' END AS right_grp   -- = api/bed_summary.php
         FROM ipt i
         LEFT JOIN an_stat a ON a.an = i.an
         LEFT JOIN patient p ON p.hn = i.hn

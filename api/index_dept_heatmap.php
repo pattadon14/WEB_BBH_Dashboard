@@ -77,6 +77,8 @@ try {
     ห้อง LAB: ไม่มีแผนกลงทะเบียนของตัวเอง จึงนับจากใบสั่งแล็ป (lab_head)
     1 ราย (vn) นับครั้งเดียว ที่ชั่วโมงแรกที่แล็ปรับสิ่งส่งตรวจวันนี้ (รวมใบสั่งจาก ward)
     ผู้ป่วยกลุ่มนี้ถูกนับที่แผนกลงทะเบียนแล้ว จึงไม่รวมใน total
+    order_date มี index แต่ receive_date ไม่มี: กรองวันสั่งด้วย (30 วันก่อน ถึง 7 วันหลังวันรับ) ไม่ต้องสแกนทั้งตาราง ~3 ล้านแถว
+    ทั้งปีหลุดแค่ 10 จาก 489,384 ใบ (วันที่สั่งผิด/เก่าผิดปกติ ตรวจ 22 ธ.ค. 2569)
     ==========================
     */
 
@@ -86,6 +88,7 @@ try {
             SELECT vn, MIN(receive_time) AS first_receive
             FROM lab_head
             WHERE receive_date = CURRENT_DATE
+              AND order_date BETWEEN CURRENT_DATE - 30 AND CURRENT_DATE + 7
               AND receive_time IS NOT NULL
               AND COALESCE(vn, '') <> ''
             GROUP BY vn

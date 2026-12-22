@@ -91,7 +91,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx a:focus-visible, #hx button:focus-visible, #hx [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- ตัวเลขหลักวันนี้ ---------- */
-#hx .hx-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #hx .hx-kpi { position: relative; padding: 22px 26px 20px; border-right: 1px solid var(--line); min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 #hx .hx-kpi:last-child { border-right: 0; }
 #hx .hx-lbl { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ink); }
@@ -129,7 +128,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .er-info-btn { color: var(--muted); font-size: 14px; }
 
 /* ---------- แนวโน้ม + เตียง ---------- */
-#hx .hx-lay { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; }
 /* หัวกลุ่ม: วันนี้ · ตอนนี้ / ภาพรวมและแนวโน้ม (index.php) */
 #hx .hx-group { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 12px 4px -8px; }
 #hx .hx-group:first-child { margin-top: 0; }
@@ -172,7 +170,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .chip.is-hot { background: var(--bad-bg); color: var(--bad); }
 
 /* ---------- คุณภาพบริการ (home_quality.js) ---------- */
-#hx .hx-q { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; }
 #hx .q-panel { height: 100%; padding: 24px; background: var(--glass); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); display: flex; flex-direction: column; }
 #hx .q-head { margin-bottom: 20px; }
 #hx .q-title > i { width: 36px; height: 36px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; }
@@ -181,9 +178,7 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .q-title p { font-size: 14px; color: var(--muted); }
 #hx .q-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 12px; border: 0; font-size: 14px; font-weight: 500; text-decoration: none; background: var(--accent-soft); color: var(--accent-ink); }
 #hx .q-go:hover { background: var(--accent-strong); color: var(--on-accent); }
-/* 5 ช่อง = 3 คอลัมน์ 2 แถวเต็ม (ช่อง .is-wide กว้าง 2) */
 #hx .q-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-#hx .q-tile.is-wide { grid-column: span 2; }
 #hx .q-tile { padding: 14px; background: var(--glass-2); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
 #hx .q-label { font-size: 15px; font-weight: 500; color: var(--ink); }
 #hx .q-value b { font-size: 28px; font-weight: 700; color: var(--ink); }
@@ -193,11 +188,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .is-ok .q-state { background: var(--good-bg); color: var(--good); }
 #hx .is-bad .q-state { background: var(--bad-bg); color: var(--bad); }
 #hx .is-warn .q-state { background: var(--warn-bg); color: var(--warn); }
-#hx .q-meter { height: 6px; background: var(--track); }
-#hx .q-meter > i { background: var(--accent); }
-#hx .is-bad .q-meter > i { background: var(--bad-line); }
-#hx .is-warn .q-meter > i { background: var(--warn-line); }
-#hx .q-tile:not(.is-ok):not(.is-bad):not(.is-warn) .q-meter > i { background: var(--muted); }
 #hx .q-sub { font-size: 13px; color: var(--muted); }
 #hx .q-msg { font-size: 14px; color: var(--muted); }
 
@@ -319,12 +309,11 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1199.98px) {
-    #hx .hx-lay, #hx .hx-q, #hx .fin-body { grid-template-columns: minmax(0, 1fr); }
+    #hx .fin-body { grid-template-columns: minmax(0, 1fr); }
     #hx .fin-split { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* แท็บเล็ต: การ์ดบน 3 ใบ เรียงเป็นแถวนอน (ชื่อบน · ตัวเลขซ้าย ผลต่าง/เดือนนี้กลาง · ปุ่มขวา) แทน 3 คอลัมน์ที่แคบ */
 @media (min-width: 576px) and (max-width: 1199.98px) {
-    #hx .hx-strip { grid-template-columns: minmax(0, 1fr); }
     #hx .hx-kpi {
         display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 16px 22px;
         grid-template-areas: "lbl lbl links" "big trend links" "big month links";
@@ -340,13 +329,11 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 /* แท็บเล็ต: 2 คอลัมน์ ให้ป้ายสถานะอยู่บรรทัดเดียวกับชื่อช่อง และหอ 10 ใบ / บริการ 8 ใบ เต็มทุกแถว (ไม่มีแถวเศษ) */
 @media (max-width: 991.98px) {
     #hx .q-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #hx .q-tile.is-wide { grid-column: auto; }
     #hx .q-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
     #hx .hx-wards, #hx .hx-svc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767.98px) {
     #hx { padding: 14px 12px 24px; }
-    #hx .hx-strip { grid-template-columns: minmax(0, 1fr); }
     #hx .hx-kpi { border-right: 0; border-bottom: 1px solid var(--line); }
     #hx .hx-kpi:last-child { border-bottom: 0; }
     #hx .hx-big { font-size: 32px; }
@@ -355,7 +342,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
     #hx .hx-ring { grid-template-columns: 108px minmax(0, 1fr); gap: 14px; }
     #hx .hx-ring svg { width: 108px; height: 108px; }
     #hx .q-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    #hx .q-tile.is-wide { grid-column: auto; }
     #hx .q-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
     #hx .hx-wards { gap: 10px; }
     #hx .fin-big { font-size: 28px; }
@@ -397,19 +383,6 @@ html[data-theme="dark"] #hx { --on-bad: #2a0a08; }
 #hx .hx-select select { appearance: auto; border: 0; background: transparent; color: var(--ink); font: 500 14px var(--font); cursor: pointer; padding: 4px 0; }
 #hx .hx-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 html[data-theme="dark"] #hx .hx-select select option { background: #1a201d; color: #e7f2ec; }
-
-/* ---------- ช่องเวลารอ / ER: ทุกชั้นตรงกันทั้งแถว (subgrid 4 ชั้น: หัว / ตัวเลข / แถบ / คำอธิบาย) ---------- */
-#hx .q-grid { grid-auto-rows: auto; row-gap: 14px; }
-#hx .q-tile { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 6px; align-content: start; }
-/* หัวสูงเท่ากันทุกช่อง (ชื่อ 1 บรรทัด + ป้ายสถานะ) — กล่อง OPD กับ ER ข้าง ๆ กันจึงตรงกันด้วย */
-/* ชื่อกับป้ายสถานะอยู่บรรทัดเดียวกัน (ป้ายชิดขวา) · ช่องแคบจนไม่พอ ป้ายจึงลงบรรทัดใหม่ */
-#hx .q-top { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; min-height: 28px; }
-#hx .q-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#hx .q-state { flex: none; white-space: nowrap; border-radius: 999px; }
-#hx .q-value { margin: 0; align-self: end; line-height: 1; white-space: nowrap; }
-#hx .q-meter { margin: 2px 0 0; align-self: center; }
-#hx .q-meter.is-empty { visibility: hidden; }
-#hx .q-sub { margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 
 /* ---------- รายรับ: คอลัมน์ยอดเงิน / ผลต่างกว้างคงที่ ทุกแถวตรงกัน ---------- */
 #hx .fin-row { grid-template-columns: minmax(0, 1fr) 7.5em 9.5em; }
@@ -557,7 +530,6 @@ html[data-theme="dark"] #hx { --head-ink: #5be3a4; --btn-bg: #222a26; --btn-line
 #hx .q-tile.is-warn { background-color: var(--warn-bg); border-color: color-mix(in srgb, var(--warn-line) 45%, transparent); }
 #hx .is-ok .q-value b { color: var(--good); }
 #hx .is-warn .q-value b { color: var(--warn); }
-#hx .is-ok .q-meter > i { background: var(--good); }
 
 /* ปุ่ม/ตัวกรอง: พื้นทึบ ขอบเข้ม เงาเล็กน้อย ให้แยกจากพื้นการ์ดกระจก */
 #hx :is(.fin-seg, .hx-select, .hx-more, #hm-toggle) { background: var(--btn-bg); border: 1px solid var(--btn-line); box-shadow: var(--btn-shadow); }
@@ -571,21 +543,246 @@ html[data-theme="dark"] #hx { --head-ink: #5be3a4; --btn-bg: #222a26; --btn-line
 #hx .hx-more:hover, #hx #hm-toggle:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 /* การ์ด ER ตอนนี้: หัวข้อสีแดง (ผู้ใช้ขอ 19 ธ.ค. 2569) */
 #hx .q-er .q-title h6 { color: var(--bad); }
-/* ช่องการ์ด ER เป็นลิงก์ไปหน้า ER */
-#hx a.q-tile { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
-#hx a.q-tile:hover { border-color: var(--bad-line); box-shadow: var(--btn-shadow); transform: translateY(-1px); }
-#hx a.q-tile:focus-visible { outline: 2px solid var(--bad-line); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { #hx a.q-tile { transition: none; } #hx a.q-tile:hover { transform: none; } }/* 19 ธ.ค. 2569: คำอธิบายใต้ตัวเลขเล็กลง · ช่อง OPD เป็นลิงก์ (ขอบเขียว) · การ์ดบริการมีเงาแบบการ์ดหอ */
+/* 19 ธ.ค. 2569: คำอธิบายใต้ตัวเลขเล็กลง · ช่อง OPD เป็นลิงก์ (ขอบเขียว) · การ์ดบริการมีเงาแบบการ์ดหอ */
 #hx .q-sub { font-size: 12px; line-height: 1.35; }
-#hx .q-opd a.q-tile:hover { border-color: var(--accent); }
-#hx .q-opd a.q-tile:focus-visible { outline-color: var(--accent); }
 #hx .service-item { box-shadow: 0 1px 2px rgba(16, 60, 40, .06), 0 6px 18px rgba(16, 60, 40, .08); transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
 #hx .service-item:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(16, 60, 40, .08), 0 10px 24px rgba(16, 60, 40, .14); }
 html[data-theme="dark"] #hx .service-item { box-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .35); }
-@media (prefers-reduced-motion: reduce) { #hx .service-item:hover { transform: none; } }/* การ์ด OPD กับ ER วางข้างกัน (จอ ≥ 1200): กว้างเท่ากัน + หัว/คำอธิบายบรรทัดเดียว ทุกชั้นจึงตรงแถวกันทั้งสองการ์ด
-   (ข้อความยาวเกินตัด … ข้อความเต็มอยู่ใน tooltip ของช่อง) */
-@media (min-width: 1200px) {
-    #hx .hx-q { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    #hx .q-top { flex-wrap: nowrap; }
-    #hx .q-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { #hx .service-item:hover { transform: none; } }
+
+/* =========================================================
+   โครงหน้าแรก 3 สถานี (#hx.v2 · ผู้ใช้เลือก 22 ธ.ค. 2569) — ทับกฎด้านบน
+   OPD เขียว / ER แดง / ผู้ป่วยใน น้ำเงิน (โทนเดียวกับหน้ารายละเอียด) ยอดวันนี้ + คุณภาพอยู่แถวเดียวกัน
+   การ์ดหอ = ถังแก้ว ระดับน้ำ = อัตราครองเตียง (เต็มถังที่ 100%)
+   ========================================================= */
+#hx.v2 {
+    --bg: #e6efea;
+    --glass: rgba(255, 255, 255, .46);
+    --glass-2: rgba(255, 255, 255, .66);
+    --muted: #4c5c54;
+    --opd-a: #0b7f52; --opd-b: #064a34; --opd-c: #2fc98a;
+    --er-a: #c62828;  --er-b: #7a1420; --er-c: #ff7d5c;
+    --ipd-a: #1d4ed8; --ipd-b: #1b2a78; --ipd-c: #4fa3ff;
+    --liq-ok: 24, 178, 118; --liq-warn: 232, 164, 34; --liq-hot: 226, 78, 66;
+    --liq-top: .34; --liq-end: .58;
 }
+html[data-theme="dark"] #hx.v2 {
+    --bg: #070c0a;
+    --glass: rgba(22, 30, 26, .5);
+    --glass-2: rgba(34, 45, 39, .55);
+    --muted: #a5b6ad;
+    --opd-a: #0a6442; --opd-b: #063524; --opd-c: #1c9464;
+    --er-a: #932121;  --er-b: #4f1010; --er-c: #cf5138;
+    --ipd-a: #1f3fa3; --ipd-b: #14235a; --ipd-c: #3a78cf;
+    --liq-top: .22; --liq-end: .42;
+}
+
+/* แสงพื้นหลัง: สีของแต่ละสถานีส่องอยู่หลังกระจก */
+#hx.v2 .hx-orbs i:nth-child(1) { width: 900px; height: 900px; left: -160px; top: -260px; background: radial-gradient(circle, #34d399, transparent 66%); opacity: .5; }
+#hx.v2 .hx-orbs i:nth-child(2) { width: 760px; height: 760px; right: -160px; top: 4%; background: radial-gradient(circle, #fbbf6b, transparent 66%); opacity: .42; }
+#hx.v2 .hx-orbs i:nth-child(3) { width: 980px; height: 980px; right: 8%; left: auto; top: 48%; background: radial-gradient(circle, #6aa8ff, transparent 66%); opacity: .36; }
+html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .2; }
+
+#hx.v2 .hx-wrap { gap: 16px; }
+#hx.v2 .glass { border-radius: 26px; }
+#hx.v2 :is(.hx-sec, .hx-hm) { padding: 20px 24px 24px; }
+/* หัวการ์ด: ไม่ใช้เส้นคั่น ใช้ขนาดและระยะแทน */
+#hx.v2 :is(.hx-sec-h, .q-head) { padding-bottom: 0; border-bottom: 0; margin-bottom: 14px; }
+#hx.v2 .hx-sec-h h2, #hx.v2 .q-title h6 { font-size: 17px; font-weight: 600; color: var(--ink); }
+#hx.v2 .hx-group { margin: 14px 6px -4px; }
+
+/* ---------- สถานี ---------- */
+#hx.v2 .v2-band { display: grid; grid-template-columns: 316px minmax(0, 1fr); padding: 8px; }
+#hx.v2 .is-opd { --tone-a: var(--opd-a); --tone-b: var(--opd-b); --tone-c: var(--opd-c); }
+#hx.v2 .is-er { --tone-a: var(--er-a); --tone-b: var(--er-b); --tone-c: var(--er-c); }
+#hx.v2 .is-ipd { --tone-a: var(--ipd-a); --tone-b: var(--ipd-b); --tone-c: var(--ipd-c); }
+
+/* การ์ดยอดวันนี้: กระจกสี แสงส่องจากมุมขวาบน (ฝั่งที่ไม่มีตัวเลข ตัวอักษรขาวจึงอยู่บนพื้นเข้มเสมอ) */
+#hx.v2 .hx-kpi {
+    overflow: hidden; gap: 0; padding: 16px; border: 0; border-radius: 20px; color: #fff;
+    background:
+        radial-gradient(130% 105% at 112% -14%, var(--tone-c), transparent 62%),
+        radial-gradient(90% 80% at 100% 112%, color-mix(in srgb, var(--tone-c) 42%, transparent), transparent 70%),
+        linear-gradient(160deg, var(--tone-a), var(--tone-b));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14), 0 18px 32px -20px var(--tone-b);
+}
+#hx.v2 .hx-kpi > * { position: relative; }
+#hx.v2 .hx-lbl { gap: 10px; font-size: 14.5px; font-weight: 500; line-height: 1.3; color: #fff; }
+#hx.v2 .hx-lbl > i {
+    width: 38px; height: 38px; border-radius: 13px; font-size: 19px; color: #fff;
+    background: linear-gradient(145deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .1));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(255, 255, 255, .16);
+}
+#hx.v2 .hx-kpi .er-info-btn { margin-left: auto; color: #fff; }
+#hx.v2 .hx-big { margin: 12px 0 10px; font-size: 62px; font-weight: 600; line-height: .95; letter-spacing: -.035em; color: #fff; }
+#hx.v2 .hx-big small { margin-left: 8px; font-size: 15px; letter-spacing: 0; color: rgba(255, 255, 255, .96); }
+#hx.v2 .hx-kpi :is(.kpi-prev, .hx-sub) { color: rgba(255, 255, 255, .96); }
+#hx.v2 .hx-kpi .hx-sub b { color: #fff; }
+#hx.v2 .hx-kpi .kpi-chip { background: #fff; color: #3d4b44; }
+#hx.v2 .hx-kpi .kpi-chip.is-up { color: #b4261c; }
+#hx.v2 .hx-kpi .kpi-chip.is-down { color: #0b7a50; }
+#hx.v2 .hx-links { flex-wrap: nowrap; gap: 8px; padding-top: 12px; }
+#hx.v2 .hx-kpi .hx-go {
+    flex: 1 1 auto; justify-content: center; min-height: 38px; padding: 0 10px; border-radius: 13px; font-size: 13px; white-space: nowrap; color: #fff;
+    background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+#hx.v2 .hx-kpi .hx-go:is(:hover, .is-solid) { filter: none; background: #fff; border-color: #fff; color: var(--tone-b); }
+#hx.v2 .hx-kpi a:focus-visible, #hx.v2 .hx-kpi button:focus-visible { outline-color: #fff; }
+@media (min-width: 1200px) {
+    /* ช่องด้านขวาสูงเต็มเท่าการ์ดยอดวันนี้ */
+    #hx.v2 .v2-band .q-panel { height: 100%; }
+    #hx.v2 .v2-band .q-grid { flex: 1; align-content: stretch; }
+}
+/* ยอดเดือนนี้: บรรทัดท้ายใต้เส้นคั่น แยกจากยอดวันนี้ (แท็บเล็ตการ์ดเป็นแถวนอน ไม่ต้องคั่น) */
+@media (max-width: 575.98px), (min-width: 1200px) {
+    #hx.v2 .hx-kpi .hx-sub { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .22); }
+}
+@media (min-width: 576px) and (max-width: 1199.98px) {
+    #hx.v2 .hx-kpi { gap: 6px 24px; padding: 16px 20px; }
+    #hx.v2 .hx-big { margin: 0; }
+}
+
+/* แผงในสถานี: กระจกแผ่นเดียวกับสถานี ไม่ซ้อนกรอบ */
+#hx.v2 .v2-band :is(.q-panel, .hx-sec) { height: auto; min-width: 0; padding: 12px 14px 10px 22px; background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#hx.v2 :is(.v2-band .hx-sec-h h2 > i, .q-title > i) { display: none; }
+#hx.v2 .v2-band .hx-sec-h h2 + p { padding-left: 0; }
+
+/* ---------- การ์ดย่อย OPD / ER: ไอคอนนำ + ป้ายสถานะมุมขวาบน · ชื่อ · ตัวเลข · คำอธิบาย (home_quality.js) ---------- */
+#hx.v2 .q-tile {
+    --ic: var(--accent-ink); --ic-bg: var(--accent-soft);
+    display: grid; grid-template: "ic st" 36px "lb lb" auto "vl vl" auto "sb sb" 1fr / auto minmax(0, 1fr); gap: 0; align-content: start;
+    padding: 12px; border: 1px solid var(--rim); border-radius: 18px; cursor: pointer;
+    background: linear-gradient(to top, var(--st, transparent), transparent) var(--glass-2);
+    box-shadow: inset 0 1px 0 var(--rim), 0 10px 22px -18px rgba(19, 32, 26, .55);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+#hx.v2 .q-er .q-tile { --ic: var(--bad); --ic-bg: var(--bad-bg); }
+#hx.v2 .q-tile::before { content: ""; grid-area: ic; width: 36px; height: 36px; border-radius: 12px; background: var(--ic-bg); }
+#hx.v2 .q-tile::after { content: ""; grid-area: ic; place-self: center; width: 21px; height: 21px; background: var(--ic); -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
+#hx.v2 .q-opd .q-tile:nth-child(1) { --qi: url("../img/iconsaga/stopwatch.svg"); }
+#hx.v2 .q-opd .q-tile:nth-child(2) { --qi: url("../img/iconsaga/ecg-monitor.svg"); }
+#hx.v2 .q-opd .q-tile:nth-child(3) { --qi: url("../img/iconsaga/doctor.svg"); }
+#hx.v2 .q-opd .q-tile:nth-child(4) { --qi: url("../img/iconsaga/first-aid-kit.svg"); }
+#hx.v2 .q-opd .q-tile:nth-child(5) { --qi: url("../img/iconsaga/home.svg"); }
+#hx.v2 .q-er .q-tile:nth-child(1) { --qi: url("../img/iconsaga/examination-couch.svg"); }
+#hx.v2 .q-er .q-tile:nth-child(2) { --qi: url("../img/iconsaga/doctor.svg"); }
+#hx.v2 .q-er .q-tile:nth-child(3) { --qi: url("../img/iconsaga/stopwatch.svg"); }
+#hx.v2 .q-er .q-tile:nth-child(4) { --qi: url("../img/iconsaga/stethoscope.svg"); }
+#hx.v2 .q-er .q-tile:nth-child(5) { --qi: url("../img/iconsaga/hospital-bed.svg"); }
+/* สถานะ: สีไล่จากขอบล่าง · ช่องที่ต้องดูแลใช้ไอคอนพื้นทึบ */
+#hx.v2 .q-tile.is-ok { --st: var(--good-bg); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+#hx.v2 .q-tile.is-warn { --st: var(--warn-bg); --ic: var(--surface); --ic-bg: var(--warn); border-color: color-mix(in srgb, var(--warn-line) 45%, transparent); }
+#hx.v2 .q-tile.is-bad { --st: var(--bad-bg); --ic: var(--surface); --ic-bg: var(--bad); border-color: color-mix(in srgb, var(--bad-line) 35%, transparent); }
+#hx.v2 .q-state { grid-area: st; place-self: start end; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+#hx.v2 .q-label { grid-area: lb; margin-top: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hx.v2 .q-value { grid-area: vl; align-self: start; margin-top: 4px; line-height: 1; white-space: nowrap; }
+#hx.v2 .q-value b { font-size: 36px; font-weight: 600; letter-spacing: -.02em; }
+#hx.v2 .q-sub { grid-area: sb; margin-top: 6px; font-size: 12.5px; line-height: 1.35; }
+#hx.v2 .q-grid { gap: 14px; }
+@media (min-width: 992px) { #hx.v2 .q-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ---------- คลิกแล้วเปิดรายละเอียด (data-drill · home_drill.js) ---------- */
+#hx.v2 :is([data-drill], .hx-kpi) { cursor: pointer; }
+#hx.v2 .q-tile:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--rim), var(--shadow); }
+#hx.v2 :is(.hx-mini, .fin-sum)[data-drill]:hover { border-color: var(--accent); }
+#hx.v2 .hx-kv > [data-drill]:hover b { text-decoration: underline; text-underline-offset: 3px; }
+#hx.v2 .hx-kpi [data-drill]:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 10px; }
+#hx.v2 .fin-row[data-drill]:hover .fin-name { color: var(--accent-ink); }
+
+/* ---------- ผู้ป่วยใน: ถังแก้วรายหอ + แถบสรุปเตียง ---------- */
+#hx.v2 .hx-wards { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; }
+#hx.v2 .ward-card {
+    overflow: hidden; display: flex; flex-direction: column; gap: 0; height: 184px; padding: 12px 4px; text-align: center; letter-spacing: 0;
+    border-radius: 14px 14px 26px 26px; background: var(--glass-2);
+    box-shadow: inset 0 1px 0 var(--rim), inset 0 -10px 18px -10px rgba(19, 32, 26, .18), 0 10px 20px -14px rgba(19, 32, 26, .4);
+}
+#hx.v2 .ward-card:hover { transform: translateY(-3px); }
+#hx.v2 .ward-card { --liq: var(--liq-ok); }
+#hx.v2 .ward-card.is-warm { --liq: var(--liq-warn); }
+#hx.v2 .ward-card.is-hot { --liq: var(--liq-hot); }
+#hx.v2 .ward-card .hx-tr { position: absolute; inset: 0; z-index: 0; height: auto; border-radius: 0; background: none; }
+#hx.v2 .ward-card .hx-tr > i {
+    position: absolute; inset: auto 0 0; height: calc(var(--w, 0) * 100%); border-radius: 0; transform: none;
+    background: linear-gradient(to bottom, rgba(var(--liq), var(--liq-top)), rgba(var(--liq), var(--liq-end)));
+    border-top: 2px solid rgba(var(--liq), .55);
+}
+/* แสงสะท้อนแนวตั้งบนแก้ว */
+#hx.v2 .ward-card::after { content: ""; display: block; position: absolute; left: 7px; top: 12px; bottom: 22px; width: 4px; height: auto; border-radius: 4px; background: linear-gradient(rgba(255, 255, 255, .75), rgba(255, 255, 255, .1)); opacity: .7; pointer-events: none; }
+html[data-theme="dark"] #hx.v2 .ward-card::after { opacity: .22; }
+#hx.v2 .ward-card :is(.wc-hd, .wc-ln) { position: relative; z-index: 1; }
+#hx.v2 .wc-hd { flex-direction: column; gap: 4px; }
+#hx.v2 .wc-hd > i, #hx.v2 .ward-card:is(.is-warm, .is-hot) .wc-hd > i { font-size: 18px; color: var(--ink); }
+#hx.v2 .ward-name { width: 100%; white-space: normal; overflow-wrap: break-word; word-break: normal; line-break: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; min-height: 0; font-size: 12px; line-height: 1.4; color: var(--ink); }
+#hx.v2 .ward-name span { display: inline-block; }
+#hx.v2 .wc-ln { flex-direction: column; align-items: center; gap: 0; margin-top: auto; }
+#hx.v2 .wc-pc, #hx.v2 .ward-card:is(.is-warm, .is-hot) .wc-pc { font-size: 21px; letter-spacing: -.02em; color: var(--ink); }
+#hx.v2 .wc-ft { color: var(--ink); }
+
+#hx.v2 .is-ipd > .hx-sec:last-child { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 12px 36px; grid-column: 1 / -1; padding: 8px 14px 4px 20px; }
+#hx.v2 .is-ipd > .hx-sec:last-child .hx-sec-h { flex-direction: column; align-items: flex-start; margin: 0; }
+#hx.v2 .hx-ring { grid-template-columns: 136px minmax(0, 210px); gap: 28px; }
+#hx.v2 .hx-ring text:last-child { opacity: 1; fill: var(--muted); }
+#hx.v2 .hx-kv { gap: 8px; }
+#hx.v2 .hx-rights { margin: 0; }
+
+/* ---------- บริการอื่น ๆ: ครบ 15 บริการในตารางเดียว ---------- */
+#hx.v2 .service-item { grid-template: "name num" auto "cmp cmp" auto / minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 12px 14px; border-radius: 18px; }
+#hx.v2 .service-name { grid-area: name; margin: 0; font-size: 14px; font-weight: 500; }
+#hx.v2 .service-name span { white-space: normal; }
+#hx.v2 .service-name i { width: 34px; height: 34px; border-radius: 12px; font-size: 16px; }
+#hx.v2 .svc-num { grid-area: num; }
+#hx.v2 .service-total { font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+#hx.v2 .svc-num small { font-size: 13px; }
+#hx.v2 .svc-cmp { grid-area: cmp; margin: 0; padding: 0; border: 0; }
+@media (min-width: 768px) {
+    #hx.v2 .hx-svc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #hx.v2 .hx-svc:not(.is-all) > .service-item:nth-child(n+9) { display: grid; }
+    #hx.v2 .hx-more { display: none; }
+}
+@media (min-width: 1200px) { #hx.v2 .hx-svc { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* Heatmap พื้นโปร่งเห็นกระจก (custom.css บังคับขาว) · จอแคบคงพื้นทึบ เพราะต้องบังใต้ชื่อแผนกตอนเลื่อน */
+@media (min-width: 1200px) { #hx.v2 .highcharts-background { fill: transparent !important; } }
+
+/* ---------- แนวโน้ม | รายรับ ---------- */
+/* กราฟต้องกว้าง >= 520px ในการ์ด ชื่อเดือนจึงครบ 12 เดือน (drawTrend) */
+#hx.v2 .v2-duo { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 16px; min-width: 0; }
+#hx.v2 .v2-duo:has(.fin-pop:not([hidden])) { position: relative; z-index: 5; }
+#hx.v2 .v2-duo .hx-chart { display: flex; flex-direction: column; }
+#hx.v2 .hx-chart svg { flex: 1 1 280px; min-height: 280px; height: 280px; }
+#hx.v2 .hx-chart .ln-cur { stroke-width: 3.5; }
+#hx.v2 .fin-body { grid-template-columns: 208px minmax(0, 1fr); gap: 20px 28px; }
+#hx.v2 .fin-big { font-size: 34px; letter-spacing: -.02em; }
+#hx.v2 .fin-split { margin-top: 14px; }
+#hx.v2 .fin-row { grid-template-columns: minmax(0, 1fr) 6.5em 9.5em; }
+
+/* ---------- motion ---------- */
+@keyframes v2-fill { from { transform: translateY(100%); } }
+#hx.v2 .is-enter .ward-card .hx-tr > i { animation: v2-fill 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1199.98px) {
+    #hx.v2 .v2-band, #hx.v2 .v2-duo { grid-template-columns: minmax(0, 1fr); }
+    #hx.v2 .v2-band :is(.q-panel, .hx-sec) { padding: 16px 12px 10px; }
+    #hx.v2 .fin-body { grid-template-columns: minmax(0, 1fr); }
+    #hx.v2 .hx-kpi .er-info-btn { margin-left: 0; }
+}
+@media (max-width: 991.98px) {
+    #hx.v2 .hx-wards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    #hx.v2 .is-ipd > .hx-sec:last-child { grid-template-columns: minmax(0, 1fr); }
+    #hx.v2 .is-ipd > .hx-sec:last-child .hx-sec-h { flex-direction: row; }
+}
+@media (max-width: 575.98px) {
+    #hx.v2 .hx-big { font-size: 52px; }
+    #hx.v2 :is(.hx-sec, .hx-hm) { padding: 16px; }
+    #hx.v2 .hx-wards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #hx.v2 .ward-card { height: 132px; }
+    /* ช่องแคบ: ป้ายเหลือข้อความ (ไอคอนช่องบอกอยู่แล้ว) ชื่อยาวขึ้น 2 บรรทัด */
+    #hx.v2 .q-state i { display: none; }
+    #hx.v2 .q-label { white-space: normal; }
+    #hx.v2 .service-item { grid-template: "name" auto "num" auto "cmp" auto / minmax(0, 1fr); }
+    #hx.v2 .service-name { gap: 6px; font-size: 13.5px; }
+    #hx.v2 .service-name i { width: 28px; height: 28px; font-size: 14px; }
+    #hx.v2 .fin-row { grid-template-columns: minmax(0, 1fr) 8.5em; }
+}
+@media (prefers-reduced-motion: reduce) { #hx.v2 :is(.ward-card, .service-item, .q-tile):hover { transform: none; } }

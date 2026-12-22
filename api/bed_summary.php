@@ -10,113 +10,38 @@ require_once '../config/ipd.php';   // IPD_EXCLUDED_WARDS ชุดเดีย�
 
 try {
 
-    // =========================
-    // รับใหม่วันนี้
-    // =========================
-    $sql = "
-        SELECT COUNT(*) AS admittoday
-        FROM ipt
-        WHERE regdate = CURRENT_DATE
-    ";
+    // เตียงทั้งหมด = ward ที่ใช้งาน ไม่นับ IPD_EXCLUDED_WARDS
+    $bedcount = (int)$conn->query("
+        SELECT SUM(" . ward_bedcount_sql() . ") FROM ward
+        WHERE ward_active = 'Y' AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ")
+    ")->fetchColumn();
 
-    $query = $conn->query($sql);
-    $admittoday = $query->fetch(PDO::FETCH_ASSOC)['admittoday'];
-
-
-    // =========================
-    // จำนวนเตียงทั้งหมด
-    // =========================
-    $sql = "SELECT SUM
-	( " . ward_bedcount_sql() . " ) AS bedcount
-        FROM
-            ward 
-        WHERE
-            ward_active = 'Y' 
-            AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ")
-    ";
-
-    $query = $conn->query($sql);
-    $bedcount = $query->fetch(PDO::FETCH_ASSOC)['bedcount'];
-
-
-    // =========================
-    // Admit อยู่ + เตียงว่าง
-    // =========================
-    $sql = "SELECT COUNT
-	( * ) AS wtotal,
-	( SELECT SUM ( " . ward_bedcount_sql() . " ) FROM ward WHERE ward_active = 'Y' AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ") ) - COUNT ( * ) AS wblank 
-    FROM
-        ipt 
-    WHERE
-        dchdate IS NULL
-        AND ward NOT IN (" . IPD_EXCLUDED_WARDS . ");
-    ";
-
-    $query = $conn->query($sql);
-    $ward = $query->fetch(PDO::FETCH_ASSOC);
-
-
-    // =========================
-    // จำหน่ายวันนี้
-    // =========================
-    $sql = "
-        SELECT COUNT(*) AS dchtoday
-        FROM ipt
-        WHERE dchdate = CURRENT_DATE
-    ";
-
-    $query = $conn->query($sql);
-    $dchtoday = $query->fetch(PDO::FETCH_ASSOC)['dchtoday'];
-
-
-    // =========================
-    // สิทธิการรักษา: UC = รหัสกองทุน hipdata_code UCS (รวมบัตรเด็ก ผู้สูงอายุ ผู้พิการ ฯลฯ ชุดเดียวกับหน้าอื่น)
-    //   เดิมใช้ pcode = UC นับขาดราวครึ่งหนึ่ง (17 ธ.ค. 2569: 59 จาก 115 ราย) · ชำระเงินและเบิกได้ = pcode A1, A2
-    // =========================
-    $sql = "
-        SELECT
-
-            COUNT(
-                CASE
-                    WHEN pt.hipdata_code = 'UCS'
-                    THEN i.an
-                END
-            ) AS uc,
-
-            COUNT(
-                CASE
-                    WHEN pt.pcode IN ('A1','A2') AND pt.hipdata_code IS DISTINCT FROM 'UCS'   -- 5 pttype เป็นทั้ง UCS และ A1/A2: นับเป็น UC ไม่ซ้ำ
-                    THEN i.an
-                END
-            ) AS mo,
-
-            COUNT(
-                CASE
-                    WHEN pt.hipdata_code IS DISTINCT FROM 'UCS'
-                    AND COALESCE(pt.pcode, '') NOT IN ('A1','A2')   -- ไม่มีกลุ่มสิทธิ์ = อื่น ๆ (ผลรวม 3 ช่อง = Admit อยู่)
-                    THEN i.an
-                END
-            ) AS ot
-
-        FROM ipt i
-
-        LEFT JOIN pttype pt
-            ON pt.pttype = i.pttype
-
-
-        WHERE i.dchdate IS NULL
-          AND i.ward NOT IN (" . IPD_EXCLUDED_WARDS . ")
-    ";
-
-    $query = $conn->query($sql);
-    $right = $query->fetch(PDO::FETCH_ASSOC);
-
+    // ผู้ป่วยใน: อ่าน ipt ครั้งเดียว (ยังไม่จำหน่าย หรือรับใหม่/จำหน่ายวันนี้) แล้วนับแยกช่อง
+    // รับใหม่/จำหน่ายวันนี้ = ทุก ward · Admit อยู่ และสิทธิ = เฉพาะ ward ที่นับเตียง
+    // สิทธิ: UC = hipdata_code UCS (pcode UC นับขาดราวครึ่ง) · ชำระเงิน/เบิกได้ = pcode A1, A2 ที่ไม่ใช่ UCS
+    //   อื่น ๆ = ที่เหลือ (รวมไม่มีกลุ่มสิทธิ) → 3 ช่องรวมกัน = Admit อยู่เสมอ
+    $r = $conn->query("
+        SELECT COUNT(*) FILTER (WHERE x.regdate = CURRENT_DATE) AS admittoday,
+               COUNT(*) FILTER (WHERE x.dchdate = CURRENT_DATE) AS dchtoday,
+               COUNT(*) FILTER (WHERE x.inbed)                  AS wtotal,
+               COUNT(*) FILTER (WHERE x.inbed AND x.grp = 'uc') AS uc,
+               COUNT(*) FILTER (WHERE x.inbed AND x.grp = 'mo') AS mo,
+               COUNT(*) FILTER (WHERE x.inbed AND x.grp = 'ot') AS ot
+        FROM (
+            SELECT i.regdate, i.dchdate,
+                   i.dchdate IS NULL AND i.ward NOT IN (" . IPD_EXCLUDED_WARDS . ") AS inbed,
+                   CASE WHEN pt.hipdata_code = 'UCS' THEN 'uc' WHEN pt.pcode IN ('A1', 'A2') THEN 'mo' ELSE 'ot' END AS grp
+            FROM ipt i
+            LEFT JOIN pttype pt ON pt.pttype = i.pttype
+            WHERE i.dchdate IS NULL OR i.dchdate = CURRENT_DATE OR i.regdate = CURRENT_DATE
+        ) x
+    ")->fetch(PDO::FETCH_ASSOC);
 
     // =========================
     // อัตราครองเตียงวันนี้ = Admit อยู่ / เตียงทั้งหมด (ward ชุดเดียวกัน ไม่นับ LR, Observe ER, ส่องกล้อง, ผ่าตัด, Home Ward)
     // (ค่าเฉลี่ยรายเดือน/ปีงบ ดูที่หน้า IPD: api/bed_occupancy_trend.php)
     // =========================
-    $admsum = $bedcount > 0 ? round($ward['wtotal'] * 100 / $bedcount, 2) : 0;
+    $admsum = $bedcount > 0 ? round($r['wtotal'] * 100 / $bedcount, 2) : 0;
 
 
     // =========================
@@ -125,18 +50,18 @@ try {
     echo json_encode([
 
         // เตียง
-        'bedcount'      => (int)$bedcount,
-        'wtotal'        => (int)$ward['wtotal'],
-        'wblank'        => (int)$ward['wblank'],
+        'bedcount'      => $bedcount,
+        'wtotal'        => (int)$r['wtotal'],
+        'wblank'        => $bedcount - (int)$r['wtotal'],
 
         // วันนี้
-        'admittoday'    => (int)$admittoday,
-        'dchtoday'      => (int)$dchtoday,
+        'admittoday'    => (int)$r['admittoday'],
+        'dchtoday'      => (int)$r['dchtoday'],
 
         // สิทธิ
-        'uc'            => (int)$right['uc'],
-        'mo'            => (int)$right['mo'],
-        'ot'            => (int)$right['ot'],
+        'uc'            => (int)$r['uc'],
+        'mo'            => (int)$r['mo'],
+        'ot'            => (int)$r['ot'],
 
         // occupancy
         'occupancy'     => (float)$admsum

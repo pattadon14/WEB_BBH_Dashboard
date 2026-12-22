@@ -58,6 +58,9 @@ $FILTERS = [
     'other_dch'     => 'x.dch IS NOT NULL AND x.dch NOT IN (1, 2, 3, 6, 7, 8)',
     'admit'         => 'x.dch = 3',
     'refer'         => 'x.dch = 2',
+    'adm_ref'       => 'x.dch IN (2, 3)',   // ช่อง Admit / Refer หน้าแรก
+    // Door-to-Doctor หน้าแรก: ระดับ 1-5 ที่คัดกรองแล้วและมีเวลาพบแพทย์ = ตัวหารใน api/er_d2d.php
+    'd2d'           => 'x.lvl BETWEEN 1 AND 5 AND x.pt IS NOT NULL AND x.sort_at IS NOT NULL AND x.d2d IS NOT NULL',
     'refer_all'     => '(x.dch = 2 OR x.refer_in)',   // = refer_all ใน er_today_summary.php
     // กราฟสถิติตามช่วงเวลา (ER_detail.js) — ชุดเดียวกับ api/er_chart.php, er_triage.php, er_refer.php, er_top10_diagnosis.php
     'non_accident'  => 'x.pt IS DISTINCT FROM 2',
@@ -180,6 +183,8 @@ try {
             : ($dchCode === 2 ? 'Refer ส่งต่อ'
             : ($dchCode === null ? 'ยังไม่ลงผล' : ($r['dch_name'] ?: 'รหัส ' . $dchCode)));
         unset($r['dch_name']);
+        $tgt = ER_D2D_TARGET[(int)$r['lvl']] ?? null;   // เป้าตามระดับ (ไม่มีระดับ/Black = ไม่ตัดสิน)
+        $r['d2d_ok'] = $tgt === null || $r['d2d'] === null ? null : (int)$r['d2d'] <= $tgt;
         $r['lvl'] = $r['lvl'] === null ? 'ไม่ระบุ' : ((int)$r['lvl'] === 6 ? 'Black' : 'ระดับ ' . (int)$r['lvl']);
         $r['pt'] = ER_PT_NAMES[(int)$r['pt_code']] ?? 'ไม่ระบุ';
         unset($r['pt_code']);
