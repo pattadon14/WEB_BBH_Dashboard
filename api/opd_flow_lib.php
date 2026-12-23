@@ -163,6 +163,7 @@ const FLOW_DEP_GROUP = [
     '227' => 'REMOTE', '226' => 'REMOTE', '049' => 'REMOTE', '236' => 'REMOTE',
     '120' => 'SKIP', '246' => 'SKIP', '106' => 'SKIP', '145' => 'SKIP', '123' => 'SKIP',
     '016' => 'SKIP', '116' => 'SKIP', '085' => 'SKIP', '223' => 'SKIP',
+    '015' => 'SKIP', '081' => 'SKIP', '167' => 'SKIP',   // ไม่แสดงบนผัง (ผู้ใช้กำหนด 23 ธ.ค. 2569 · ดู FLOW_EXCLUDE_DEPS)
     '149' => 'LAB', '128' => 'EKG',
     '061' => 'TRT', '121' => 'SKIP',   // 121 ห้องส่องกล้อง: ไม่ใช่จุดที่ต้อง Monitor เอาออกจากผัง (ผู้ใช้กำหนด 15 ธ.ค. 2569)
     // 230 Fast Track, 224 ตรวจสุขภาพ: ลงทะเบียนแล้วรอซักประวัติเหมือน walk-in ทั่วไป (OPD แจ้ง 14 ธ.ค. 2569)
@@ -175,7 +176,9 @@ const FLOW_CLOSING_DEP = '014';
 const FLOW_CASH_RX = '/เก็บเงิน|การเงิน|ชำระเงิน/u';
 const FLOW_PHARM_RX = '/จ่ายยา|ห้องยา/u';
 // แผนกที่ไม่ใช่ OPD — ไม่นับ visit ที่ลงทะเบียนแผนกนี้ในผัง: 133 PP (หลังคลอด)
-const FLOW_EXCLUDE_DEPS = ['133'];
+// ผู้ใช้กำหนด 23 ธ.ค. 2569 (เดิมค้างแสดงที่เวชระเบียน): 004 ห้องคลอด, 005 ห้องผ่าตัด, 015 คลินิกส่งเสริม, 069 ไตเทียม, 081 ARV,
+// 107 แพทย์แผนจีน, 124 กิจกรรมบำบัด, 145 ควบคุมโรค, 167 Nephro, 216 เวชปฏิบัติทั่วไป
+const FLOW_EXCLUDE_DEPS = ['133', '004', '005', '015', '069', '081', '107', '124', '145', '167', '216'];
 
 // กลุ่มแผนกจากชื่อใน kskdepartment (ตัวแรกที่ตรงชนะ) — ชื่อแผนกบ้านบึงขึ้นต้นด้วยรหัส
 const FLOW_DEP_RULES = [
@@ -449,8 +452,11 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $dr = $v['dr'] ?? null;
     $ok = fn($t) => $t !== null && $t >= $reg - 1 && $t <= $reg + FLOW_MAX_TOTAL;
 
+    // คิวห้องบัตรตอนลงทะเบียน = จุดเริ่มที่เวชระเบียนอยู่แล้ว ไม่ใช่การย้ายจุด — ถ้านับ ผู้ที่คัดกรอง ER เสร็จแล้วจะย้อนกลับมาเวชระเบียน (23 ธ.ค. 2569)
+    $first = $q[0][3] ?? null;
+    $q = array_values(array_filter($q, fn($r) => flow_group($deps, $r[3]) !== 'ADMIN' || ($r[0] !== null && $r[0] > $reg + FLOW_EST_SEND)));
     // ไม่มีแผนกหลัก (เช่น ทารกลงทะเบียนส่ง SNB ตรง) → ใช้แผนกของคิวแรก ไม่ใช่ซักประวัติ Walk-in
-    $md = (string) ($v['md'] ?? '') !== '' ? $v['md'] : ($q[0][3] ?? null);
+    $md = (string) ($v['md'] ?? '') !== '' ? $v['md'] : ($q[0][3] ?? $first);
     $main = flow_place($deps, $md, $appt, $dr)[0];
     $side = $appt ? 'A' : 'W';
     $isPed = fn($d) => flow_group($deps, $d) === 'PED';
@@ -460,8 +466,10 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $screened = fn($t) => (bool) array_filter($se, fn($x) => $x <= $t);
     // [เวลา, ลำดับ, จุด, อยู่ต่อได้กี่นาทีถ้าเป็นเหตุการณ์สุดท้าย (null = ไม่จำกัด)] · ห้องบัตร ER/ARI อยู่ในอาคารนั้น
     $ev = [[$reg, 0, in_array($main, ['ER', 'ARI'], true) ? $main : 'REG', $main === null ? FLOW_LINGER_HIDDEN : null]];
-    if (!array_filter($q, fn($r) => $ok($r[0]) && $r[0] <= $reg + FLOW_EST_SEND) && $main !== null) {
-        $ev[] = [$reg + FLOW_EST_SEND, 1, $main];
+    // ห้องบัตรเสร็จใน ~0.5 นาที → ไปรอที่แผนกหลัก แม้ไม่มีเวลาส่งคิวให้เห็น: HOSxP เก็บ 1 แถวต่อแผนก พอส่งกลับแผนกเดิมหลังตรวจ
+    // เวลาส่งครั้งแรกถูกเขียนทับ (เช่น 059, 134, 023, 039) · ไม่นับคิวแผนกที่ไม่อยู่บนผัง (ผู้ใช้ยืนยัน 23 ธ.ค. 2569)
+    if ($main !== null && !array_filter($q, fn($r) => $ok($r[0]) && $r[0] <= $reg + FLOW_EST_SEND && flow_place($deps, $r[3], $appt, $dr)[0] !== null)) {
+        array_unshift($q, [$reg + FLOW_EST_SEND, null, null, $md]);
     }
     // กำลังรับบริการ (รับคิวแล้วยังไม่เสร็จ) — คิวที่ส่งไปที่อื่นระหว่างนั้น (เช่น ส่งการเงินล่วงหน้า) มีผลเมื่อบริการเสร็จ
     $busy = [];

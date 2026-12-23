@@ -7,7 +7,7 @@
  *
  * นิยาม (ดูปุ่ม "วิธีคำนวณ" บนหน้าเว็บด้วย):
  *  - ฝั่งผู้ป่วยนัด = มี oapp.visit_vn = vn (มาตามนัด) · ไม่งั้นฝั่ง walk-in
- *  - นับเป็น visit (ovst.vn) ของวันที่เลือก · ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 แผนก Telemed/PCU/ไปรษณีย์ และ 133 หลังคลอด
+ *  - นับเป็น visit (ovst.vn) ของวันที่เลือก · ไม่รวม visit ที่ admit (ovst.an), pt_subtype ≠ 0 แผนก Telemed/PCU/ไปรษณีย์ และแผนกที่ไม่ใช่ OPD (FLOW_EXCLUDE_DEPS)
  *  - ส่งไปแผนก = ไปรอที่จุดนั้น · รับเข้าห้องตรวจ = อยู่ในห้อง · ส่ง 999 = กลับบ้าน (ยังไม่ส่ง = ยังอยู่ ยกเว้นค้างที่การเงิน/ห้องยา) · เวลาเกินลงทะเบียน + 10 ชม. ไม่นับ
  *
  * ส่งออกเฉพาะเวลา (นาทีนับจากเที่ยงคืน) จุดบริการ เพศ ระดับเร่งด่วน รหัสแผนก จำนวนแพทย์ — ไม่มี vn / HN / ชื่อ
@@ -22,7 +22,7 @@ $today = date('Y-m-d');
 $isToday = $d === $today;
 
 header('Cache-Control: no-store');
-api_cache('opd_flow_v37_' . $d, $isToday ? 45 : 3600);
+api_cache('opd_flow_v38_' . $d, $isToday ? 45 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 $AREA_IDX = [];

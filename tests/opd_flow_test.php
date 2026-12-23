@@ -243,6 +243,22 @@ check('room doctors', flow_room_doctors([['109', 'A', 'ก', 480.0, 490.0], ['10
     ['109', 'A', 'ข', 507.0, 520.0], ['109', 'A', 'ข', 600.0, 605.0], ['207', 'C', 'ง', 480.0, 490.0]], $deps),
     ['R7' => [[480.0, 507.0, 'ก'], [501.0, 540.0, 'ค'], [507.0, 550.0, 'ข'], [600.0, 635.0, 'ข']]]);
 
+// ---- 23 ธ.ค. 2569: จุดเวชระเบียนนับเกินจริง
+$deps['192'] = ['name' => '192 ห้องบัตร ER', 'group' => flow_classify('192 ห้องบัตร ER')];
+$deps['040'] = ['name' => '040 ER(นอกเวลาราชการ)', 'group' => 'ER'];
+$deps['081'] = ['name' => '081 คลินิก ARV', 'group' => FLOW_DEP_GROUP['081']];
+// ส่งกลับ 134 หลังตรวจ เวลาส่งครั้งแรกถูกเขียนทับ (รับ 482 < ส่ง 617) → รอที่คลินิกเด็ก ไม่ใช่เวชระเบียน
+[$s] = flow_segments(visit(['reg' => 449.0, 'md' => '134']), [[449.0, 449.0, 449.4, '193'], [604.0, 612.0, 617.0, '108'], [617.0, 482.0, 620.0, '134']], $deps, null);
+check('first send overwritten', $s, [[449.0, 'REG'], [452.0, 'PED'], [604.0, 'W6'], [612.0, 'R6'], [617.0, 'PED']]);
+// ER: คัดกรองเสร็จรอแพทย์ → อยู่ ER ตลอด ไม่ย้อนไปเวชระเบียน
+[$s] = flow_segments(visit(['reg' => 1280.4, 'md' => '011']), [[1280.4, 1280.4, 1280.9, '192'], [1280.8, 1281.3, 1286.7, '011'], [1319.4, 1317.0, 1320.1, '040']], $deps, null);
+check('er waits for doctor in er', array_slice($s, 0, 1), [[1280.4, 'ER']]);
+check('er never back to registration', in_array('REG', array_column($s, 1), true), false);
+// กลับมาห้องบัตรภายหลังจริง ยังนับ
+[$s] = flow_segments(visit([]), [[480.0, null, null, '207'], [520.0, 522.0, 523.0, '193']], $deps, null);
+check('later return to registration', $s, [[480.0, 'REG'], [483.0, 'SCRW'], [520.0, 'REG']]);
+check('dropped deps off the map', [flow_place($deps, '081', false, null), array_diff(['015', '069', '081', '145', '167', '216'], FLOW_EXCLUDE_DEPS)], [[null, null], []]);
+
 check('urgency er level', flow_urgency('2', '0'), 2);
 check('urgency opd emergency', flow_urgency(null, '4'), 2);
 check('urgency elderly', flow_urgency(null, '3'), 6);
