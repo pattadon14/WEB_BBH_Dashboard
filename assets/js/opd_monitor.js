@@ -1442,6 +1442,7 @@
     b.x = Math.max(6, Math.min(W - b.w - 6, p[0] - b.w / 2)); b.y = p[1] - h - 6;
     return b;
   }
+  function narrow() { return W < 900 || (H <= 480 && W > H); }   // จอมือถือ รวมแนวนอน — เงื่อนไขเดียวกับ @media ใน opd_monitor.css
   function inView(p) { return p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H; }   // จุดปักป้าย (พิกัดจอ) อยู่ในจอ
   function drawLabels(fs) {
     var boxes = [];
@@ -1451,7 +1452,7 @@
     areas.forEach(function (a) {
       if (sides && (zoneOf(a) || (SKIN.lod && !a.n))) return;                // ระดับกลาง: จุดในอาคารผู้ป่วยนอกรวมไว้ที่ป้ายฝั่ง
       if (a.L.room && cam.k < 16) return;            // ห้องตรวจ: ป้ายเมื่อซูมเข้า (ยอดรวมอยู่ที่ ห้องตรวจแพทย์)
-      if (W < 900 && cam.k < 10 && !(a.n + roomsIn(a))) return;   // จอแคบ: ป้ายเฉพาะจุดที่มีคน จนกว่าจะซูมเข้า
+      if (narrow() && cam.k < 10 && !(a.n + roomsIn(a))) return;   // จอแคบ: ป้ายเฉพาะจุดที่มีคน จนกว่าจะซูมเข้า
       if (a.L.front && !a.n && !roomsIn(a)) return;   // หน้าห้องที่ไม่มีใครรอและไม่มีใครตรวจ
       var p = a.L.tag ? P(a.L.tag[0], a.L.tag[1], 1.2) : P(a.cx, a.cy, 1.2);
       if (!inView(p)) return;                         // จุดหลุดจอ: ไม่ต้องมีป้ายลอยค้างที่ขอบจอ
@@ -1506,7 +1507,7 @@
   function measureLabel(a, fs) {
     var served = roomsServed(a);
     var dr = doctorsIn(a.id).map(function (n) { return n.replace(/\s+\S+$/, ''); }).join(', ');   // ป้ายบนผัง: ไม่ใส่นามสกุล
-    var name = labelName(a) + (dr && ' · ' + dr) + (served && W >= 900 ? ' · ตรวจแล้ว ' + served : '');   // จอแคบ: ตัดส่วนท้ายให้ป้ายสั้น
+    var name = labelName(a) + (dr && ' · ' + dr) + (served && !narrow() ? ' · ตรวจแล้ว ' + served : '');   // จอแคบ: ตัดส่วนท้ายให้ป้ายสั้น
     var n = a.n;      // คนที่กำลังพบแพทย์นับที่ห้องตรวจ
     var cnt = (a.L.front ? 'รอ ' : '') + n + ' คน';
     var nw = textW('500 ' + fs + 'px Kanit, sans-serif', name);   // น้ำหนักเดียวกับตอนวาด (renderLabel) ให้ความกว้างพอดี
@@ -1651,7 +1652,7 @@
     var p = people.get(state.track);
     if (!p || !p.vis) return;
     // จอเล็ก: การ์ดติดตามอยู่ครึ่งล่าง — ให้ผู้ป่วยอยู่ช่วงบนของจอ
-    var cx = W < 900 ? W / 2 : (W - 400) / 2 + 40, cy = W < 900 ? H * 0.32 : H / 2 + 20, f = Math.min(1, dt * 4);
+    var cx = narrow() ? W / 2 : (W - 400) / 2 + 40, cy = narrow() ? H * 0.32 : H / 2 + 20, f = Math.min(1, dt * 4);
     cam.ox += (cx - (p.x - p.y) * C30 * cam.k - cam.ox) * f;
     cam.oy += (cy - (p.x + p.y) * S30 * cam.k - cam.oy) * f;
   }
@@ -1691,7 +1692,7 @@
   }
   function fit() {
     zoomGoal = null;
-    var mob = W < 900, b = bounds();
+    var mob = narrow(), b = bounds();
     // มือถือ/แท็บเล็ตแนวตั้ง: วางผังต่ำลงให้ป้ายจุดบริการที่ซ้อนขึ้นด้านบนไม่ทับการ์ดตัวเลข
     var padL = mob ? 10 : 80, padR = mob ? 10 : 400, padT = mob ? Math.min(320, H * 0.38) : 210, padB = mob ? 170 : 170;
     var aw = Math.max(100, W - padL - padR), ah = Math.max(100, H - padT - padB);
@@ -1730,8 +1731,8 @@
     })();
   }
   function focusXY(x, y, k) {
-    var target = Math.max(cam.k, k || (W < 900 ? 15 : 22));
-    var cx = W < 900 ? W / 2 : (W - 400) / 2 + 40, cy = H / 2 + 20;
+    var target = Math.max(cam.k, k || (narrow() ? 15 : 22));
+    var cx = narrow() ? W / 2 : (W - 400) / 2 + 40, cy = H / 2 + 20;
     var sx = (x - y) * C30, sy = (x + y) * S30;
     tweenCam({ k: target, ox: cx - sx * target, oy: cy - sy * target }, 550);
   }
@@ -1740,7 +1741,7 @@
     DPR = window.devicePixelRatio || 1;
     W = window.innerWidth; H = window.innerHeight;
     var kp = document.querySelector('.kpis');
-    labelTop = W < 900 && kp ? kp.getBoundingClientRect().bottom + 6 : -1e9;
+    labelTop = narrow() && kp ? kp.getBoundingClientRect().bottom + 6 : -1e9;
     canvas.width = W * DPR; canvas.height = H * DPR;
     layoutPlayer();
     zoomGoal = null;
@@ -1789,7 +1790,7 @@
         Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6) {
       tapArea = labelAt(e.clientX, e.clientY);
       var hit = tapArea ? null : pick(e.clientX, e.clientY);
-      showTip(hit, e.clientX, e.clientY);
+      showTip(e.pointerType === 'mouse' ? hit : null, e.clientX, e.clientY);   // จอสัมผัส: การ์ดติดตามบอกข้อมูลเดียวกัน ไม่ให้กล่องค้างบนจอ
       if (hit) startTrack(hit.id);
     }
     downAt = null;
@@ -2750,7 +2751,7 @@
     daylight: daylight, deskParts: deskParts, staffOn: staffOn, bldLit: bldLit, shirtOf: shirtOf, parked: parked, isWait: isWait, focused: focused,
     doctorsIn: doctorsIn, roomsServed: roomsServed, textW: textW, labelName: labelName, drawLabels: drawLabels, labelAt: labelAt, pick: pick,
     seePeople: function (a) { lodA.people = a; },   // มองไกลไม่เห็นหุ่น ก็ชี้ไม่โดน (pick)
-    areaPopup: areaPopup, hhmm: hhmm, maxT: maxT, buildStatics: buildStatics,
+    areaPopup: areaPopup, narrow: narrow, hhmm: hhmm, maxT: maxT, buildStatics: buildStatics,
     use: function (o) {
       P = o.P; fit = o.fit; zoomAt = o.zoomAt; focusXY = o.focusXY; followCam = o.followCam; draw = o.draw; buildStatics = o.buildStatics;
       measureLabel = o.measureLabel; renderLabel = o.renderLabel; drawTimeline = o.drawTimeline;

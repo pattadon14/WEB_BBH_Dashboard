@@ -28,7 +28,7 @@ window.OPD_SCENE = function (E) {
   var rig = { x: MID.x, y: MID.y, k: 7, az: Math.PI / 4, pol: 0.86 }, HOME = K.home || { az: 80 * Math.PI / 180, pol: 0.82 }, tween = null, intro = !CALM;
   var TAN = Math.tan((K.fov || 24) / 2 * Math.PI / 180), VP = new T3.Matrix4(), VPi = new T3.Matrix4(), v3 = new T3.Vector3(), off = { x: 0, y: 0, set: false };
   function free() {   // พื้นที่ว่างที่ไม่โดนแผงทับ (พิกเซล)
-    var hidden = document.body.classList.contains('ui-off'), mob = E.W < 900;
+    var hidden = document.body.classList.contains('ui-off'), mob = E.narrow();
     var box = function (s) { var e = document.querySelector(s); return e ? e.getBoundingClientRect() : { width: 0, height: 0, bottom: 0 }; };
     if (K.free) return K.free(box, mob, hidden);
     return mob ? { l: 0, r: 0, t: hidden ? 60 : box('.kpis').bottom, b: box('.player').height + 12 } : { l: hidden ? 0 : box('.rail').width, r: 60, t: hidden ? 10 : 70, b: box('.player').height + (hidden ? 6 : 58) };
@@ -113,7 +113,7 @@ window.OPD_SCENE = function (E) {
       Object.assign(rig, to, { az: to.az - 0.75, pol: 1.2, k: to.k * 1.5 }); aim(true); go(to, 2200);
     } else { Object.assign(rig, to); tween = null; aim(true); }
   }
-  function focusXY(x, y, k) { go({ x: x, y: y, k: Math.max(rig.k, k || (E.W < 900 ? 15 : 24)) }, 800); }
+  function focusXY(x, y, k) { go({ x: x, y: y, k: Math.max(rig.k, k || (E.narrow() ? 15 : 24)) }, 800); }
   function followCam(dt) {
     var s = E.state, p = s.track && s.follow && performance.now() > s.followAt && E.people.get(s.track);
     if (!p || !p.vis || tween) return;
@@ -155,8 +155,20 @@ window.OPD_SCENE = function (E) {
     var g = ground(px, py), a = E.areas.find(function (q) { return g[0] > q.x && g[0] < q.x + q.w && g[1] > q.y && g[1] < q.y + q.d; });
     return a && a.L.room ? E.areas.find(function (q) { return q.id === a.L.wait; }) || a : a;
   }
+  // มองไกล (มือถือเปิดมาระดับนี้): แตะป้ายอาคารหรือตัวอาคาร = ซูมให้อาคารนั้นเต็มจอ
+  var bldTags = [];
+  function zoomBuilding(px, py) {
+    var g = ground(px, py), far = function (b) { return Math.abs(b.y + b.h / 2 - py); };
+    var t = bldTags.filter(function (b) { return px > b.x - 6 && px < b.x + b.w + 6 && far(b) < b.h / 2 + 12; }).sort(function (a, b) { return far(a) - far(b); })[0];   // ป้ายติดกัน เอาอันใกล้นิ้วที่สุด
+    var id = t ? t.id : Object.keys(E.BLD).find(function (i) { var r = E.BLD[i].r; return g[0] > r[0] && g[0] < r[0] + r[2] && g[1] > r[1] && g[1] < r[1] + r[3]; });
+    if (!id) return;
+    var r = E.BLD[id].r;
+    go({ x: r[0] + r[2] / 2, y: r[1] + r[3] / 2, k: Math.max(K.lod + 0.4, Math.min(14, (E.W - pad.l - pad.r - 16) / ((r[2] + r[3]) * 0.72))) }, 800);
+  }
   E.map.addEventListener('click', function (e) {
-    if (!press || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 6 || E.tapArea || E.pick(e.clientX, e.clientY) || rig.k < 6) return;
+    if (!press || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 6 || E.tapArea) return;
+    if (rig.k < K.lod) { zoomBuilding(e.clientX, e.clientY); return; }
+    if (E.pick(e.clientX, e.clientY) || rig.k < 6) return;
     var a = areaAt(e.clientX, e.clientY);
     if (a) E.areaPopup(a);
   });
@@ -571,12 +583,14 @@ window.OPD_SCENE = function (E) {
     if (K.overlay) K.overlay(E, P, rig);
     x.textAlign = 'left'; x.textBaseline = 'middle';
     E.drawLabels(K.fs ? K.fs(rig.k) : Math.round(Math.max(11, Math.min(14, 9 + rig.k * 0.25))));
-    if (rig.k < (K.lod || 5)) {   // จอเล็ก/ไกลมาก: ชื่ออาคารบนฐานอ่านไม่ออก ใช้ป้าย + จำนวนคนรายอาคาร
+    bldTags = [];
+    if (rig.k < K.lod) {   // จอเล็ก/ไกลมาก: ชื่ออาคารบนฐานอ่านไม่ออก ใช้ป้าย + จำนวนคนรายอาคาร
       Object.keys(E.BLD).forEach(function (id) {
         var r = E.BLD[id].r, n = 0, p = P(r[0] + r[2] / 2, r[1] + r[3] / 2, 1); E.areas.forEach(function (a) { if (a.L.b === id) n += a.n; });
         if (!n) return;
         var nm = E.BLD[id].name.replace('อาคาร', ''), f = '600 11px ' + FONT + ', sans-serif', cnt = String(n), cw = E.textW(f, cnt) + 12, nw = E.textW(f, nm);
-        (K.label || tag)({ x: Math.max(6, Math.min(E.W - cw - nw - 20, p[0] - (cw + nw + 14) / 2)), y: p[1] - 24, w: cw + nw + 14, h: 20, ax: p[0], ay: p[1], cw: cw, name: nm, cnt: cnt, n: n, a: { lv: 'ok' } }, 11);
+        var bt = { id: id, x: Math.max(6, Math.min(E.W - cw - nw - 20, p[0] - (cw + nw + 14) / 2)), y: p[1] - 24, w: cw + nw + 14, h: 20, ax: p[0], ay: p[1], cw: cw, name: nm, cnt: cnt, n: n, a: { lv: 'ok' } };
+        bldTags.push(bt); (K.label || tag)(bt, 11);
       });
     }
     E.people.forEach(function (p) {

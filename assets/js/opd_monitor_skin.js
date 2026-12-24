@@ -222,6 +222,8 @@
     }
   };
 
+  function landscapePhone() { return innerHeight <= 480 && innerWidth > innerHeight; }
+
   window.OPD_SKIN = {
     font: FONT, level: { low: '#33b67a', mid: '#ffb020', full: '#f0524b' }, home: { az: Math.PI / 4, pol: ISO }, fov: 11, bright: 0.2, ground: '#c6d3cf', lod: 4.6, line: 0.04, zone: { w: 0.1, 'นัด': '#f7c9dc', 'ทั่วไป': '#b9e0dc' },
     sky: ['#f3f8f7', '#dfeae8'], night: 3,
@@ -234,7 +236,8 @@
       '#d9b98a': '#ecd0a4', '#7fb98a': '#93cf9d', '#69a97c': '#7fc291', '#93c48f': '#a9d9a2', '#24363a': '#46595f'
     },
     free: function (box, mob, hidden) {
-      return mob ? { l: 6, r: 6, t: hidden ? 70 : box('.kpis').bottom + 56, b: box('.player').height + 30 } : { l: hidden ? 60 : 72, r: hidden ? 20 : 402, t: hidden ? 20 : 138, b: hidden ? 20 : box('.player').height + 34 };
+      if (mob && landscapePhone()) return { l: hidden ? 0 : 250, r: 6, t: hidden ? 10 : box('.kpis').bottom - 10, b: 14 };   // มือถือแนวนอน: การ์ดอยู่ซ้าย ผังอยู่ขวา
+      return mob ? { l: 6, r: 6, t: hidden ? 70 : box('.kpis').bottom + 56, b: box('.player').height + 84 } : { l: hidden ? 60 : 72, r: hidden ? 20 : 402, t: hidden ? 20 : 138, b: hidden ? 20 : box('.player').height + 34 };
     },
     connect: function (E) {
       // ทางเดินไปอาคาร ARI: เดิมเดินกลางถนนรอบวงเวียน → ข้ามทางม้าลายหน้าอาคารผู้ป่วยนอก แล้วเดินทางเท้ารอบนอกวงเวียน

@@ -650,7 +650,7 @@ tr:hover > td > .golink { color: var(--g); }
     .kpi b { font-size: 1.35rem; }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 480px) and (orientation: landscape) {
     html, body { font-size: 14px; }
     .top { right: 12px; flex-wrap: wrap; }
     .brand small { display: none; }
@@ -741,13 +741,23 @@ body.is-live .panel { max-height: calc(100vh - 162px); }
 @media (max-width: 1500px) { .kgroup .kpi { min-width: 0; padding: 0 9px; } .kgroup .kpi.main { min-width: 104px; } .kgroup h2 { padding: 0 8px 0 10px; } #kQualSub { display: none; } }
 @media (max-width: 1250px) { .kgroup.day .kpi-sm { display: none; } .legend { display: none; } }
 @media (max-width: 1150px) { .kpis { gap: 6px; } .kgroup .kpi { min-width: 78px; } }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 480px) and (orientation: landscape) {
     .kpis { right: 12px; gap: 5px; max-width: none; } .kgroup .kpi small { padding-right: 0; overflow: visible; font-size: .76rem; } .kgroup { flex: 1 1 auto; padding: 6px 0; } .kgroup.day { flex: 0 0 auto; } .kgroup h2 { display: none; }
     .kgroup .kpi { flex: 1 1 auto; padding: 0 8px; } .kgroup .kpi:nth-child(2) { border-left: 0; } .kgroup .kpi.main { min-width: 0; } .kgroup .kpi.main b { font-size: 1.35rem; } .kgroup .kinfo { display: none; }
     .clockcard { border: 1px solid var(--line); border-radius: 16px; } .menu { top: 186px; border-radius: 16px; } .walert { top: 186px; }
     .panel, body.is-live .panel { top: auto; max-height: 72dvh; }
-    .zoom { top: auto; right: 12px; bottom: calc(var(--pb, 90px) + 6px); left: auto; } .zoom button { width: 44px; height: 42px; }
-    .zoom #zLeft, .zoom #zRight, .zoom #zTop, .zoom #zFit { display: block; } .zoom button:nth-child(3) { border-top: 0; }
+    /* ปุ่มกล้องเรียงแนวนอนเหนือแถบเวลา ไม่บังอาคารฝั่งขวาของผัง */
+    .track { bottom: calc(var(--pb, 150px) + 58px); } .zoom { flex-direction: row; top: auto; right: 12px; bottom: var(--pb, 90px); left: auto; } .zoom #zUi, .zoom button { width: 44px; height: 44px; }
+    .zoom #zLeft, .zoom #zRight, .zoom #zTop, .zoom #zFit { display: block; } .zoom button:nth-child(3), .zoom button:nth-child(6) { border-top: 0; border-radius: 10px; }
+}
+
+/* มือถือแนวนอน: ช่องค้นหาอยู่แถวเดียวกับปุ่มบน การ์ดชิดซ้าย เหลือที่ให้ผัง */
+@media (max-height: 480px) and (orientation: landscape) {
+    .top { flex-wrap: nowrap; } .brand { display: none; } .search { order: 0; flex: 0 1 300px; }
+    .kpis { top: 70px; right: auto; } .menu { top: 70px; max-height: calc(100dvh - 82px); overflow-y: auto; }
+    .walert { top: 132px; width: 236px; max-height: calc(100dvh - 210px); } .wa-icon { display: none; }
+    .zoom { bottom: 12px; } .track { right: auto; bottom: 12px; width: 320px; max-height: calc(100dvh - 146px); }
+    body:not(.is-live) .player { right: 274px; }
 }
 
 /* เครื่องที่เปิดฉาก 3 มิติไม่ได้ = ตัววาด 2.5 มิติเดิม หมุนกล้องไม่ได้ */
