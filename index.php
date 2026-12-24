@@ -8,7 +8,7 @@ include 'templates/navbar.php';
 include 'templates/sidebar.php';
 
 // ปุ่ม (i) ข้างหัวข้อ → หน้าต่างที่มาของข้อมูล (เนื้อหา assets/js/home_info.js, หน้าต่าง assets/js/er_info.js)
-// Guest ไม่แสดงปุ่ม (i) และปุ่มลิงก์ไปหน้าอื่น (Real-time Monitor / ดูเวลารอ OPD / ดูหน้า ER) — ผู้ใช้กำหนด 24 ธ.ค. 2569
+// Guest ไม่แสดงปุ่ม (i) และปุ่มลิงก์ไปหน้าอื่น (Real-time Monitor / ดูเวลารอ OPD / ดูหน้า ER / ดูหน้า OPD) — ผู้ใช้กำหนด 24 ธ.ค. 2569
 $isGuest = !provider_is_logged_in();
 function home_info_btn(string $key, string $label): string
 {
@@ -219,13 +219,14 @@ $services = [
                                 <i class="fa-solid fa-calendar" aria-hidden="true"></i>
                                 <select id="hx-trend-fy" aria-label="เลือกปีงบประมาณ"></select>
                             </label>
-                            <a href="pages/opd_detail.php" class="hx-go">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            <?php if (!$isGuest): ?><a href="pages/opd_detail.php" class="hx-go">ดูหน้า OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><?php endif; ?>
                         </div>
                     </div>
                     <svg id="hx-trend" data-drill="trend" data-open aria-label="กราฟจำนวนผู้ป่วยนอกรายเดือน ปีงบประมาณที่เลือกเทียบปีก่อน"></svg>
                     <div class="hx-legend" id="hx-trend-legend"></div>
                 </section>
 
+                <?php if (!$isGuest): ?>
                 <!-- ============ รายรับตามสิทธิ รายเดือน/รายปีงบ เทียบ 2 ช่วง (api/finance_income_pttype.php · ต้อง login) ============ -->
                 <section class="glass hx-sec hx-fin" aria-labelledby="hx-fin-title">
                     <div class="hx-sec-h">
@@ -255,9 +256,11 @@ $services = [
                     </div>
                     <div class="fin-body" id="hx-fin" aria-live="polite"><p class="fin-msg">กำลังโหลด…</p></div>
                 </section>
+                <?php endif; ?>
 
                 </div>
 
+                <?php if (!$isGuest): ?>
                 <!-- ============ ผู้มารับบริการตามพื้นที่ตำบล (api/home_area.php · ต้อง login · assets/js/home_area.js) ============ -->
                 <section class="glass hx-sec hx-area" id="hx-area" aria-labelledby="hx-area-title"
                     data-geo="assets/geo/banbueng_tambon.geojson?v=<?= filemtime(__DIR__ . '/assets/geo/banbueng_tambon.geojson') ?>">
@@ -292,6 +295,17 @@ $services = [
                     </div>
                     <p class="area-note" id="hx-area-note"></p>
                 </section>
+                <?php else: ?>
+                <!-- Guest: การ์ดรายรับ + แผนที่ตำบล ต้อง login จึงรวมเป็นแถบเดียว (หน้าตา .svc-gate ใน index.css) -->
+                <section class="glass svc-gate" aria-labelledby="hx-gate-title">
+                    <span class="svc-gate-ico" aria-hidden="true"><i class="fa-solid fa-user-lock"></i></span>
+                    <div class="svc-gate-txt">
+                        <strong id="hx-gate-title">เข้าสู่ระบบเพื่อดูข้อมูลเพิ่มเติม</strong>
+                        <span>รายรับตามสิทธิการรักษา และผู้มารับบริการตามพื้นที่ตำบล</span>
+                    </div>
+                    <a class="svc-login" href="auth/provider_login.php"><i class="fa-solid fa-id-card" aria-hidden="true"></i> เข้าสู่ระบบด้วย Provider ID <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                </section>
+                <?php endif; ?>
 
             </div>
         </div>
@@ -697,6 +711,7 @@ finSync();
 let finReq = 0;   // กันคำตอบเก่ามาทับเมื่อเปลี่ยนตัวกรองเร็ว ๆ
 async function loadFinance() {
     const box = document.getElementById('hx-fin');
+    if (!box) return;   // Guest ไม่มีการ์ดนี้
     const req = ++finReq;
     try {
         const res = await fetch(`api/finance_income_pttype.php?a=${encodeURIComponent(finState.a)}&b=${encodeURIComponent(finState.b)}`);

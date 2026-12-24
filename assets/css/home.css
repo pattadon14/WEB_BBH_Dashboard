@@ -737,6 +737,13 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .08; }
 /* ---------- แนวโน้ม | รายรับ ---------- */
 /* กราฟต้องกว้าง >= 520px ในการ์ด ชื่อเดือนจึงครบ 12 เดือน (drawTrend) */
 #hx.v2 .v2-duo { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 16px; min-width: 0; }
+/* Guest: ไม่มีการ์ดรายรับ แนวโน้มเต็มกว้าง · แถบเข้าสู่ระบบ (.svc-gate) ใช้ฟอนต์ Prompt จึงตั้งขนาดเอง */
+#hx.v2 .v2-duo > :only-child { grid-column: 1 / -1; }
+#hx .svc-gate { margin: 0; }
+#hx .svc-gate-ico { background: var(--bbh-green-soft); }
+#hx .svc-gate-txt strong { font-size: 17px; }
+#hx .svc-gate-txt span { font-size: 14px; }
+#hx .svc-login { font-size: 15px; color: #fff; }
 #hx.v2 .v2-duo:has(.fin-pop:not([hidden])) { position: relative; z-index: 5; }
 #hx.v2 .v2-duo .hx-chart { display: flex; flex-direction: column; }
 #hx.v2 .hx-chart svg { flex: 1 1 280px; min-height: 280px; height: 280px; }
