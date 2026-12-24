@@ -1,6 +1,7 @@
 <?php
 /*
- * 3D Monitor ผู้ป่วยนอก (OPD) — ผัง 2.5D แบบ live / replay
+ * 3D Monitor ผู้ป่วยนอก (OPD) — ผัง 3 มิติแบบ live / replay
+ * เงื่อนไข/ตัวเลข = opd_monitor.js · ผัง = opd_monitor_layout.js · ฉาก WebGL = opd_monitor_scene.js + opd_monitor_skin.js
  * เอนจินวาดผังพอร์ตจาก flow.js ของ opd-dashboard-wnk (MIT, © 2569 นายเผด็จชัย สิงหล รพ.วังน้ำเขียว)
  */
 require_once __DIR__ . '/../auth/provider.php';
@@ -13,6 +14,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || $d > $today) {
     $d = $today;
 }
 $loggedIn = provider_is_logged_in();
+$ver = fn(string $f): string => BASE_URL . $f . '?v=' . filemtime(__DIR__ . '/../' . $f);
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -34,6 +36,7 @@ $loggedIn = provider_is_logged_in();
 </head>
 <body>
 <?php include __DIR__ . '/../templates/pdpa.php'; ?>
+<canvas id="scene" aria-hidden="true"></canvas>
 <canvas id="map" aria-label="ผังผู้ป่วยนอกแบบ 3 มิติ"></canvas>
 <div id="tip" class="tip" hidden></div>
 
@@ -65,19 +68,28 @@ $loggedIn = provider_is_logged_in();
     </div>
 </div>
 
-<section class="kpis">
-    <div class="kpi card"><button type="button" class="kopen" id="kInList" aria-label="ดูรายชื่อผู้ป่วยใน รพ." title="ดูรายชื่อ"></button><small>ผู้ป่วยใน รพ.</small><button type="button" class="kinfo" data-kinfo="kIn" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kIn">0</b><span>คน <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></div>
-    <div class="kpi card"><small>รอเฉลี่ย</small><button type="button" class="kinfo" data-kinfo="kWait" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kWait">0</b><span>นาที</span></div>
-    <div class="kpi card"><small>ความหนาแน่น</small><button type="button" class="kinfo" data-kinfo="kDens" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kDens">0%</b><em class="chip" id="kDensT">ว่าง</em></div>
-    <div class="kpi card"><small>กลับบ้านแล้ว</small><button type="button" class="kinfo" data-kinfo="kLeft" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kLeft">0</b><span>คน</span></div>
-    <div class="kpi kpi-sm card"><small>Telemed / PCU</small><button type="button" class="kinfo" data-kinfo="kPcu" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kPcu">0</b><span>ราย</span></div>
-    <div class="kpi kpi-sm card"><small>เวลาครบคู่</small><button type="button" class="kinfo" data-kinfo="kQual" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kQual">0%</b><span id="kQualSub"></span></div>
+<section class="kpis" aria-label="ตัวเลขรวม">
+    <div class="kgroup card">
+        <h2>ตอนนี้</h2>
+        <div class="kpi main"><button type="button" class="kopen" id="kInList" aria-label="ดูรายชื่อผู้ป่วยใน รพ." title="ดูรายชื่อ"></button><small>ผู้ป่วยใน รพ.</small><button type="button" class="kinfo" data-kinfo="kIn" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kIn">0</b><span>คน <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></div>
+        <div class="kpi"><small>รอเฉลี่ย</small><button type="button" class="kinfo" data-kinfo="kWait" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kWait">0</b><span>นาที</span></div>
+        <div class="kpi"><small>ความหนาแน่น</small><button type="button" class="kinfo" data-kinfo="kDens" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kDens">0%</b><em class="chip" id="kDensT">ว่าง</em></div>
+    </div>
+    <div class="kgroup card day">
+        <h2>ทั้งวัน</h2>
+        <div class="kpi"><small>กลับบ้านแล้ว</small><button type="button" class="kinfo" data-kinfo="kLeft" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kLeft">0</b><span>คน</span></div>
+        <div class="kpi kpi-sm"><small>Telemed / PCU</small><button type="button" class="kinfo" data-kinfo="kPcu" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kPcu">0</b><span>ราย</span></div>
+        <div class="kpi kpi-sm"><small>เวลาครบคู่</small><button type="button" class="kinfo" data-kinfo="kQual" aria-label="ที่มาของข้อมูล"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button><b id="kQual">0%</b><span id="kQualSub"></span></div>
+    </div>
 </section>
 
 <nav class="zoom card" aria-label="ซูม">
     <button id="zIn" title="ซูมเข้า"><i class="fa-solid fa-plus"></i></button>
     <button id="zOut" title="ซูมออก"><i class="fa-solid fa-minus"></i></button>
-    <button id="zFit" title="พอดีจอ"><i class="fa-solid fa-house"></i></button>
+    <button type="button" id="zLeft" title="หมุนซ้าย (Q) หรือคลิกขวาลาก" aria-label="หมุนซ้าย"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+    <button type="button" id="zRight" title="หมุนขวา (E)" aria-label="หมุนขวา"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+    <button type="button" id="zTop" title="มองจากด้านบน (T)" aria-label="มองจากด้านบน" aria-pressed="false"><i class="fa-regular fa-map" aria-hidden="true"></i></button>
+    <button id="zFit" title="มุมเริ่มต้น" aria-label="มุมเริ่มต้น"><i class="fa-solid fa-house"></i></button>
     <button id="zFull" title="เต็มจอ"><i class="fa-solid fa-expand"></i></button>
     <button id="zUi" title="ซ่อนเมนู (H)" aria-label="ซ่อนเมนู" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
 </nav>
@@ -153,12 +165,14 @@ $loggedIn = provider_is_logged_in();
 
 <footer class="legend card">
     <b>ผู้ป่วย</b>
-    <span><i style="background:#ec4899"></i>นัด</span>
-    <span><i style="background:#0d9488"></i>Walk-in</span>
+    <span><i style="background:#e23d86"></i>นัด</span>
+    <span><i style="background:#0c8f86"></i>Walk-in</span>
+    <span title="รอเกินเป้าของจุดนั้น"><span class="em">😤</span>เกินเป้า</span>
+    <span title="รอเกิน 1.5 เท่าของเป้า"><span class="em">😡</span>นานมาก</span>
     <b title="คนในจุด ÷ ที่นั่ง">ความหนาแน่น</b>
-    <span><i style="background:#1fa463"></i>ว่าง &lt;45%</span>
-    <span><i style="background:#f59e0b"></i>ปานกลาง</span>
-    <span><i style="background:#e5484d"></i>แน่น ≥80%</span>
+    <span><i style="background:#33b67a"></i>ว่าง &lt;45%</span>
+    <span><i style="background:#ffb020"></i>ปานกลาง</span>
+    <span><i style="background:#f0524b"></i>แน่น ≥80%</span>
 </footer>
 
 <section class="player card">
@@ -206,7 +220,28 @@ window.FLOW = {
     loggedIn: <?= $loggedIn ? 'true' : 'false' ?>
 };
 </script>
-<script src="<?= BASE_URL ?>assets/js/opd_monitor_layout.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_monitor_layout.js') ?>"></script>
-<script src="<?= BASE_URL ?>assets/js/opd_monitor.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_monitor.js') ?>"></script>
+<script type="module">
+    const load = (src) => new Promise((ok, bad) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = ok; s.onerror = () => bad(new Error(src));
+        document.head.append(s);
+    });
+    // ฉาก 3 มิติต้องมี WebGL2 และ three.js จาก CDN — ไม่ได้ภายใน 10 วินาที ใช้ผัง 2.5 มิติเดิม ตัวเลขชุดเดียวกัน
+    try {
+        if (!document.createElement('canvas').getContext('webgl2')) throw new Error('ไม่มี WebGL2');
+        window.THREE = await Promise.race([
+            import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'),
+            new Promise((_, bad) => setTimeout(() => bad(new Error('โหลด three.js ช้าเกิน 10 วินาที')), 10000))
+        ]);
+        await load('<?= $ver('assets/js/opd_monitor_skin.js') ?>');
+        await load('<?= $ver('assets/js/opd_monitor_scene.js') ?>');
+    } catch (e) {
+        console.warn('3D Monitor: ใช้ผังแบบ 2.5 มิติ —', e.message);
+        delete window.OPD_SKIN;
+        document.body.classList.add('flat-map');
+    }
+    await load('<?= $ver('assets/js/opd_monitor_layout.js') ?>');
+    await load('<?= $ver('assets/js/opd_monitor.js') ?>');
+</script>
 </body>
 </html>

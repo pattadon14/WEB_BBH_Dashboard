@@ -305,7 +305,7 @@
   // ------------------------------------------------------------------ เดินในอาคาร
   // ตาราง 0.5 หน่วยต่ออาคาร: ผนังที่วาด (WALLS) กั้นการเดินข้ามช่อง · ช่องประตูเดินผ่านได้ · ในจุดบริการ/ห้องคิดค่าเดินแพงกว่าทางเดิน
   // → คนเดินตามทางเดิน เข้าออกทางประตูห้อง ไม่ทะลุผนัง · ระยะจากทุกช่องไปเป้าหมายคำนวณครั้งเดียว (Dijkstra) แล้วจำไว้
-  var WALLS = [], NAV = {}, NAV_CS = 0.5, NAV_AREA_COST = 2.2;
+  var WALLS = [], NAV = {}, NAV_CS = 0.5, NAV_AREA_COST = 7;
   function navGrid(b) {
     if (NAV[b]) return NAV[b];
     var r = BLD[b].r, cs = NAV_CS, nx = Math.round(r[2] / cs), ny = Math.round(r[3] / cs), N = nx * ny;
@@ -315,6 +315,8 @@
     };
     for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
       g.cost[i + j * nx] = inArea(r[0] + (i + 0.5) * cs, r[1] + (j + 0.5) * cs) ? NAV_AREA_COST : 1;
+      if (navSolid(b, r[0] + (i + 0.5) * cs, r[1] + (j + 0.5) * cs)) g.cost[i + j * nx] = 90;   // โต๊ะ/เก้าอี้
+      else if (navRoom(b, r[0] + (i + 0.5) * cs, r[1] + (j + 0.5) * cs)) g.cost[i + j * nx] = 30;
     }
     // ผนังแนว x (y คงที่) กั้นการเดินลง (j → j+1) · ผนังแนว y (x คงที่) กั้นการเดินขวา (i → i+1)
     WALLS.forEach(function (w) {
@@ -441,6 +443,23 @@
       }
     }
     return null;
+  }
+  // เดินเลี่ยงเก้าอี้/โต๊ะ และถึงที่นั่งโดยไม่ตัดผ่านแถวเก้าอี้ (เดิม: เดินถึงกลางจุดแล้วตัดตรงไปที่นั่ง)
+  function navSolid(b, x, y) {
+    var hit = function (bx) { return x > bx[0] - 0.2 && x < bx[2] + 0.2 && y > bx[1] - 0.2 && y < bx[3] + 0.2; }, near = function (c) { return Math.hypot(c[0] - x, c[1] - y) < 0.42; };
+    if (PROPS.some(function (o) { if (o.t === 'chair') return near([o.x, o.y]); var d = deskParts(o); return hit(d.box) || d.pts.some(near); })) return true;
+    return areas.some(function (a) {
+      if (a.L.b !== b || x < a.x - 0.5 || x > a.x + a.w + 0.5 || y < a.y - 0.5 || y > a.y + a.d + 0.5) return false;
+      var w = Math.min(a.L.counter ? 7 : 2.8, a.w - (a.L.counter ? 2 : 1.6)), l = a.x + (a.w - w) / 2;
+      return a.chairs.some(near) || !!a.L.counter && hit([l, a.y + 0.9, l + w, a.y + 1.6]) || !!a.L.desk && hit([l, a.y + 0.9, l + w, a.y + 2]) || !!a.L.room && hit([l, a.y + a.d - 2.4, l + w, a.y + a.d - 1.3]);
+    });
+  }
+  function navRoom(b, x, y) { return areas.some(function (a) { return a.L.b === b && a.L.room && x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.d; }); }   // ห้องตรวจไม่ใช่ทางผ่าน
+  function seatLeg(p, a) {   // เปลี่ยนช่วงสุดท้ายในอาคารปลายทาง ให้เดินถึงที่นั่งของตัวเองโดยตรง
+    var r = BLD[a.L.b].r, q = p.path, i = q.length;
+    while (i > 0 && q[i - 1][0] >= r[0] - 0.01 && q[i - 1][0] <= r[0] + r[2] + 0.01 && q[i - 1][1] >= r[1] - 0.01 && q[i - 1][1] <= r[1] + r[3] + 0.01) i--;
+    var s = i ? q[i] || q[i - 1] : [p.x, p.y];
+    return q.slice(0, i ? i + 1 : 0).concat(navPath(a.L.b, s[0], s[1], p.tx, p.ty));
   }
   function navCheck() {
     var bad = [], routes = 0;
@@ -578,7 +597,7 @@
       var pos = spotPos(a, p.spot);
       p.tx = pos[0]; p.ty = pos[1];
       p.sit = p.spot < a.chairs.length;
-      if (jump) { p.x = p.tx; p.y = p.ty; p.path = null; p.a = 1; p.vis = true; }
+      if (jump) { p.x = p.tx; p.y = p.ty; p.path = null; p.a = 1; p.vis = true; } else if (p.path) p.path = seatLeg(p, a);
     });
 
     // เดินแบบนุ่มนวล: ความเร็วค่อย ๆ เร่ง/ผ่อน (ไม่กระตุก) · ใกล้จุดเลี้ยวเริ่มหันไปจุดถัดไปก่อน (มุมโค้ง) · ชะลอก่อนถึงที่นั่ง
@@ -590,7 +609,7 @@
       if (!p.vis) return;
       if (p.path && p.path.length > 1) {
         var w0 = p.path[0];
-        if (Math.hypot(w0[0] - p.x, w0[1] - p.y) < 0.3) p.path.shift();   // เลี้ยวก่อนถึงจุดเล็กน้อย (มากกว่านี้ตัดมุมขอบประตู)
+        if (Math.hypot(w0[0] - p.x, w0[1] - p.y) < 0.1) p.path.shift();   // เลี้ยวก่อนถึงจุดเล็กน้อย (มากกว่านี้ตัดมุมขอบประตู)
       }
       var tx = p.tx, ty = p.ty, last = !(p.path && p.path.length);
       if (!last) { tx = p.path[0][0]; ty = p.path[0][1]; last = p.path.length === 1 && p.leaving; }
@@ -1403,18 +1422,19 @@
   }
   // ป้ายตามระดับซูม: ไกล (< LOD_SIDE) = ชื่ออาคารบนเสาอย่างเดียว · กลาง = อาคารผู้ป่วยนอกรวมเป็นป้ายรายฝั่ง (ZONES.label)
   // อาคารอื่นแสดงรายจุด · ใกล้ (>= LOD_POINT) = ป้ายทุกจุดบริการ · กดป้ายฝั่ง = ซูมเข้าไปดูรายจุด
-  var LOD_SIDE = 6, LOD_POINT = 11;
+  // SKIN = ชุดตกแต่งของฉาก 3 มิติ (opd_monitor_skin.js) · lod = ระดับซูมที่เริ่มเห็นป้ายรายฝั่ง และใช้ป้ายรวมกับทุกอาคาร
+  var SKIN = window.OPD_SKIN || {}, LOD_SIDE = SKIN.lod || 6, LOD_POINT = 11;
   function zoneOf(a) {
-    return a.L.b === 'OPD' && ZONES.find(function (z) { var r = z.r; return a.cx > r[0] && a.cx < r[0] + r[2] && a.cy > r[1] && a.cy < r[1] + r[3]; });
+    return (a.L.b === 'OPD' || SKIN.lod) && ZONES.find(function (z) { var r = z.r; return a.cx > r[0] && a.cx < r[0] + r[2] && a.cy > r[1] && a.cy < r[1] + r[3]; });
   }
   function sideLabel(z, fs) {
     var n = 0, rank = { ok: 0, mid: 1, high: 2 }, lv = 'ok';
     areas.forEach(function (a) {
-      if (zoneOf(a) !== z) return;
+      if (z.b ? a.L.b !== z.b : zoneOf(a) !== z) return;   // z.b = ป้ายรวมทั้งอาคาร
       n += a.n;
       if (a.n && isWait(a) && a.lv && rank[a.lv] > rank[lv]) lv = a.lv;   // สีป้าย = จุดที่แย่ที่สุดในฝั่ง
     });
-    var g = z.lbl = z.lbl || { L: {}, zoomTo: function () { focusXY(z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2, LOD_POINT + 3); } };
+    var g = z.lbl = z.lbl || { L: {}, zoomTo: function () { focusXY(z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2, z.k || LOD_POINT + 3); } };
     g.lv = lv;
     var cnt = n + ' คน', nw = textW('500 ' + fs + 'px Kanit, sans-serif', z.label), cw = textW('600 ' + (fs - 2) + 'px Kanit, sans-serif', cnt) + 12;
     var h = fs + 8, p = P(z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2, 1.2);
@@ -1427,9 +1447,9 @@
     var boxes = [];
     if (cam.k < LOD_SIDE) { labels = []; return; }
     var sides = cam.k < LOD_POINT;
-    if (sides) ZONES.forEach(function (z) { if (z.label) { var sb = sideLabel(z, fs); if (inView([sb.ax, sb.ay])) boxes.push(sb); } });
+    if (sides) ZONES.forEach(function (z) { if (z.label && !(z.lod && (cam.k < z.lod[0] || cam.k >= z.lod[1]))) { var sb = sideLabel(z, fs); if (inView([sb.ax, sb.ay])) boxes.push(sb); } });
     areas.forEach(function (a) {
-      if (sides && zoneOf(a)) return;                // ระดับกลาง: จุดในอาคารผู้ป่วยนอกรวมไว้ที่ป้ายฝั่ง
+      if (sides && (zoneOf(a) || (SKIN.lod && !a.n))) return;                // ระดับกลาง: จุดในอาคารผู้ป่วยนอกรวมไว้ที่ป้ายฝั่ง
       if (a.L.room && cam.k < 16) return;            // ห้องตรวจ: ป้ายเมื่อซูมเข้า (ยอดรวมอยู่ที่ ห้องตรวจแพทย์)
       if (W < 900 && cam.k < 10 && !(a.n + roomsIn(a))) return;   // จอแคบ: ป้ายเฉพาะจุดที่มีคน จนกว่าจะซูมเข้า
       if (a.L.front && !a.n && !roomsIn(a)) return;   // หน้าห้องที่ไม่มีใครรอและไม่มีใครตรวจ
@@ -1441,6 +1461,14 @@
       b.x = Math.max(6, Math.min(W - b.w - 6, p[0] - b.w / 2)); b.y = p[1] - b.h - 6;   // ไม่ล้นขอบจอ
       boxes.push(b);
     });
+    if (SKIN.place) {   // จัดป้ายให้อยู่กลางพื้นที่ของจุด
+      labels = SKIN.place(boxes, P, labelTop);
+      labels.forEach(function (b) {
+        if (b.moved) { ctx.strokeStyle = 'rgba(15,61,51,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.ax, b.y + b.h / 2); ctx.lineTo(b.ax, b.ay); ctx.stroke(); }
+        renderLabel(b, fs);
+      });
+      return;
+    }
     boxes.sort(function (p, q) { return q.ay - p.ay; });
     var placed = [];
     boxes.forEach(function (b) {
@@ -2709,6 +2737,25 @@
     }
     requestAnimationFrame(frame);
   }
+
+  // ฉาก 3 มิติ (opd_monitor_scene.js) แทนกล้องและตัววาดด้านบน · ไม่ได้โหลด (เครื่องไม่มี WebGL2 / โหลด three.js ไม่ได้) = ใช้ตัววาด 2.5 มิติเดิม
+  if (window.OPD_SCENE) window.OPD_SCENE({
+    cam: cam, state: state, people: people, ctx: ctx, map: canvas, tlc: tlc, tctx: tctx,
+    BLD: BLD, ZONES: ZONES, AISLES: AISLES, DECOR: DECOR, PROPS: PROPS, LINKS: LINKS, ROADS: ROADS, RING: RING, ISLAND: ISLAND,
+    NODES: NODES, EDGES: EDGES, navPath: navPath, seatLeg: seatLeg, route: route, wallHit: wallHit,
+    LANES: LANES, WALKS: WALKS, SITE: SITE, GATE: GATE, TREES: TREES, LAMPS: LAMPS, DENS: DENS, PANTS: PANTS,
+    get areas() { return areas; }, get walls() { return WALLS; }, get W() { return W; }, get H() { return H; }, get DPR() { return DPR; },
+    get occ() { return occ; }, get TL() { return [TL0, TL1]; }, get hover() { return hover; }, get hoverArea() { return hoverArea; }, get tapArea() { return tapArea; },
+    visit: function (id) { return visitById[id]; }, stopZoom: function () { zoomGoal = null; },
+    daylight: daylight, deskParts: deskParts, staffOn: staffOn, bldLit: bldLit, shirtOf: shirtOf, parked: parked, isWait: isWait, focused: focused,
+    doctorsIn: doctorsIn, roomsServed: roomsServed, textW: textW, labelName: labelName, drawLabels: drawLabels, labelAt: labelAt, pick: pick,
+    seePeople: function (a) { lodA.people = a; },   // มองไกลไม่เห็นหุ่น ก็ชี้ไม่โดน (pick)
+    areaPopup: areaPopup, hhmm: hhmm, maxT: maxT, buildStatics: buildStatics,
+    use: function (o) {
+      P = o.P; fit = o.fit; zoomAt = o.zoomAt; focusXY = o.focusXY; followCam = o.followCam; draw = o.draw; buildStatics = o.buildStatics;
+      measureLabel = o.measureLabel; renderLabel = o.renderLabel; drawTimeline = o.drawTimeline;
+    }
+  });
 
   window.addEventListener('resize', resize);
   resize();

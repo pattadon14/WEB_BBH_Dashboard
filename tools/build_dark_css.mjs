@@ -173,7 +173,7 @@ for (const f of readdirSync(join(ROOT, 'assets/css')).filter(f => f.endsWith('.c
 const codeFiles = [
     'templates/header.php', 'index.php',
     ...readdirSync(join(ROOT, 'pages')).filter(f => f.endsWith('.php') && f !== 'opd_monitor.php').map(f => 'pages/' + f),
-    ...readdirSync(join(ROOT, 'assets/js')).filter(f => f.endsWith('.js') && f !== 'opd_monitor.js').map(f => 'assets/js/' + f),
+    ...readdirSync(join(ROOT, 'assets/js')).filter(f => f.endsWith('.js') && !/^opd_monitor(_scene|_skin)?\.js$/.test(f)).map(f => 'assets/js/' + f),
 ];
 const inline = new Map();   // style="…" ที่มีสี → กฎ [style*="…"]
 for (const f of codeFiles) {

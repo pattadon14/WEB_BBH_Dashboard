@@ -709,3 +709,46 @@ tr:hover > td > .golink { color: var(--g); }
     border: 1px solid #e3ebe6;
     object-fit: contain;
 }
+
+/* =========================================================
+   การ์ดจัดกลุ่ม (24 ธ.ค. 2569) — ซ้ายบน: "ตอนนี้" กับ "ทั้งวัน" · ขวาบน: เวลา + เมนู อยู่การ์ดเดียวกัน
+========================================================= */
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+.card { border-color: rgba(25, 135, 84, .1); }
+
+.kpis { display: flex; gap: 10px; width: auto; max-width: calc(100% - 424px); }
+.kgroup { display: flex; align-items: stretch; padding: 8px 6px 8px 0; }
+.kgroup h2 { display: grid; place-items: center; margin: 0; padding: 0 12px 0 14px; color: var(--g); font-size: .84rem; font-weight: 600; line-height: 1.25; text-align: center; }
+.kgroup .kpi { min-width: 104px; padding: 0 12px 0 14px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.kgroup .kpi.main { min-width: 128px; }
+.kgroup .kpi.main b { font-size: 2rem; line-height: 1.1; }
+.kgroup .kinfo { top: -4px; right: 0; }
+.kopen { inset: -6px 0; border-radius: 12px; }
+
+/* เวลาและเมนู = การ์ดเดียว (สองส่วนต่อกัน) */
+.clockcard { border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: none; }
+.menu { top: 76px; border-top-color: var(--line); border-radius: 0 0 16px 16px; }
+.panel { top: 150px; max-height: calc(100vh - 150px - var(--pb, 128px)); }
+body.is-live .panel { max-height: calc(100vh - 162px); }
+.ui-off .clockcard { border-radius: 16px; }
+
+.walert { top: 152px; }
+.zoom button { height: 34px; }
+.zoom button:nth-child(3), .zoom button:nth-child(6) { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+#timeline { height: 56px; cursor: ew-resize; }
+.legend .em { margin-right: 3px; font-size: 1rem; }
+
+@media (max-width: 1500px) { .kgroup .kpi { min-width: 0; padding: 0 9px; } .kgroup .kpi.main { min-width: 104px; } .kgroup h2 { padding: 0 8px 0 10px; } #kQualSub { display: none; } }
+@media (max-width: 1250px) { .kgroup.day .kpi-sm { display: none; } .legend { display: none; } }
+@media (max-width: 1150px) { .kpis { gap: 6px; } .kgroup .kpi { min-width: 78px; } }
+@media (max-width: 900px) {
+    .kpis { right: 12px; gap: 5px; max-width: none; } .kgroup .kpi small { padding-right: 0; overflow: visible; font-size: .76rem; } .kgroup { flex: 1 1 auto; padding: 6px 0; } .kgroup.day { flex: 0 0 auto; } .kgroup h2 { display: none; }
+    .kgroup .kpi { flex: 1 1 auto; padding: 0 8px; } .kgroup .kpi:nth-child(2) { border-left: 0; } .kgroup .kpi.main { min-width: 0; } .kgroup .kpi.main b { font-size: 1.35rem; } .kgroup .kinfo { display: none; }
+    .clockcard { border: 1px solid var(--line); border-radius: 16px; } .menu { top: 186px; border-radius: 16px; } .walert { top: 186px; }
+    .panel, body.is-live .panel { top: auto; max-height: 72dvh; }
+    .zoom { top: auto; right: 12px; bottom: calc(var(--pb, 90px) + 6px); left: auto; } .zoom button { width: 44px; height: 42px; }
+    .zoom #zLeft, .zoom #zRight, .zoom #zTop, .zoom #zFit { display: block; } .zoom button:nth-child(3) { border-top: 0; }
+}
+
+/* เครื่องที่เปิดฉาก 3 มิติไม่ได้ = ตัววาด 2.5 มิติเดิม หมุนกล้องไม่ได้ */
+.flat-map #scene, .flat-map #zLeft, .flat-map #zRight, .flat-map #zTop { display: none !important; }
