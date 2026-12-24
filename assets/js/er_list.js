@@ -50,8 +50,8 @@ window.erList = (function () {
         refer_all: ['arrival', ['ref_dir', 'In / Out', NW], ['ref_place', 'รับจาก / ส่งไป', { display: shortHosp, max: '10em' }]]
     };
     // ช่อง "ตอนนี้": ยังไม่มีผลจำหน่าย → แสดงเวลาที่อยู่ใน ER แล้ว (ชม.:นาที) แทน
-    const STAY_COL = ['dch', ['stay', 'อยู่มาแล้ว', { nowrap: true, display: m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} ชม.` }]];
-    ['now_in', 'now_l12', 'now_wait', 'now_over'].forEach(k => { DEST_COL[k] = STAY_COL; });
+    const STAY_COL = ['dch', ['now_step', 'ขั้นตอนนี้', { max: '14em' }], ['stay', 'อยู่มาแล้ว', { nowrap: true, display: m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} ชม.` }]];
+    ['now_in', 'now_l12', 'now_wait', 'now_over', 'now_step'].forEach(k => { DEST_COL[k] = STAY_COL; });
     const withDest = (list, type) => DEST_COL[type] ? list.flatMap(c => c[0] === DEST_COL[type][0] ? DEST_COL[type].slice(1) : [c]) : list;
     // Export: ค่าเต็ม หน่วยอยู่ที่หัวคอลัมน์ แยกรหัส/ชื่อโรค
     const EXPORT_COLS = [

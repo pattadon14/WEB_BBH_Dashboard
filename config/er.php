@@ -120,6 +120,30 @@ define('ER_D2D_SRC', [
          AND (x.rxdate::date + x.rxtime) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes')",
 ]);
 define('ER_D2D_SQL', 'LEAST(' . implode(', ', ER_D2D_SRC) . ')');   // LEAST ข้าม NULL · ไม่มีเวลาเลย = NULL
+// ---- ผู้ป่วยที่อยู่ใน ER ตอนนี้ อยู่ขั้นไหน (1 ราย = 1 สถานะ รวมกันเท่ายอด "อยู่ใน ER ตอนนี้") — ใช้ใน api/er_los.php และ api/er_visit_list.php
+// ดูจากขั้นที่ไปไกลสุดก่อน: ลงผล/Admit/Refer แล้วแต่ยังไม่ลงเวลาออก → ยังรอผล Lab → มีใบสั่งแต่แพทย์ยังไม่กดเริ่มตรวจ → ผล Lab ครบ → ที่เหลือ
+// รอ X-ray แยกไม่ได้ (HOSxP ไม่บันทึกเวลาถ่าย/อ่านผล) จึงรวมอยู่ใน treat / result
+const ER_NOW_STEP = [
+    'unseen'  => 'ยังไม่พบแพทย์',
+    'ordered' => 'มีใบสั่งตรวจ/ยา แพทย์ยังไม่กดเริ่มตรวจ',
+    'lab'     => 'รอผล Lab',
+    'result'  => 'ผล Lab ครบแล้ว ยังไม่ลงผลจำหน่าย',
+    'treat'   => 'แพทย์ตรวจแล้ว กำลังรักษา / สังเกตอาการ',
+    'admit'   => 'Admit แล้ว รอย้ายเข้าหอ',
+    'refer'   => 'ส่งต่อแล้ว รอออกเดินทาง',
+    'done'    => 'ลงผลแล้ว รอออกจาก ER',
+];
+define('ER_NOW_STEP_SQL', "CASE
+        WHEN (" . ER_D2D_SQL . ") IS NULL THEN 'unseen'
+        WHEN (" . ER_DCH_SQL . ") = 3 THEN 'admit'
+        WHEN (" . ER_DCH_SQL . ") = 2 THEN 'refer'
+        WHEN e.er_dch_type IS NOT NULL THEN 'done'
+        WHEN EXISTS (SELECT 1 FROM lab_head x WHERE x.vn = e.vn AND (x.order_date::date + x.order_time) >= e.enter_er_time
+                      AND COALESCE(x.confirm_report, '') <> 'Y') THEN 'lab'
+        WHEN " . ER_D2D_SRC['doc'] . " IS NULL THEN 'ordered'
+        WHEN EXISTS (SELECT 1 FROM lab_head x WHERE x.vn = e.vn AND (x.order_date::date + x.order_time) >= e.enter_er_time) THEN 'result'
+        ELSE 'treat'
+    END");
 // เป้าหมายเวลาพบแพทย์ (นาที) ตามระดับ — ระดับ 1–2 ไม่เกิน 5 นาที (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 const ER_D2D_TARGET = [1 => 5, 2 => 5, 3 => 30, 4 => 60, 5 => 120];
 const ER_D2D_TARGET_LABEL = [1 => '≤ 5 นาที', 2 => '≤ 5 นาที', 3 => '≤ 30 นาที', 4 => '≤ 60 นาที', 5 => '≤ 120 นาที'];

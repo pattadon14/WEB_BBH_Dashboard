@@ -130,12 +130,18 @@ include '../templates/sidebar.php';
                                 <b class="er-kpi-num" id="er-now-over">—</b>
                                 <span class="er-kpi-sub">ราย</span>
                             </div>
-                            <div class="er-kpi er-k7" data-drill="now_in" title="Median ของเวลาตั้งแต่เข้า ER ถึงตอนนี้ คิดจากผู้ป่วยที่ยังอยู่ใน ER">
-                                <span class="er-kpi-label"><i class="fa-solid fa-clock" aria-hidden="true"></i>อยู่มาแล้ว (Median)</span>
-                                <b class="er-kpi-num" id="er-now-med">—</b>
-                                <span class="er-kpi-sub">ชม.:นาที, นานสุด <b id="er-now-long">—</b></span>
+                            <div class="er-kpi er-k7" data-drill="now_in" title="เวลาตั้งแต่เข้า ER ถึงตอนนี้ ของคนที่อยู่นานที่สุด และค่ากลาง (Median) ของทุกคนที่อยู่ตอนนี้">
+                                <span class="er-kpi-label"><i class="fa-solid fa-clock" aria-hidden="true"></i>อยู่นานสุด</span>
+                                <b class="er-kpi-num" id="er-now-long">—</b>
+                                <span class="er-kpi-sub">ชม.:นาที, Median <b id="er-now-med">—</b></span>
                             </div>
                         </div>
+                    </div>
+                    <!-- ผู้ที่อยู่ใน ER ตอนนี้อยู่ขั้นไหน: รวมกันเท่าช่อง "อยู่ใน ER ตอนนี้" (ER_NOW_STEP ใน config/er.php · er_summary.js สร้าง) -->
+                    <div class="er-steps" id="er-steps" hidden>
+                        <h3 class="er-h3">ผู้ป่วยใน ER ตอนนี้ อยู่ขั้นไหน</h3>
+                        <div class="er-mix-bar" id="er-steps-bar" aria-hidden="true"></div>
+                        <div class="er-steps-list" id="er-steps-list"></div>
                     </div>
                 </section>
 
@@ -149,7 +155,7 @@ include '../templates/sidebar.php';
                                 <p class="er-sec-sub">เข้า ER ถึงเหตุการณ์แรก: แพทย์กดเริ่มตรวจ / สั่ง Lab / X-ray / ยา</p>
                             </div>
                         </header>
-                        <div class="er-rows-head" aria-hidden="true"><span>ระดับ</span><span>เป้า</span><span>Median</span><span>ทันเป้า</span></div>
+                        <div class="er-rows-head" aria-hidden="true"><span>ระดับ</span><span>เป้า</span><span>Median</span><span><i class="er-seg-key is-pass"></i>ทันเป้า <i class="er-seg-key is-fail"></i>ไม่ทัน</span></div>
                         <div class="er-rows" id="er-d2d-grid" aria-live="polite"></div>
                         <p class="er-note" id="er-d2d-note">กำลังโหลดข้อมูล…</p>
                     </section>
@@ -162,7 +168,7 @@ include '../templates/sidebar.php';
                                 <p class="er-sec-sub">ทุกแถวเริ่มนับจากเวลาเข้า ER</p>
                             </div>
                         </header>
-                        <div class="er-rows-head" aria-hidden="true"><span>นับถึง</span><span>เกณฑ์</span><span>Median</span><span>เกินเกณฑ์</span></div>
+                        <div class="er-rows-head" aria-hidden="true"><span>นับถึง</span><span>เกณฑ์</span><span>Median</span><span><i class="er-seg-key is-pass"></i>ผ่าน <i class="er-seg-key is-fail"></i>ไม่ผ่าน</span></div>
                         <div class="er-rows" id="er-los-grid"></div>
                         <p class="er-note" id="er-los-note">กำลังโหลดข้อมูล…</p>
                     </section>

@@ -3,7 +3,7 @@
 /*
  * สถานะ ER ตอนนี้ + ระยะเวลาอยู่ใน ER (LOS) — ?date=YYYY-MM-DD (ค่าเริ่มต้นวันนี้) · นิยามใน config/er.php
  * now (เฉพาะวันนี้): อยู่ใน ER = ยังไม่มี leave_datetime + cur_dep เป็นแผนก ER + เข้า ER ภายใน 24 ชม.
- *   waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · median / longest = นาทีที่อยู่มาแล้ว ค่ากลาง / นานสุดของผู้ที่อยู่ตอนนี้
+ *   steps = แต่ละรายอยู่ขั้นไหน (ER_NOW_STEP รวมกันเท่า in_er) · waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · median / longest = นาทีที่อยู่มาแล้ว ค่ากลาง / นานสุดของผู้ที่อยู่ตอนนี้
  * los: visit ที่ ER คัดกรองแล้ว ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) และ Black (ER_NOT_BLACK_SQL) · avg / median เฉพาะรายที่มี leave_datetime
  * admit / refer (หน้าเว็บแสดง Median): median = เข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลาในใบส่งต่อใบแรก (referout.refer_date + refer_time)
  *   leave_median = ถึงออกจากห้อง ER (leave_datetime) ของผู้ป่วยกลุ่มเดียวกัน · total = ทุกราย n / leave_n = ที่มีเวลานั้น
@@ -13,7 +13,7 @@
 
 require_once '../config/cache.php';
 date_default_timezone_set('Asia/Bangkok');
-api_cache_by_date('er_los_v2', 60);
+api_cache_by_date('er_los_v3', 60);
 require_once '../config/database.php';
 require_once '../config/er.php';
 
@@ -78,9 +78,9 @@ try {
 
     if ($date === $today) {
         $level = ER_LEVEL_SQL;
-        $d2d   = ER_D2D_SQL;
+        $step  = ER_NOW_STEP_SQL;
         $st = $conn->prepare("
-            SELECT $level AS lvl, $d2d AS d2d,
+            SELECT $level AS lvl, $step AS step,
                    (EXTRACT(EPOCH FROM (LOCALTIMESTAMP - e.enter_er_time)) / 60)::integer AS stay
             FROM er_regist e
             JOIN ovst o                    ON o.vn = e.vn
@@ -91,10 +91,10 @@ try {
         ");
         $st->execute([':d' => $date]);
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
-        $waiting = 0;
+        $steps = array_fill_keys(array_keys(ER_NOW_STEP), 0);
         $l12 = 0;
         foreach ($rows as $r) {
-            $waiting += $r['d2d'] === null ? 1 : 0;
+            $steps[$r['step']]++;
             $l12 += in_array((int)$r['lvl'], [1, 2], true) ? 1 : 0;
         }
         $stays = array_map(fn($r) => (int)$r['stay'], $rows);
@@ -103,7 +103,8 @@ try {
         $out['now'] = [
             'in_er'   => count($rows),
             'l12'     => $l12,
-            'waiting' => $waiting,
+            'waiting' => $steps['unseen'],
+            'steps'   => array_map(fn($k) => ['key' => $k, 'name' => ER_NOW_STEP[$k], 'n' => $steps[$k]], array_keys($steps)),
             'over4h'  => count(array_filter($stays, fn($m) => $m > 240)),
             'over2h'  => count(array_filter($stays, fn($m) => $m > 120)),   // การ์ดหน้าแรก: เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม.
             'median'  => $c ? (int)round(($stays[intdiv($c - 1, 2)] + $stays[intdiv($c, 2)]) / 2) : null,

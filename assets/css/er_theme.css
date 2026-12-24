@@ -133,6 +133,24 @@
 .er-theme .er-kpi-sub b { color: var(--er-on-mast); font-variant-numeric: tabular-nums; }
 :root .er-theme #er-summary .er-kpi[data-drill]:focus-visible { outline: 3px solid var(--er-ink-text); outline-offset: 2px; }
 
+/* ผู้ป่วยใน ER ตอนนี้อยู่ขั้นไหน: แถบสัดส่วน + ปุ่มรายขั้น (มีข้อความกำกับทุกสี) */
+:root .er-theme { --st-unseen: #b42318; --st-ordered: #c2410c; --st-lab: #ca8a04; --st-result: #2563a8; --st-treat: #157347; --st-admit: #7e2fc4; --st-refer: #0f766e; --st-done: #64748b; }
+.er-theme .er-step-unseen { background: var(--st-unseen); } .er-theme .er-step-ordered { background: var(--st-ordered); }
+.er-theme .er-step-lab { background: var(--st-lab); }       .er-theme .er-step-result { background: var(--st-result); }
+.er-theme .er-step-treat { background: var(--st-treat); }   .er-theme .er-step-admit { background: var(--st-admit); }
+.er-theme .er-step-refer { background: var(--st-refer); }   .er-theme .er-step-done { background: var(--st-done); }
+.er-theme .er-steps { margin-top: 14px; }
+.er-theme .er-steps[hidden] { display: none; }
+.er-theme .er-steps .er-h3 { margin-bottom: 0; font-size: 1.2rem; }
+.er-theme .er-steps-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.er-theme .er-step-chip {
+    min-height: 36px; padding: 4px 14px; border: 1px solid var(--er-card-line); border-radius: 10px;
+    background: var(--er-page-bg); color: var(--er-ink-text); font: inherit; font-size: 1.12rem; text-align: left; cursor: pointer;
+}
+.er-theme .er-step-chip b { margin-left: 4px; color: var(--er-text); font-size: 1.25em; font-variant-numeric: tabular-nums; }
+.er-theme .er-step-chip:hover { background: var(--er-wash); border-color: var(--er-solid); }
+:root .er-theme .er-step-chip:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+
 /* ---------- 2–3 ตารางเวลา (Door-to-Doctor / LOS · er_summary.js row()) — หัวตารางแดง ---------- */
 .er-theme .er-rows-head, .er-theme .er-row {
     display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.6fr); gap: 16px; align-items: center;
@@ -170,9 +188,23 @@
 .er-theme .er-fit-num b { font-size: 1.7rem; line-height: 1; color: var(--er-ink-text); font-variant-numeric: tabular-nums; }
 .er-theme .er-fit-num.is-bad :is(b, i) { color: var(--er-text); }
 .er-theme .er-fit-num i { font-size: .8em; }
-.er-theme .er-fit-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.er-theme .er-fit-bar .er-meter { flex: 1; min-width: 30px; }
-.er-theme .er-fit-bar small { font-variant-numeric: tabular-nums; }
+.er-theme .er-fit-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.er-theme .er-fit-bar small { flex: none; font-variant-numeric: tabular-nums; }
+.er-theme .er-seg + small { width: 58px; text-align: right; }   /* กว้างคงที่ แท่งจึงยาวเท่ากันทุกแถว */
+/* แท่งสัดส่วนผ่าน / ไม่ผ่าน: ตัวเลข = จำนวนราย · สองสีทึบ ตัวอักษรขาวผ่าน 5.9:1 ใช้ค่าเดียวกันทั้งโหมดสว่างและมืด */
+:root .er-theme { --er-seg-pass: #157347; --er-seg-fail: #b42318; }
+.er-theme .er-seg { flex: 1; display: flex; gap: 2px; height: 22px; min-width: 40px; border-radius: 6px; overflow: hidden; }
+.er-theme .er-seg span { flex-basis: 0; min-width: 24px; text-align: center; color: var(--er-on-solid); font-weight: 700; font-size: 1.05rem; line-height: 22px; font-variant-numeric: tabular-nums; }
+.er-theme .er-seg .is-pass, .er-theme .er-seg-key.is-pass { background: var(--er-seg-pass); }
+.er-theme .er-seg .is-fail, .er-theme .er-seg-key.is-fail { background: var(--er-seg-fail); }
+.er-theme .er-seg-key { display: inline-block; width: 12px; height: 12px; margin: 0 5px 0 0; border: 1px solid var(--er-on-solid); border-radius: 3px; vertical-align: -1px; }
+.er-theme .er-seg-key.is-fail { margin-left: 8px; }
+/* สองการ์ดใช้แถวชุดเดียวกัน (subgrid): หัวการ์ด หัวตาราง 5 แถว และหมายเหตุ อยู่ระนาบเดียวกันเสมอ แม้ข้อความบางช่องขึ้นสองบรรทัด */
+@media (min-width: 1200px) {
+    .er-theme .er-fit { row-gap: 0; }
+    .er-theme .er-fit .er-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-row: span 8; grid-template-rows: subgrid; }
+    .er-theme .er-fit .er-rows { display: contents; }
+}
 .er-theme .er-fit .er-note { margin-top: 8px; }
 
 /* ---------- 4–7 การ์ดผู้ป่วยของวันที่เลือก: รายการแบบแถว ---------- */
@@ -305,14 +337,12 @@
 @media (max-width: 1399.98px) {
     .er-theme .er-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .er-theme .er-chart-third { grid-column: span 3; }
-    .er-theme .er-fit .er-meter { display: none; }   /* ช่องแคบเหลือที่แค่ตัวเลข (จอเล็กกว่า 1200 เรียงทีละการ์ด แสดงแถบได้) */
     .er-theme .er-cols:has(.er-col-dch) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .er-theme .er-col-dch { grid-column: 1 / -1; }
     .er-theme .er-chart-third:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1199.98px) {
     .er-theme .er-split, .er-theme .er-charts, .er-theme .er-refer { grid-template-columns: minmax(0, 1fr); }
-    .er-theme .er-fit .er-meter { display: block; }
     .er-theme .er-charts .er-chart { grid-column: 1 / -1; }   /* span 2/3 ในกริด 1 ช่องจะสร้างคอลัมน์เกินขึ้นมา */
     .er-theme :is(.er-cols, .er-cols:has(.er-col-dch)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -73,10 +73,11 @@ $FILTERS = [
     'now_in'        => 'TRUE',
     'now_l12'       => 'x.lvl IN (1, 2)',
     'now_wait'      => 'TRUE',               // กรองต่อใน PHP: ยังไม่มีเวลาพบแพทย์ (d2d = null) แบบเดียวกับ er_los.php
+    'now_step'      => 'x.now_step = :v',   // แถบสถานะผู้ป่วยใน ER ตอนนี้ (ER_NOW_STEP)
     'now_over'      => 'x.stay > 120',   // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 ];
 // ค่าประกอบของ type ที่มี :v (ตรวจรูปแบบก่อน bind)
-$V_RULES = ['lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
+$V_RULES = ['lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'now_step' => '/^(' . implode('|', array_keys(ER_NOW_STEP)) . ')$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
 
 $type = (string)($_GET['type'] ?? '');
 $v = (string)($_GET['v'] ?? '');
@@ -96,6 +97,7 @@ $ipdRef = ER_IPD_REFER_SQL;
 // ขอบเขตแถว: รายการ "ตอนนี้" = ยังไม่ออกจาก ER (ไม่มี leave_datetime) อยู่แผนก ER และเข้า ER ภายใน 24 ชม. — ชุดเดียวกับ api/er_los.php
 $isNow = strncmp($type, 'now_', 4) === 0;
 $deps  = ER_DEPCODES;
+$step  = $isNow ? ER_NOW_STEP_SQL : 'NULL::text';
 $scope = $isNow
     ? "e.vstdate >= CURRENT_DATE - 1
               AND e.enter_er_time BETWEEN LOCALTIMESTAMP - interval '24 hours' AND LOCALTIMESTAMP
@@ -114,7 +116,7 @@ try {
     $sql = "
         SELECT x.hn, x.name, x.age, x.enter_at, x.lvl, x.pt AS pt_code, x.arrival, x.dch, x.dch_name,
                x.pdx, x.diag_th, x.diag_en, x.d2d, x.admit_ward, x.refer_to, x.refer_from, x.refer_in,
-               x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer, x.leave_name
+               x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer, x.leave_name, x.now_step
         FROM (
             SELECT
                 $level                                          AS lvl,
@@ -152,7 +154,8 @@ try {
                 rfq.name                                        AS ipd_reason,
                 rq.transfer                                     AS ipd_transfer,
                 e.er_leave_status_id                            AS leave_id,
-                ls.er_leave_status_name                         AS leave_name
+                ls.er_leave_status_name                         AS leave_name,
+                $step                                           AS now_step
             FROM er_regist e
             LEFT JOIN ovst o               ON o.vn = e.vn
             LEFT JOIN vn_stat v            ON v.vn = e.vn
@@ -176,7 +179,7 @@ try {
     $st = $conn->prepare($sql);
     $params = $isNow ? [] : [':d1' => $d1, ':d2' => $d2];
     if (isset($V_RULES[$type])) {
-        $params[':v'] = $type === 'pdx' ? $v : (int)$v;
+        $params[':v'] = in_array($type, ['pdx', 'now_step'], true) ? $v : (int)$v;
     }
     $st->execute($params);
 
@@ -188,6 +191,7 @@ try {
             : ($dchCode === null ? 'ยังไม่ลงผล' : ($r['dch_name'] ?: 'รหัส ' . $dchCode)));
         unset($r['dch_name']);
         $r['leave_name'] = $r['leave_name'] ?? 'ยังไม่ลงสถานะ';
+        $r['now_step'] = ER_NOW_STEP[$r['now_step']] ?? null;
         $tgt = ER_D2D_TARGET[(int)$r['lvl']] ?? null;   // เป้าตามระดับ (ไม่มีระดับ/Black = ไม่ตัดสิน)
         $r['d2d_ok'] = $tgt === null || $r['d2d'] === null ? null : (int)$r['d2d'] <= $tgt;
         $r['lvl'] = $r['lvl'] === null ? 'ไม่ระบุ' : ((int)$r['lvl'] === 6 ? 'Black' : 'ระดับ ' . (int)$r['lvl']);

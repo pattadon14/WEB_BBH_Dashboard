@@ -90,15 +90,16 @@
     const min = n => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
     const hm = m => m === null ? '—' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
-    /* แถวเวลา 1 บรรทัด (Door-to-Doctor / Length of Stay): ชื่อ | เกณฑ์ | Median | แถบสัดส่วน a จาก b
+    /* แถวเวลา 1 บรรทัด (Door-to-Doctor / Length of Stay): ชื่อ | เกณฑ์ | Median | แท่งสัดส่วน ผ่าน (เขียว) / ไม่ผ่าน (แดง) จาก n ราย
      * drill = กดดูรายชื่อ (แถวสร้างหลัง bbhDrill.bind จึงใส่ role/tabindex เอง — การคลิกจับที่ #er-summary อยู่แล้ว) */
     const fitRow = o => {
-        const late = o.median !== null && o.median > o.target;
+        const late = o.median !== null && o.median > o.target, fail = o.n - o.pass;
+        const seg = (n, cls) => n ? `<span class="${cls}" style="flex-grow:${n}">${fmt(n)}</span>` : '';
         return `<div class="er-row ${o.cls || ''}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0" title="คลิกเพื่อดูรายชื่อ"` : ''}>
             <div class="er-fit-key">${o.icon}<span>${o.key}</span></div>
             <small class="er-fit-goal">≤ ${o.target} นาที</small>
             <div class="er-fit-num${late ? ' is-bad' : ''}">${o.median === null ? '<b>—</b>' : `<b>${min(o.median)}</b> <small>นาที</small>${late ? ' <i class="fa-solid fa-circle-exclamation" title="Median เกินเกณฑ์" role="img" aria-label="เกินเกณฑ์"></i>' : ''}`}</div>
-            <div class="er-fit-bar">${o.n ? `<div class="er-meter ${o.bar(late)}" aria-hidden="true"><span style="width:${pct(o.part, o.n)}%"></span></div><small>${fmt(o.part)} จาก ${fmt(o.n)} (${pct(o.part, o.n)}%)</small>` : `<small>${o.none}</small>`}</div>
+            <div class="er-fit-bar">${o.n ? `<div class="er-seg" role="img" aria-label="ผ่าน ${fmt(o.pass)} ราย ไม่ผ่าน ${fmt(fail)} ราย">${seg(o.pass, 'is-pass')}${seg(fail, 'is-fail')}</div><small>ผ่าน ${pct(o.pass, o.n)}%</small>` : `<small>${o.none}</small>`}</div>
         </div>`;
     };
 
@@ -118,7 +119,7 @@
         grid.innerHTML = data.items.map(it => fitRow({
             cls: 'er-tri-' + it.level, drill: it.n ? 'lvl:' + it.level : null,
             icon: `<span class="er-ico er-lvl-chip" aria-hidden="true">${it.level}</span>`, key: `<span class="visually-hidden">ระดับ ${it.level} </span>${window.ER_LEVEL_NAME[it.level]}`,
-            target: it.target, median: it.median, part: it.within, n: it.timed, bar: late => late ? 'is-bad' : 'is-good',
+            target: it.target, median: it.median, pass: it.within, n: it.timed,
             none: it.n ? 'ยังไม่มีเวลาพบแพทย์' : 'ไม่มีผู้ป่วย'
         })).join('');
         const all = f => data.items.reduce((s, it) => s + f(it), 0), t = all(it => it.timed);
@@ -138,6 +139,7 @@
         if (my !== seq) return;
         window.BBH_ER.now = data.now;
         $('er-now').hidden = !data.now;
+        $('er-steps').hidden = !data.now || !data.now.in_er;
         $('er-now-at').textContent = data.now ? `และสถานะตอนนี้ ณ ${data.now.at} น.` : '';
         if (data.error) { grid.innerHTML = ''; note.textContent = data.error; return; }
 
@@ -147,12 +149,15 @@
             $('er-now-wait').textContent = fmt(data.now.waiting);
             $('er-now-over').textContent = fmt(data.now.over2h);   // เกณฑ์ สป. 2 ชม.
             $('er-now-med').textContent = hm(data.now.median);
+            const on = data.now.steps.filter(x => x.n);
+            $('er-steps-bar').innerHTML = on.map(x => `<span class="er-step-${x.key}" style="width:${x.n * 100 / data.now.in_er}%"></span>`).join('');
+            $('er-steps-list').innerHTML = on.map(x => `<button type="button" class="er-step-chip" data-drill="now_step:${x.key}:${bbhDrill.esc(x.name)}" title="คลิกเพื่อดูรายชื่อ"><i class="er-dot er-step-${x.key}" aria-hidden="true"></i>${bbhDrill.esc(x.name)} <b>${fmt(x.n)}</b></button>`).join('');
             $('er-now-long').textContent = hm(data.now.longest);
         }
 
         const L = data.los, A = data.admit, R = data.refer, b = data.boarding_min;
-        const line = (icon, key, drill, median, part, n, none) => fitRow({
-            icon: `<span class="er-ico" aria-hidden="true"><i class="fa-solid fa-${icon}"></i></span>`, key, drill, target: b, median, part, n, bar: () => 'is-warn', none
+        const line = (icon, key, drill, median, over, n, none) => fitRow({
+            icon: `<span class="er-ico" aria-hidden="true"><i class="fa-solid fa-${icon}"></i></span>`, key, drill, target: b, median, pass: n - over, n, none
         });
         const noA = A.total ? 'ยังไม่มีเวลา' : 'ไม่มีผู้ป่วย Admit', noR = R.total ? 'ไม่มีใบส่งต่อ' : 'ไม่มีผู้ป่วย Refer';
         grid.innerHTML = line('hourglass-half', 'ออกจาก ER (ทุกราย)', null, L.median, L.over2h, L.timed, 'ยังไม่มีเวลาออก')
@@ -166,8 +171,9 @@
 
     /* คลิกการ์ด/ตัวเลข → รายชื่อผู้ป่วย (assets/js/er_list.js ใช้ร่วมกับหน้าแรก) */
     bbhDrill.bind($('er-summary'), key => {
-        const date = input.value || today(), m = /^leave:(\d+):(.+)$/.exec(key);
-        if (m) erList.open({ title: 'สถานะออกจากห้อง ER: ' + m[2], sub: 'วันที่ ' + thai(date), type: 'leave', v: m[1], date });
+        const date = input.value || today(), m = /^leave:(\d+):(.+)$/.exec(key), st = /^now_step:(\w+):(.+)$/.exec(key);
+        if (st) erList.open({ title: 'อยู่ใน ER ตอนนี้: ' + st[2], sub: $('er-now-at').textContent.replace('และ', ''), type: 'now_step', v: st[1], date });
+        else if (m) erList.open({ title: 'สถานะออกจากห้อง ER: ' + m[2], sub: 'วันที่ ' + thai(date), type: 'leave', v: m[1], date });
         else erList.openKey(key, date);
     });
 
