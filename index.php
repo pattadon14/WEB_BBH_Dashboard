@@ -8,8 +8,11 @@ include 'templates/navbar.php';
 include 'templates/sidebar.php';
 
 // ปุ่ม (i) ข้างหัวข้อ → หน้าต่างที่มาของข้อมูล (เนื้อหา assets/js/home_info.js, หน้าต่าง assets/js/er_info.js)
+// Guest ไม่แสดงปุ่ม (i) และปุ่มลิงก์ไปหน้าอื่น (Real-time Monitor / ดูเวลารอ OPD / ดูหน้า ER) — ผู้ใช้กำหนด 24 ธ.ค. 2569
+$isGuest = !provider_is_logged_in();
 function home_info_btn(string $key, string $label): string
 {
+    if (!provider_is_logged_in()) return '';
     return '<button type="button" class="er-info-btn" data-info="' . $key . '"'
         . ' aria-label="ที่มาและนิยามของข้อมูล: ' . htmlspecialchars($label) . '" title="ที่มาและนิยามของข้อมูล">'
         . '<i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>';
@@ -66,7 +69,7 @@ $services = [
                         <span class="hx-sub" id="opd-month"></span>
                         <div class="hx-links">
                             <a href="pages/opd_detail.php" class="hx-go">รายละเอียด <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-                            <a href="pages/opd_monitor.php" class="hx-go is-solid" aria-label="เปิด OPD Real-time Monitor"><i class="bi bi-live-broadcast" aria-hidden="true"></i> Real-time Monitor</a>
+                            <?php if (!$isGuest): ?><a href="pages/opd_monitor.php" class="hx-go is-solid" aria-label="เปิด OPD Real-time Monitor"><i class="bi bi-live-broadcast" aria-hidden="true"></i> Real-time Monitor</a><?php endif; ?>
                         </div>
                     </div>
 
@@ -79,7 +82,7 @@ $services = [
                                     <p>Median นาทีต่อราย · ผ่านเกณฑ์เมื่อผู้ป่วยทันเป้า ≥ 80%</p>
                                 </div>
                             </div>
-                            <a class="q-go" href="pages/opd_detail.php#quality">ดูเวลารอ OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            <?php if (!$isGuest): ?><a class="q-go" href="pages/opd_detail.php#quality">ดูเวลารอ OPD <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><?php endif; ?>
                         </header>
                         <div class="q-grid" id="q-opd" aria-live="polite"><p class="q-msg">กำลังโหลด…</p></div>
                     </section>
@@ -106,7 +109,7 @@ $services = [
                                     <p id="q-er-at">สถานะผู้ป่วยในห้องฉุกเฉิน</p>
                                 </div>
                             </div>
-                            <a class="q-go" href="pages/ER_detail.php">ดูหน้า ER <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            <?php if (!$isGuest): ?><a class="q-go" href="pages/ER_detail.php">ดูหน้า ER <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><?php endif; ?>
                         </header>
                         <div class="q-grid" id="q-er" aria-live="polite"><p class="q-msg">กำลังโหลด…</p></div>
                     </section>

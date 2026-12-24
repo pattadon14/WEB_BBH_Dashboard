@@ -243,29 +243,7 @@ body.bbh-sidebar-open { overflow: hidden; }
     color: var(--sb-muted);
 }
 .bbh-sidebar-guest-lock-card i { display: block; margin-bottom: 10px; font-size: 22px; color: var(--sb-icon); }
-.bbh-sidebar-guest-lock-card strong,
-.bbh-sidebar-guest-lock-card span { display: block; }
-.bbh-sidebar-guest-lock-card strong { margin-bottom: 4px; font-size: 16px; color: var(--sb-ink); }
-.bbh-sidebar-guest-lock-card span { font-size: 14px; }
-.bbh-sidebar-guest-lock-card .bbh-sidebar-guest-login {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    margin-top: 16px;
-    padding: 8px 14px;
-    border-radius: 12px;
-    background: var(--sb-solid);
-    color: var(--sb-on);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-}
-.bbh-sidebar-guest-lock-card .bbh-sidebar-guest-login i { display: inline; margin: 0; font-size: 14px; color: inherit; }
-.bbh-sidebar-guest-lock-card .bbh-sidebar-guest-login:hover { filter: brightness(1.08); color: var(--sb-on); text-decoration: none; }
-.bbh-sidebar-guest-lock-card .bbh-sidebar-guest-login:focus-visible { outline: 2px solid var(--sb-solid); outline-offset: 2px; }
+.bbh-sidebar-guest-lock-card strong { display: block; font-size: 16px; color: var(--sb-ink); }
 /* guest: เมนูใต้การ์ดล็อกจางลง (ยัง inert อยู่) */
 .bbh-sidebar:has(.bbh-sidebar-guest-lock) .bbh-sidebar-body { opacity: .25; filter: blur(2px); }
 

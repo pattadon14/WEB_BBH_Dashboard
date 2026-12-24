@@ -105,7 +105,8 @@
 
         const my = ++seq;
         current = { svc, icon: iconClass };
-        dlg.querySelector('.svc-head-row .er-info-btn').dataset.info = 'svc_' + svc;   // นิยามบริการ (home_info.js)
+        const info = dlg.querySelector('.svc-head-row .er-info-btn');   // Guest ไม่มีปุ่ม (i)
+        if (info) info.dataset.info = 'svc_' + svc;   // นิยามบริการ (home_info.js)
         dateInput.max = today();
         dateInput.value = date;
         $('svc-detail-date-text').textContent = new Date(date + 'T00:00:00')
@@ -222,9 +223,13 @@
             $('svc-detail-filters').innerHTML = '';
             $('svc-detail-pager').innerHTML = '';
             $('svc-detail-body').innerHTML = `
-                <div class="opd-drill-msg">
-                    <p><i class="fa-solid fa-lock"></i> รายชื่อผู้ป่วยแสดงเฉพาะผู้ที่เข้าสู่ระบบ Provider ID</p>
-                    <a class="svc-login" href="auth/provider_login.php"><i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ</a>
+                <div class="svc-gate">
+                    <span class="svc-gate-ico" aria-hidden="true"><i class="fa-solid fa-user-lock"></i></span>
+                    <div class="svc-gate-txt">
+                        <strong>เข้าสู่ระบบเพื่อดูรายชื่อ</strong>
+                        <span>รายชื่อผู้ป่วยแสดงเฉพาะบุคลากรโรงพยาบาลบ้านบึง</span>
+                    </div>
+                    <a class="svc-login" href="auth/provider_login.php"><i class="fa-solid fa-id-card" aria-hidden="true"></i> เข้าสู่ระบบด้วย Provider ID <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 </div>`;
             state = { rows: [], cols: [], file: '', page: 1 };
             return;

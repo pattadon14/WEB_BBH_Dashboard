@@ -694,10 +694,17 @@ html[data-theme="dark"] .svc-groups li[data-group]:hover {
 html[data-theme="dark"] .svc-group-bar {
     background: #191b1a;
 }
+html[data-theme="dark"] .svc-gate-ico {
+    background: #161616;
+}
 html[data-theme="dark"] .svc-login {
     color: #fff;
 }
 html[data-theme="dark"] .svc-login:hover {
+    background: #147447;
+    color: #fff;
+}
+html[data-theme="dark"] .svc-login:focus-visible {
     color: #fff;
 }
 
