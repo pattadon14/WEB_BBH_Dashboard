@@ -760,5 +760,14 @@ body.is-live .panel { max-height: calc(100vh - 162px); }
     body:not(.is-live) .player { right: 274px; }
 }
 
+/* มือถือ ซ่อนเมนูแล้ว: การ์ดรอเกิน 2 ชม. ย่อเป็นไอคอน + จำนวนจุด มุมบนซ้ายแถวเดียวกับเวลา · แตะแล้วกางใต้แถวเวลา (ผู้ใช้กำหนด 24 ธ.ค. 2569) */
+@media (max-width: 900px), (max-height: 480px) and (orientation: landscape) {
+    .ui-off .walert { top: 12px; width: auto; max-height: min(60dvh, calc(100dvh - 82px)); }
+    .ui-off .walert .wa-icon { display: grid; }
+    .ui-off .wa-head[aria-expanded="false"] b { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .ui-off .walert:has([aria-expanded="true"]) { top: 72px; width: min(310px, calc(100% - 24px)); }
+}
+@media (max-width: 350px) { .ui-off .wa-head[aria-expanded="false"] .wa-chev { display: none; } }   /* จอเล็กสุด: ไม่ให้ชนการ์ดเวลา */
+
 /* เครื่องที่เปิดฉาก 3 มิติไม่ได้ = ตัววาด 2.5 มิติเดิม หมุนกล้องไม่ได้ */
 .flat-map #scene, .flat-map #zLeft, .flat-map #zRight, .flat-map #zTop { display: none !important; }
