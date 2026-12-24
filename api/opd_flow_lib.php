@@ -87,6 +87,10 @@ const FLOW_AREAS = [
     ['RS4', 'ห้องตรวจพิเศษ 4', 15],
     ['RMH', 'ห้องสุขภาพจิต', 15],
     ['ROB', 'ห้องตรวจสูติ-นรีเวช', 15],
+    // คลินิกสูติ-นรีเวชมีจุดซักประวัติหน้าห้อง รอส่งตรวจ และรอรับใบนัดของตัวเอง (ผู้ใช้แจ้ง 24 ธ.ค. 2569)
+    ['OBS', 'คลินิกสูติ-นรีเวช ซักประวัติ', 30],
+    ['OBD', 'คลินิกสูติ-นรีเวช รอส่งตรวจ', 40],
+    ['OBE', 'คลินิกสูติ-นรีเวช รอรับใบนัด', 25],
     // อาคารอุบัติเหตุ
     ['ER', 'ห้องฉุกเฉิน', 60],
     ['LAB', 'ห้องแล็บ', 30],
@@ -109,22 +113,27 @@ const FLOW_AREAS = [
 // 14 อยู่อาคารคลินิกพิเศษ
 const FLOW_ROOMS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R14', 'RS1', 'RS2', 'RS3', 'RS4', 'RMH', 'ROB'];
 // จุดในอาคารคลินิกพิเศษตามรหัสแผนก → [จุดรอ, จุดรับบริการ] (ผู้ใช้กำหนด 11 ธ.ค. 2569) · กลุ่มยังเป็น SPC · คลินิกอื่นรอที่โถง SPC
-// shortcut: สูติ-นรีเวชยังไม่รู้ตำแหน่งห้องและไม่มีจุดรอหน้าห้อง (รอที่โถง) — แก้เมื่อหน่วยงานแจ้ง
 const FLOW_SPC_PLACE = [
     '035' => ['WS1', 'RS1'], '056' => ['WS2', 'RS2'], '057' => ['WS3', 'RS3'], '237' => ['WS4', 'RS4'],
-    '007' => ['WMH', 'RMH'], '059' => ['SPC', 'ROB'], '248' => ['SPC', 'ROB'], '249' => ['SPC', 'ROB'],
+    '007' => ['WMH', 'RMH'], '059' => ['OBS', 'OBS'], '248' => ['OBS', 'OBS'], '249' => ['OBS', 'OBS'],
     '204' => ['SRX', 'SRX'], '025' => ['SRX', 'SRX'], '225' => ['SCASH', 'SCASH'],
     // คลินิกกระดูก: 191 ซักประวัติ → ซักเสร็จรอตรวจห้อง 14 · 176 Exit กระดูก = รอรับใบนัด (ผู้ใช้กำหนด 15 ธ.ค. 2569)
     '191' => ['OSC', 'OSC'], '176' => ['OEX', 'OEX'],
     // 213 หลังพบแพทย์ med · 218 หลังพบแพทย์ NCD = รอรับใบนัดของอาคารคลินิกพิเศษ (ผู้ใช้กำหนด 15 ธ.ค. 2569)
     '213' => ['SEX', 'SEX'], '218' => ['SEX', 'SEX'],
 ];
+// คลินิกสูติ-นรีเวช: ลงทะเบียน 059/248/249 → ซักประวัติที่ 059 → แพทย์ตรวจ (คิว 057) → กลับ 059 รอรับใบนัด → การเงิน
+// 057 ชื่อ "ห้องตรวจพิเศษ 3" แต่ข้อมูล 8–23 ธ.ค. 2569 แพทย์ตรวจจากเครื่องของห้องสูติ (CLINICOG, DESKTOP-OBGY) 399 จาก 408 ราย
+// → ผู้ป่วยสูติที่ส่ง 057 = ห้องตรวจสูติ · ผู้ป่วยอื่นที่ส่ง 057 ยังเป็นห้องตรวจพิเศษ 3
+const FLOW_OB_DEPS = ['059', '248', '249'];
+const FLOW_OB_EXAM_DEP = '057';
+const FLOW_OB_PCS = ['CLINICOG', 'DESKTOP-OBGY'];
 // ห้องตรวจพิเศษ 1–4: ยังไม่ซักประวัติ → รอที่โถงซักประวัติคลินิกพิเศษก่อน แล้วไปรอหน้าห้อง (ผู้ใช้แจ้ง 15 ธ.ค. 2569 ห้อง 1–3; ห้อง 4 ใช้แบบเดียวกัน)
-const FLOW_SPC_SCREEN_FIRST = ['WS1', 'WS2', 'WS3', 'WS4'];
+const FLOW_SPC_SCREEN_FIRST = ['WS1' => 'SPC', 'WS2' => 'SPC', 'WS3' => 'SPC', 'WS4' => 'SPC', 'OBD' => 'OBS'];   // จุดรอ → จุดซักประวัติ
 // โถงซักประวัติ → จุดรอถัดไปเมื่อซักประวัติเสร็จ (OPD-SCREEN)
-const FLOW_SCREEN_NEXT = ['SPC' => 'SDR', 'OSC' => 'W14', 'S10' => 'W10'];
-// ห้องตรวจในอาคารคลินิกพิเศษ ตรวจเสร็จแล้วไปที่ไหน: สุขภาพจิตกลับหน้าห้องเดิม (14 ธ.ค. 2569) · ห้อง 14 รอรับใบนัดกระดูก · ห้องอื่นรอรับใบนัดคลินิกพิเศษ
-const FLOW_SPC_DONE = ['RMH' => null, 'R14' => 'OEX'];
+const FLOW_SCREEN_NEXT = ['SPC' => 'SDR', 'OSC' => 'W14', 'S10' => 'W10', 'OBS' => 'OBD'];
+// ห้องตรวจในอาคารคลินิกพิเศษ ตรวจเสร็จแล้วไปที่ไหน: สุขภาพจิตกลับหน้าห้องเดิม (14 ธ.ค. 2569) · ห้อง 14 รอรับใบนัดกระดูก · สูติรอรับใบนัดที่คลินิกเอง · ห้องอื่นรอรับใบนัดคลินิกพิเศษ
+const FLOW_SPC_DONE = ['RMH' => null, 'R14' => 'OEX', 'ROB' => 'OBE'];
 // วันนี้: ผู้ป่วยอยู่บนผังจนกว่า HOSxP ส่งกลับบ้าน (999) ไม่จำกัดเวลา — มีคนนัดช่วงบ่ายแต่มาเปิดบัตรตั้งแต่เช้า (หัวหน้า OPD แจ้ง 4 ธ.ค. 2569)
 // ยกเว้นคิวสุดท้ายเป็นการเงินที่ไม่ได้รอปิดสิทธิ์/ห้องยา หรือแผนกที่ไม่แสดงบนผัง: อยู่ต่อได้กี่นาที (1 ใน 4 ของผู้ที่จ่ายเงินแล้วถูกส่งกลับบ้านช้าเกิน 2 ชม.)
 const FLOW_LINGER_CASH = 30;   // ผู้ใช้ให้กลับเป็น 30 นาที 15 ธ.ค. 2569 (14 ธ.ค. ลองใช้ 60)
@@ -461,6 +470,11 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $side = $appt ? 'A' : 'W';
     $isPed = fn($d) => flow_group($deps, $d) === 'PED';
     $viaPed = $isPed($md) || array_filter($q, fn($r) => $isPed($r[3]));
+    // ผู้ป่วยสูติ: เวลาที่แพทย์เริ่มตรวจ (รับคิว 057) — หลังจากนั้นที่ 059 คือรอรับใบนัด ไม่ใช่รอซักประวัติ/รอตรวจ
+    $isOb = fn($d) => in_array((string) $d, FLOW_OB_DEPS, true);
+    $ob = $isOb($md) || array_filter($q, fn($r) => $isOb($r[3]));
+    $obExam = $ob ? array_filter(array_map(fn($r) => (string) $r[3] === FLOW_OB_EXAM_DEP && $ok($r[1]) ? $r[1] : null, $q), fn($t) => $t !== null) : [];
+    $obExam = $obExam ? min($obExam) : null;
     // เวลาซักประวัติเสร็จ (OPD-SCREEN ไม่รวมจุดหลังพบแพทย์) — ใช้ย้ายจากโถงซักประวัติคลินิกพิเศษไปจุดรอถัดไป
     $se = array_values(array_filter($v['se'] ?? [], $ok));
     $screened = fn($t) => (bool) array_filter($se, fn($x) => $x <= $t);
@@ -473,13 +487,19 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     }
     // กำลังรับบริการ (รับคิวแล้วยังไม่เสร็จ) — คิวที่ส่งไปที่อื่นระหว่างนั้น (เช่น ส่งการเงินล่วงหน้า) มีผลเมื่อบริการเสร็จ
     $busy = [];
-    foreach ($q as $i => [, $ta, $tf]) {
+    foreach ($q as $i => [$tq, $ta, $tf, $dep]) {
+        if ($isOb($dep) && $ok($tq) && $ok($ta) && $tq > $ta) {
+            continue;    // 059 มีแถวเดียวต่อ visit: รับ = ซักประวัติ แต่ส่ง/เสร็จ = รอบกลับมารับใบนัด ช่วงกลางผู้ป่วยไปตรวจแล้ว
+        }
         if ($ok($ta) && $ok($tf) && $tf > $ta && $tf - $ta <= FLOW_BUSY_MAX) {
             $busy[$i] = [$ta, $tf];
         }
     }
     foreach ($q as $i => [$tq, $ta, $tf, $dep]) {
         [$wait, $in] = flow_place($deps, $dep, $appt, $dr);
+        if ($ob && (string) $dep === FLOW_OB_EXAM_DEP) {
+            [$wait, $in] = ['OBD', 'ROB'];
+        }
         if ($wait === 'W6' && !$viaPed) {
             $wait = 'W6A';    // ผู้ใหญ่ที่ตรวจห้อง 6 รอฝั่งนัด (ดู FLOW_AREAS)
         }
@@ -500,13 +520,13 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
         // อาคารคลินิกพิเศษ: ยังไม่ซักประวัติ → โถงซักประวัติ · ซักประวัติเสร็จ → หน้าห้องตรวจพิเศษ / รอส่งตรวจคลินิกพิเศษ
         $front = $wait;
         $after = null;
-        if (in_array($wait, FLOW_SPC_SCREEN_FIRST, true)) {
-            [$after, $wait] = [$wait, 'SPC'];
-        } elseif (isset(FLOW_SCREEN_NEXT[$wait]) && ($in === $wait || $in === 'ROB')) {
+        if (isset(FLOW_SPC_SCREEN_FIRST[$wait])) {
+            [$after, $wait] = [$wait, FLOW_SPC_SCREEN_FIRST[$wait]];
+        } elseif (isset(FLOW_SCREEN_NEXT[$wait]) && $in === $wait) {
             $after = FLOW_SCREEN_NEXT[$wait];
         }
         $hall = $wait;
-        $atScr = fn($t, $a) => $after === null || $a !== $hall ? [$a, null] : ($screened($t) ? [$after, null] : [$hall, $after]);
+        $atScr = fn($t, $a) => $a === 'OBS' && $obExam !== null && $t >= $obExam ? ['OBE', null] : ($after === null || $a !== $hall ? [$a, null] : ($screened($t) ? [$after, null] : [$hall, $after]));
         // ส่งกลับบ้านหลังลงทะเบียนเกิน 10 ชม. ก็นับ ถ้ายังเป็นวันเดียวกัน (มาเช้า ตรวจบ่าย/เย็น)
         // คิวสุดท้ายเป็นส่งกลับบ้านก่อนเวลาลงทะเบียน = ลงทะเบียนย้อนหลัง (ห้องคลอด) ผู้ป่วยกลับไปแล้ว
         if ($ok($tq) || ($wait === 'OUT' && $tq !== null && $tq < 1440 && ($tq > $reg || $i === array_key_last($q)))) {
@@ -649,7 +669,8 @@ function flow_room_doctors(array $rows, array $deps): array
     $out = [];
     $last = [];    // เครื่องในห้อง → ช่วงล่าสุด
     foreach ($rows as [$dep, $pc, $name, $from, $to]) {
-        $room = FLOW_SPC_PLACE[(string) $dep][1] ?? flow_group($deps, $dep);
+        $room = (string) $dep === FLOW_OB_EXAM_DEP && in_array($pc, FLOW_OB_PCS, true) ? 'ROB'
+            : (FLOW_SPC_PLACE[(string) $dep][1] ?? flow_group($deps, $dep));
         if ($room !== 'R11' && !in_array($room, FLOW_ROOMS, true)) {
             continue;
         }

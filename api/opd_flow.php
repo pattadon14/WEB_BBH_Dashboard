@@ -22,7 +22,7 @@ $today = date('Y-m-d');
 $isToday = $d === $today;
 
 header('Cache-Control: no-store');
-api_cache('opd_flow_v38_' . $d, $isToday ? 45 : 3600);
+api_cache('opd_flow_v39_' . $d, $isToday ? 45 : 3600);
 require_once __DIR__ . '/../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
 $AREA_IDX = [];
@@ -150,6 +150,9 @@ try {
         $code = (string) $code;
         if ($code === '999' || flow_group($deps, $code) === 'ROOMX') {
             continue;
+        }
+        if ($code === FLOW_OB_EXAM_DEP) {    // ผู้ป่วยสูติที่ส่ง 057 อยู่ห้องตรวจสูติ
+            $areaDeps['OBD'][$code] = $areaDeps['ROB'][$code] = $deps[$code]['name'] ?? $code;
         }
         foreach ([false, true] as $ap) {
             foreach (array_unique(flow_place($deps, $code, $ap, null)) as $place) {
