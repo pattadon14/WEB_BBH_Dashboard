@@ -136,6 +136,10 @@ check('sent home before registration', flow_segments(visit(['reg' => 600.0]), [[
 check('stuck from 16:30', flow_stuck([[420.0, 'W4']], [[625.0, null, null, '058']], 1000.0), 990.0);
 check('not stuck before 16:30', flow_stuck([[420.0, 'W4']], [], 980.0), null);
 check('recent accept is not stuck', flow_stuck([[700.0, 'DENT']], [[700.0, 900.0, null, '001']], 1000.0), null);
+// ดูย้อนหลัง (24 ธ.ค. 2569): 999 ที่กดปิดช่วงเย็นไม่นับเป็นความเคลื่อนไหว · ค้างห้องเก็บเงินเกิน 30 นาทีก่อน 999 = รอปิดสิทธิ์
+check('late go-home is stuck in replay', flow_stuck([[443.0, 'SCRA']], [[443.0, null, null, '115'], [1200.0, null, null, '999']], 1200.0), 990.0);
+check('late go-home at cashier is closing', flow_segments(visit([]), [[480.0, null, null, '207'], [600.0, null, null, '014'], [1080.0, null, null, '999']], $deps, null)[2], 600.0);
+check('quick go-home at cashier', flow_segments(visit([]), [[480.0, null, null, '207'], [600.0, null, null, '014'], [620.0, null, null, '999']], $deps, null)[2], null);
 check('er never stuck', flow_stuck([[420.0, 'ER']], [], 1000.0), null);
 [$s, $e] = flow_segments(visit(['reg' => 420.0, 'md' => '005']), [[420.0, null, null, '005']], $deps, 800.0);
 check('hidden department leaves', $e, 435.0);

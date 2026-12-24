@@ -415,11 +415,14 @@ function flow_linger(array $deps, ?string $dep): ?int
     return preg_match(FLOW_PHARM_RX, $name) ? FLOW_LINGER_RX : null;
 }
 
-/** นาทีที่เริ่มถือว่า "ค้างในระบบ" หรือ null · $segs, $q แบบเดียวกับ flow_segments() · ห้องฉุกเฉินไม่นับ (สังเกตอาการได้หลายชั่วโมง) */
+/** นาทีที่เริ่มถือว่า "ค้างในระบบ" หรือ null · $now = นาทีปัจจุบัน หรือนาทีที่ออก (ดูย้อนหลัง/กลับไปแล้ว) · 999 ไม่นับเป็นความเคลื่อนไหว (กดปิดย้อนหลังช่วงเย็น) · $segs, $q แบบเดียวกับ flow_segments() · ห้องฉุกเฉินไม่นับ (สังเกตอาการได้หลายชั่วโมง) */
 function flow_stuck(array $segs, array $q, float $now): ?float
 {
     [$last, $area] = end($segs);
     foreach ($q as $r) {
+        if ((string) $r[3] === '999') {
+            continue;
+        }
         foreach ([$r[0], $r[1], $r[2]] as $t) {
             $last = ($t !== null && $t <= $now) ? max($last, $t) : $last;
         }
@@ -629,6 +632,10 @@ function flow_segments(array $v, array $q, array $deps, ?float $now): array
     $closing = ($out === null && $now !== null && !empty($v['uc'])) ? $cash : null;
     if ($closing !== null) {
         $cap = null;
+    }
+    // ส่งกลับบ้านแล้ว แต่ค้างที่ห้องเก็บเงินเกิน 30 นาทีก่อนกด 999 (การเงินเคลียร์ช่วงเย็น) = รอปิดสิทธิ์ ไม่ใช่รอคิว — ดูย้อนหลังให้ตรงกับตอนดูสด
+    if ($out !== null && $cash !== null && $out - $cash > FLOW_LINGER_CASH) {
+        $closing = $cash;
     }
     if ($out !== null) {
         $end = max($out, $lastT) + FLOW_WALK_OUT;
