@@ -16,7 +16,7 @@ try {
     foreach (service_defs() as $key => $def) {
         $sql = '-- ' . $def['label'] . "\n" . $def['sql'];
         $out[$key . '_total'] = service_count($conn, $sql, date('Y-m-d'));
-        $out[$key . '_prev'] = service_count($conn, $sql, $prev, $now);
+        $out[$key . '_prev'] = service_count($conn, $sql, $prev, $now, $def['at'] ?? 'x.t');
     }
     echo json_encode($out, JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {

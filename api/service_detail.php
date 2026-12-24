@@ -62,7 +62,7 @@ try {
     $st = $conn->prepare('SELECT (' . prev_workday_sql('CAST(:d AS date)') . ')::text');
     $st->execute([':d' => $date]);
     $prevDate = $st->fetchColumn();
-    $prev = service_count($conn, $def['sql'], $prevDate, $date === $today ? date('H:i:s') : null);
+    $prev = service_count($conn, $def['sql'], $prevDate, $date === $today ? date('H:i:s') : null, $def['at'] ?? 'x.t');
 
     $hours = [];
     $groups = [];

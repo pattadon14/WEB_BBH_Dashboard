@@ -132,7 +132,9 @@ function service_defs(): array
 
         // ห้องเก็บเงิน: visit ที่ผ่านจุดการเงินทุกจุด (014 ห้องเก็บเงินหลัก, 053 ทันตกรรม, 077 คลินิคหวัด, 083 กายภาพ, 200 ARI,
         // 225 คลินิกพิเศษ, 234 PCU) — นับ visit, เวลา = เข้าคิวการเงินครั้งแรก, รายการ = จุดการเงินที่ผ่าน (ชื่อแผนกตัดรหัสนำหน้า)
-        'cashier' => ['label' => 'ห้องเก็บเงิน', 'by' => 'item', 'sql' => "
+        // ไม่นับ 037 PCU (WBC) = งานวัคซีนนักเรียน คีย์เป็นชุด/ล่วงหน้า ไม่ได้มาจ่ายเงินจริง (ผู้ใช้กำหนด 24 ธ.ค. 2569)
+        // at = เวลาเข้าคิวนับจากเที่ยงคืนของวันรับบริการ (คิวที่บันทึกข้ามวัน = เกิน 24 ชม.) ใช้เทียบถึงเวลาเดียวกัน
+        'cashier' => ['label' => 'ห้องเก็บเงิน', 'by' => 'item', 'at' => 'x.at', 'sql' => "
             SELECT o.hn, o.vn, NULL::varchar an,
                 COALESCE((SELECT MIN(q.queue_datetime)::time FROM opd_dep_queue q
                           WHERE q.vn = o.vn AND q.depcode IN (" . SVC_CASHIER_DEPS . ")), o.vsttime) t,
@@ -140,8 +142,10 @@ function service_defs(): array
                           FROM opd_dep_queue q JOIN kskdepartment k ON k.depcode = q.depcode
                           WHERE q.vn = o.vn AND q.depcode IN (" . SVC_CASHIER_DEPS . ")),
                          (SELECT regexp_replace(k2.department, '^[0-9]+ *', '') FROM kskdepartment k2
-                          WHERE k2.depcode = o.cur_dep)) item
-            FROM ovst o WHERE " . svc_visit_through(SVC_CASHIER_DEPS, false)],
+                          WHERE k2.depcode = o.cur_dep)) item,
+                COALESCE((SELECT MIN(q.queue_datetime) FROM opd_dep_queue q
+                          WHERE q.vn = o.vn AND q.depcode IN (" . SVC_CASHIER_DEPS . ")) - o.vstdate, o.vsttime::interval) at
+            FROM ovst o WHERE o.main_dep IS DISTINCT FROM '037' AND " . svc_visit_through(SVC_CASHIER_DEPS, false)],
 
         'ct' => ['label' => 'CT Scan', 'by' => 'item', 'sql' => "
             SELECT MIN(h.hn) hn, h.vn, h.vn an, MIN(COALESCE(h.order_time, h.order_date_time::time)) t, string_agg(DISTINCT h.xray_list, ' | ') item
@@ -151,9 +155,10 @@ function service_defs(): array
 }
 
 // จำนวนของบริการ ณ วันที่ — $until (HH:MM:SS) นับเฉพาะถึงเวลานั้น ใช้เทียบสัปดาห์ก่อนถึงเวลาเดียวกัน
-function service_count(PDO $conn, string $sql, string $date, ?string $until = null): int
+// $at = คอลัมน์เวลาที่ใช้เทียบ (ค่าคงที่ 'at' ใน service_defs) ปกติ x.t
+function service_count(PDO $conn, string $sql, string $date, ?string $until = null, string $at = 'x.t'): int
 {
-    $st = $conn->prepare("SELECT COUNT(*) FROM ($sql) x" . ($until ? ' WHERE x.t IS NULL OR x.t <= CAST(:until AS time)' : ''));
+    $st = $conn->prepare("SELECT COUNT(*) FROM ($sql) x" . ($until ? " WHERE $at IS NULL OR $at::interval <= CAST(:until AS interval)" : ''));
     $st->execute($until ? [':d' => $date, ':until' => $until] : [':d' => $date]);
     return (int) $st->fetchColumn();
 }
