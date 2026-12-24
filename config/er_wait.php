@@ -19,6 +19,7 @@ function er_wait_sql(): string
     $level = ER_LEVEL_SQL;
     $dch   = ER_DCH_SQL;
     $d2d   = ER_D2D_SQL;
+    $alive = ER_NOT_BLACK_SQL;
     $doc   = opd_physician_sql('x') . ' AND ' . opd_ignore_sql('x.depcode');
     $min   = fn(string $a, string $b) => "(EXTRACT(EPOCH FROM ($b - $a)) / 60)";
     return "
@@ -46,7 +47,7 @@ function er_wait_sql(): string
                  AND (x.order_date::date + x.order_time) BETWEEN e.enter_er_time AND e.enter_er_time + interval '6 hours'
             ) l ON TRUE
             WHERE e.vstdate BETWEEN :d1 AND :d2 AND e.enter_er_time IS NOT NULL
-              AND COALESCE(e.er_pt_type, 0) NOT IN (4, 5) AND COALESCE(e.er_emergency_type, 0) <> 6
+              AND COALESCE(e.er_pt_type, 0) NOT IN (4, 5) AND $alive
         )
         SELECT vn, vstdate, TO_CHAR(DATE_TRUNC(:unit, vstdate), 'YYYY-MM-DD') AS bucket, EXTRACT(HOUR FROM t0)::int AS h,
                lvl, dch, d2d, lo IS NOT NULL AS has_lab, has_xray,

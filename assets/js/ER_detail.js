@@ -349,7 +349,7 @@ Highcharts.chart('er-timeslot-chart', {
         categories: data.map(d => d.name),
         labels: {
             style: {
-                fontSize: '16px',
+                fontSize: '14px',
                 fontFamily: 'BBH Sans Chart',
                 fontWeight: 'normal'
             }

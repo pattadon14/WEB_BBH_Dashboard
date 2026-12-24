@@ -15,7 +15,7 @@ try {
     $startDate = $p['start'];
     $endDate   = $p['end'];
 
-    api_cache('er_triage_v4_' . $p['key'], 5 * 60);
+    api_cache('er_triage_v5_' . $p['key'], 5 * 60);
     require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     /*
@@ -56,12 +56,12 @@ try {
     */
 
     $triageConfig = [
-        // ชื่อและสีตามป้ายจำแนกผู้ป่วยหน้าห้อง ER (แดง / ชมพู / เหลือง / เขียว / ขาว) — ชุดเดียวกับ .er-tri-* ใน assets/css/er_theme.css
-        1 => ['label' => '1 Resuscitation (ฉุกเฉินวิกฤต)',     'color' => '#dc2626'],
-        2 => ['label' => '2 Emergency (เจ็บป่วยรุนแรง)',      'color' => '#c2389a'],
-        3 => ['label' => '3 Urgency (ฉุกเฉินเร่งด่วน)',        'color' => '#facc15'],
-        4 => ['label' => '4 Semi-Urgency (ฉุกเฉินไม่รุนแรง)', 'color' => '#65a30d'],
-        5 => ['label' => '5 Non-Urgency (ผู้ป่วยทั่วไป)',     'color' => '#ffffff', 'border' => '#9ca3af'],
+        // ชื่อ (ER_LEVEL_NAME) และสีตามป้ายจำแนกผู้ป่วยหน้าห้อง ER (แดง / ชมพู / เหลือง / เขียว / ขาว) — ชุดเดียวกับ .er-tri-* ใน assets/css/er_theme.css
+        1 => ['label' => '1 ' . ER_LEVEL_NAME[1], 'color' => '#dc2626'],
+        2 => ['label' => '2 ' . ER_LEVEL_NAME[2], 'color' => '#c2389a'],
+        3 => ['label' => '3 ' . ER_LEVEL_NAME[3], 'color' => '#facc15'],
+        4 => ['label' => '4 ' . ER_LEVEL_NAME[4], 'color' => '#65a30d'],
+        5 => ['label' => '5 ' . ER_LEVEL_NAME[5], 'color' => '#ffffff', 'border' => '#9ca3af'],
         6 => ['label' => 'Black (เสียชีวิต)',                 'color' => '#343a40'],
         0 => ['label' => 'ไม่ระบุระดับ',                      'color' => '#d1d5db'],
     ];

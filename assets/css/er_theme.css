@@ -330,30 +330,57 @@
 }
 .er-theme .opd-tool-btn.is-3d:active { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .25); filter: none; }
 
-/* ปุ่มแท็บของหน้า (opd_tabs.css เป็นโทนเขียว) → โทนแดงของ ER · แท็บที่เลือกใช้ปุ่มนูนชุดเดียวกับปุ่มหน้าแรก */
-:root .er-theme .opd-page-tabs { background: var(--er-page-bg); border-color: var(--er-card-line); }
-:root .er-theme .opd-page-tab { background: var(--er-wash); border-color: var(--er-card-line); color: var(--er-muted-text); }
-:root .er-theme .opd-page-tab:hover { background: var(--er-tint); border-color: var(--er-solid); color: var(--er-text); }
-:root .er-theme .opd-page-tab.active {
+/* แท็บของหน้า (ใช้ร่วมกันทั้ง ER / OPD สีตาม --er-* ของหน้า): รางกระจกใส + ปุ่มใส (glassy) · แท็บที่เลือก = กระจกเขียวมีแสงสะท้อนขอบบน
+   ไอคอนอยู่ในเม็ดกลมเล็ก · ไม่ขยับตำแหน่งตอนชี้ (เดิม translateY) */
+:root body .er-theme .opd-toolbar .opd-page-tabs {
+    gap: 4px; padding: 5px; border-radius: 16px;
+    background: color-mix(in srgb, var(--g-glass-2) 72%, transparent);
+    border: 1px solid var(--g-rim);
+    box-shadow: inset 0 1px 0 var(--g-rim), 0 14px 30px -22px rgba(19, 32, 26, .55);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+}
+:root body .er-theme .opd-toolbar .opd-page-tab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 5px 18px 5px 6px; border-radius: 12px;
+    border: 1px solid transparent; background: transparent; box-shadow: none;
+    color: var(--er-muted-text);
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+:root body .er-theme .opd-toolbar .opd-page-tab i {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: 10px;
+    background: color-mix(in srgb, var(--er-solid) 10%, transparent); color: var(--er-text); font-size: .95em;
+    transition: background-color .2s ease, color .2s ease;
+}
+:root body .er-theme .opd-toolbar .opd-page-tab:hover {
+    transform: none; color: var(--er-text);
+    background: color-mix(in srgb, var(--g-glass-2) 85%, transparent); border-color: var(--g-rim);
+    box-shadow: inset 0 1px 0 var(--g-rim), 0 6px 14px -10px rgba(19, 32, 26, .5);
+}
+:root body .er-theme .opd-toolbar .opd-page-tab.active {
     color: var(--er-on-solid);
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
     border-color: color-mix(in srgb, var(--er-solid) 70%, #fff);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 8px 16px -10px var(--er-solid);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 10px 20px -10px var(--er-solid);
 }
-:root .er-theme .opd-page-tab:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+:root body .er-theme .opd-toolbar .opd-page-tab.active i { background: rgba(255, 255, 255, .2); color: var(--er-on-solid); }
+:root body .er-theme .opd-toolbar .opd-page-tab:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    :root body .er-theme .opd-toolbar :is(.opd-page-tab, .opd-page-tab i) { transition: none; }
+}
+@media (max-width: 575.98px) {
+    .er-theme .opd-toolbar .opd-page-tabs { display: flex; flex-wrap: wrap; }
+    .er-theme .opd-toolbar .opd-page-tab { flex: 1 1 auto; min-width: 0; }
+}
 
 /* แท็บของหน้า ER: 4 แท็บแรกใช้ #er-tab-main ร่วมกัน · data-v = แท็บที่แสดงส่วนนั้น (er_wait.js ตั้ง data-view) */
 #er-tab-main[data-view="overview"] [data-v]:not([data-v~="overview"]),
 #er-tab-main[data-view="patients"] [data-v]:not([data-v~="patients"]),
 #er-tab-main[data-view="refer"] [data-v]:not([data-v~="refer"]),
 #er-tab-main[data-view="stats"] [data-v]:not([data-v~="stats"]) { display: none; }
-.er-theme .er-tabs { flex-wrap: wrap; }
-.er-theme .er-tabs .opd-page-tab { min-width: 0; }
+.er-theme .er-tabs { flex-wrap: wrap; }   /* 5 แท็บ จอแคบขึ้นบรรทัดใหม่ */
 .er-theme .er-day-total { margin-left: auto; cursor: pointer; }
 .er-theme .er-day-total:hover b { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 767.98px) {
-    .er-theme .er-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .er-theme .er-tabs .opd-page-tab:last-child { grid-column: 1 / -1; }
     .er-theme .er-day-total { margin-left: 0; }
 }
 

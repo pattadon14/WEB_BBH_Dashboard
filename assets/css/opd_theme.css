@@ -51,43 +51,7 @@
 /* 5 ช่องภาพรวม */
 .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
-/* แท็บประเภทผู้รับบริการ: รางกระจกใส + ปุ่มใส (glassy) · แท็บที่เลือก = กระจกเขียวมีแสงสะท้อนขอบบน
-   ไอคอนอยู่ในเม็ดกลมเล็ก · ไม่ขยับตำแหน่งตอนชี้ (เดิม translateY) */
-:root body .er-theme.opd-theme .opd-page-tabs {
-    gap: 4px; padding: 5px; border-radius: 16px;
-    background: color-mix(in srgb, var(--g-glass-2) 72%, transparent);
-    border: 1px solid var(--g-rim);
-    box-shadow: inset 0 1px 0 var(--g-rim), 0 14px 30px -22px rgba(19, 32, 26, .55);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-}
-:root body .er-theme.opd-theme .opd-page-tab {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 44px; padding: 5px 18px 5px 6px; border-radius: 12px;
-    border: 1px solid transparent; background: transparent; box-shadow: none;
-    color: var(--er-muted-text);
-    transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
-}
-:root body .er-theme.opd-theme .opd-page-tab i {
-    display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: 10px;
-    background: color-mix(in srgb, var(--er-solid) 10%, transparent); color: var(--er-text); font-size: .95em;
-    transition: background-color .2s ease, color .2s ease;
-}
-:root body .er-theme.opd-theme .opd-page-tab:hover {
-    transform: none; color: var(--er-text);
-    background: color-mix(in srgb, var(--g-glass-2) 85%, transparent); border-color: var(--g-rim);
-    box-shadow: inset 0 1px 0 var(--g-rim), 0 6px 14px -10px rgba(19, 32, 26, .5);
-}
-:root body .er-theme.opd-theme .opd-page-tab.active {
-    color: var(--er-on-solid);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #fff), var(--er-solid) 60%);
-    border-color: color-mix(in srgb, var(--er-solid) 70%, #fff);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 10px 20px -10px var(--er-solid);
-}
-:root body .er-theme.opd-theme .opd-page-tab.active i { background: rgba(255, 255, 255, .2); color: var(--er-on-solid); }
-:root body .er-theme.opd-theme .opd-page-tab:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-    :root body .er-theme.opd-theme :is(.opd-page-tab, .opd-page-tab i) { transition: none; }
-}
+/* แท็บของหน้า: หน้าตาอยู่ใน er_theme.css (ใช้ร่วมกับหน้า ER) */
 
 /* สัดส่วน Walk-in / มาตามนัด และแถบมาตามนัด */
 .er-theme.opd-theme .mix-walkin { background: var(--opd-walkin-fill); }
@@ -315,8 +279,6 @@
     .er-theme.opd-theme .opd-tool-btn:not(:only-child) { flex: 1 1 0; justify-content: center; }   /* IPD มีปุ่มเดียว ไม่ยืดเต็มแถว (เหมือน ER) */
     .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-kpis .er-k1 { grid-column: 1 / -1; }
-    .er-theme.opd-theme .opd-page-tabs { display: flex; flex-wrap: wrap; }
-    .er-theme.opd-theme .opd-page-tab { flex: 1 1 auto; min-width: 0; }
     /* 10 อันดับโรค: ซ่อนคอลัมน์ ICD (ย้ายไปเป็นป้ายเหนือชื่อโรค) + ช่องแคบลง ให้ชาย/หญิงพอดีจอไม่ต้องเลื่อน */
     .er-theme.opd-theme .table-ipd-top10 :is(th, td) { padding: 8px 4px; }
     .er-theme.opd-theme .table-ipd-top10 th:not(:nth-child(3)) { width: auto !important; white-space: nowrap; }

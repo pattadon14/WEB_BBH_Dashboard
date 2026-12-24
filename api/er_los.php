@@ -4,7 +4,7 @@
  * สถานะ ER ตอนนี้ + ระยะเวลาอยู่ใน ER (LOS) — ?date=YYYY-MM-DD (ค่าเริ่มต้นวันนี้) · นิยามใน config/er.php
  * now (เฉพาะวันนี้): อยู่ใน ER = ยังไม่มี leave_datetime + cur_dep เป็นแผนก ER + เข้า ER ภายใน 24 ชม.
  *   waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · longest = นาทีของรายที่อยู่นานสุด
- * los: visit ที่ ER คัดกรองแล้ว ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) · avg / median เฉพาะรายที่มี leave_datetime
+ * los: visit ที่ ER คัดกรองแล้ว ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) และ Black (ER_NOT_BLACK_SQL) · avg / median เฉพาะรายที่มี leave_datetime
  * admit / refer: เวลาเข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลา Refer (referout) — ตรงกับต้นแบบ time_to_disposition
  * ยอดรวมเท่านั้น ไม่มีข้อมูลรายคน
  */
@@ -30,7 +30,8 @@ try {
     $screen = "e.enter_er_time IS NOT NULL
           AND (e.er_emergency_level_id IS NOT NULL OR e.er_emergency_type IS NOT NULL) AND e.er_pt_type IS NOT NULL";
 
-    // LOS ของวันที่เลือก
+    // LOS ของวันที่เลือก (Admit / Refer ด้านล่างไม่ต้องตัด Black: 1 ต.ค.–23 ธ.ค. 2569 มี 47 ราย ไม่มีรายใด Admit หรือ Refer)
+    $alive = ER_NOT_BLACK_SQL;
     $st = $conn->prepare("
         SELECT COUNT(*) AS n, COUNT(m) AS timed, ROUND(AVG(m)) AS avg,
                percentile_cont(0.5) WITHIN GROUP (ORDER BY m) AS median,
@@ -38,7 +39,7 @@ try {
         FROM (
             SELECT CASE WHEN x.m BETWEEN 0 AND 1440 THEN x.m END AS m
             FROM (SELECT (EXTRACT(EPOCH FROM (e.leave_datetime - e.enter_er_time)) / 60)::integer AS m
-                  FROM er_regist e WHERE e.vstdate = :d AND $screen AND e.er_pt_type NOT IN (4, 5)) x
+                  FROM er_regist e WHERE e.vstdate = :d AND $screen AND $alive AND e.er_pt_type NOT IN (4, 5)) x
         ) y
     ");
     $st->execute([':d' => $date]);

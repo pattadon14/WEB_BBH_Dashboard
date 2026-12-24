@@ -1,5 +1,5 @@
 /* ไฟล์สร้างอัตโนมัติจาก tools/build_dark_css.mjs — ห้ามแก้ตรง ๆ (แก้ใน dark.css แทน)
- * แหล่ง: 21 ชุด CSS + style="…" 5 แบบ */
+ * แหล่ง: 20 ชุด CSS + style="…" 5 แบบ */
 
 /* ---- assets/css/anc_theme.css ---- */
 html[data-theme="dark"] .er-theme.opd-theme.anc-theme {
@@ -522,9 +522,12 @@ html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d i {
 html[data-theme="dark"] .er-theme .opd-tool-btn.is-3d:hover {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
 }
-html[data-theme="dark"] .er-theme .opd-page-tab.active {
+html[data-theme="dark"] body .er-theme .opd-toolbar .opd-page-tab.active {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
     border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
+}
+html[data-theme="dark"] body .er-theme .opd-toolbar .opd-page-tab.active i {
+    background: rgba(22, 22, 22, 0.2);
 }
 html[data-theme="dark"] .er-theme {
     --er-ref-in-bg: #141d1c;
@@ -1820,13 +1823,6 @@ html[data-theme="dark"] .er-theme.opd-theme {
     --er-line: #323a35;
     --er-card-line: #303b34;
     --er-row-bg: #161817;
-}
-html[data-theme="dark"] body .er-theme.opd-theme .opd-page-tab.active {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
-    border-color: color-mix(in srgb, var(--er-solid) 70%, #383838);
-}
-html[data-theme="dark"] body .er-theme.opd-theme .opd-page-tab.active i {
-    background: rgba(22, 22, 22, 0.2);
 }
 html[data-theme="dark"] body .er-theme.opd-theme .oq-kpi {
     border-top: 3px solid #303b35;

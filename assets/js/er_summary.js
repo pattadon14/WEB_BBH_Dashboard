@@ -96,7 +96,7 @@
             const late = it.avg !== null && it.avg > it.target;
             return row({
                 cls: 'er-tri-' + it.level, drill: it.n ? 'lvl:' + it.level : null, icon: `<span class="er-ico er-lvl-chip" aria-hidden="true">${it.level}</span>`,
-                key: `ระดับ ${it.level}`, sub: `เป้า ${it.target_label}`,
+                key: `ระดับ ${it.level}`, sub: `${window.ER_LEVEL_NAME[it.level]}<br>เป้า ${it.target_label}`,
                 avg, late,
                 meter: it.timed ? { p, label: `ทันเป้า ${p}%`, cls: late ? 'is-bad' : 'is-good' } : null,
                 line: it.timed ? `ทันเป้า ${fmt(it.within)} จาก ${fmt(it.timed)} ราย (${p}%)` : (it.n ? 'ยังไม่มีเวลาพบแพทย์' : 'ไม่มีผู้ป่วย')
@@ -155,7 +155,7 @@
             meter: L.timed ? { p: pct(L.over2h, L.timed), label: `เกิน 2 ชม. ${pct(L.over2h, L.timed)}%`, cls: 'is-warn' } : null,
             line: L.timed ? `เกิน 2 ชม. (เกณฑ์ สป.) ${fmt(L.over2h)} ราย, เกิน 4 ชม. ${fmt(L.over4h)} ราย` : 'ยังไม่มีเวลาออกจาก ER'
         }) + ttd('Admit', data.admit) + ttd('Refer', data.refer);
-        note.textContent = `มีเวลาออกจาก ER ${fmt(L.timed)} จาก ${fmt(L.n)} ราย (${pct(L.timed, L.n)}%) · ไม่นับงานบริการ เช่น ทำแผล ฉีดยา`;
+        note.textContent = `มีเวลาออกจาก ER ${fmt(L.timed)} จาก ${fmt(L.n)} ราย (${pct(L.timed, L.n)}%) · ไม่รวม Black และงานบริการ เช่น ทำแผล ฉีดยา`;
     }
 
     /* คลิกการ์ด/ตัวเลข → รายชื่อผู้ป่วย (assets/js/er_list.js ใช้ร่วมกับหน้าแรก) */

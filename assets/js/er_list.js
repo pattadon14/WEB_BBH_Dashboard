@@ -12,7 +12,7 @@ window.erList = (function () {
     /* คลิกการ์ด/ตัวเลข → รายชื่อผู้ป่วย (api/er_visit_list.php · ต้อง login · เงื่อนไขเดียวกับตัวเลขบนการ์ด) */
     const DRILL_TITLES = {
         all: 'ผู้มารับบริการ ER ทั้งหมด', ems: 'EMS นำส่ง', refer_in: 'Refer in — รับส่งต่อจากสถานพยาบาลอื่น',
-        l12: 'วิกฤต / ฉุกเฉิน (ระดับ 1–2)',
+        l12: 'ระดับ 1–2 (ฉุกเฉินวิกฤต / เจ็บป่วยรุนแรง)',
         pt_emergency: 'ผู้ป่วยฉุกเฉิน', pt_accident: 'ผู้ป่วยอุบัติเหตุ', pt_general: 'ผู้ป่วยตรวจโรคทั่วไป', pt_service: 'ผู้ป่วยรับบริการอื่น',
         shift_night: 'เวรดึก (00:00–07:59 น.)', shift_morning: 'เวรเช้า (08:00–15:59 น.)', shift_evening: 'เวรบ่าย (16:00–23:59 น.)',
         home: 'กลับบ้าน', gone: 'ไม่รอตรวจ / หนีกลับ / ปฏิเสธการรักษา', no_dch: 'ยังไม่ลงผลจำหน่าย', other_dch: 'ผลจำหน่ายอื่น ๆ',
@@ -144,7 +144,7 @@ window.erList = (function () {
     // การ์ดรายวัน: data-drill="<type>" หรือ "lvl:<ระดับ>" (แถว Door-to-Doctor)
     function openKey(key, date) {
         const lv = /^lvl:(\d)$/.exec(key);
-        if (lv) return openList({ title: `ผู้ป่วยระดับ ${lv[1]}`, sub: 'วันที่ ' + thai(date), type: 'lvl', v: lv[1], date });
+        if (lv) return openList({ title: `ผู้ป่วยระดับ ${lv[1]} ${(window.ER_LEVEL_NAME || {})[lv[1]] || ''}`.trim(), sub: 'วันที่ ' + thai(date), type: 'lvl', v: lv[1], date });
         if (key === 'wound') return openWound(date);
         if (!DRILL_TITLES[key]) return;
         if (key.startsWith('now_')) {   // ไม่ขึ้นกับวันที่ (ช่องนี้แสดงเฉพาะตอนดูวันนี้)

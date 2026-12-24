@@ -3,6 +3,7 @@
 $showLiveStatus = true;
 
 require_once __DIR__ . '/../auth/provider.php';
+require_once __DIR__ . '/../config/er.php';   // ER_LEVEL_NAME
 provider_require_login_page();   // ยังไม่ login → กลับหน้าแรก
 
 include '../templates/header.php';
@@ -30,19 +31,24 @@ include '../templates/sidebar.php';
                      (สลับแท็บใน er_wait.js) · 4 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
                 <div class="opd-page-tabs er-tabs" role="tablist" aria-label="มุมมองข้อมูล ER">
                     <button class="opd-page-tab active" type="button" role="tab" id="er-tabbtn-overview" aria-selected="true" aria-controls="er-tab-main" data-er-tab="overview">
-                        <i class="fa-solid fa-truck-medical" aria-hidden="true"></i> ภาพรวม
+                        <i class="fa-solid fa-truck-medical" aria-hidden="true"></i>
+                        ภาพรวม ER
                     </button>
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-patients" aria-selected="false" aria-controls="er-tab-main" data-er-tab="patients">
-                        <i class="fa-solid fa-hospital-user" aria-hidden="true"></i> รายวัน
+                        <i class="fa-solid fa-hospital-user" aria-hidden="true"></i>
+                        ผู้ป่วยรายวัน
                     </button>
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-refer" aria-selected="false" aria-controls="er-tab-main" data-er-tab="refer">
-                        <i class="fa-solid fa-right-left" aria-hidden="true"></i> การส่งต่อ
+                        <i class="fa-solid fa-right-left" aria-hidden="true"></i>
+                        การส่งต่อ (Refer)
                     </button>
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-stats" aria-selected="false" aria-controls="er-tab-main" data-er-tab="stats">
-                        <i class="fa-solid fa-chart-column" aria-hidden="true"></i> สถิติ
+                        <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                        สถิติตามช่วงเวลา
                     </button>
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-wait" aria-selected="false" aria-controls="er-tab-wait" data-er-tab="wait">
-                        <i class="fa-solid fa-stopwatch" aria-hidden="true"></i> ระยะเวลารอคอย
+                        <i class="fa-solid fa-stopwatch" aria-hidden="true"></i>
+                        ระยะเวลารอคอย &amp; คุณภาพบริการ
                     </button>
                 </div>
             </div>
@@ -171,7 +177,7 @@ include '../templates/sidebar.php';
                             <div><h2 class="er-h2" id="er-sec4">ระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="sec4" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">Triage และการส่งต่อ</p></div>
                         </header>
                         <div class="er-stat er-stat-lead" data-drill="l12">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>วิกฤต / ฉุกเฉิน <small>ระดับ 1–2 ต้องพบแพทย์ภายใน 5 นาที</small></span>
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>ระดับ 1–2 <small>วิกฤต / รุนแรง ต้องพบแพทย์ภายใน 5 นาที</small></span>
                             <span class="er-stat-value"><b id="er-l12">—</b> ครั้ง</span>
                         </div>
                         <div class="er-mix-bar" role="img" id="er-level-bar" aria-label="สัดส่วนระดับความเร่งด่วน">
@@ -408,11 +414,9 @@ include '../templates/sidebar.php';
                 <section class="er-panel erw-filters" aria-label="ตัวกรอง">
                     <span class="erw-filter-label" id="erw-lvl-label">ระดับความเร่งด่วน (Triage)</span>
                     <div class="erw-chips" role="group" aria-labelledby="erw-lvl-label">
-                        <button type="button" class="erw-chip" data-erw-lvl="1" aria-pressed="false"><span class="er-lvl-chip er-tri-1" aria-hidden="true">1</span>วิกฤต</button>
-                        <button type="button" class="erw-chip" data-erw-lvl="2" aria-pressed="false"><span class="er-lvl-chip er-tri-2" aria-hidden="true">2</span>ฉุกเฉินมาก</button>
-                        <button type="button" class="erw-chip" data-erw-lvl="3" aria-pressed="false"><span class="er-lvl-chip er-tri-3" aria-hidden="true">3</span>ฉุกเฉิน</button>
-                        <button type="button" class="erw-chip" data-erw-lvl="4" aria-pressed="false"><span class="er-lvl-chip er-tri-4" aria-hidden="true">4</span>ไม่รุนแรง</button>
-                        <button type="button" class="erw-chip" data-erw-lvl="5" aria-pressed="false"><span class="er-lvl-chip er-tri-5" aria-hidden="true">5</span>ทั่วไป</button>
+                        <?php foreach (ER_LEVEL_NAME as $lv => $name): ?>
+                        <button type="button" class="erw-chip" data-erw-lvl="<?= $lv ?>" aria-pressed="false"><span class="er-lvl-chip er-tri-<?= $lv ?>" aria-hidden="true"><?= $lv ?></span><?= $name ?></button>
+                        <?php endforeach; ?>
                     </div>
                     <span class="erw-filter-label" id="erw-lab-label">Lab / X-ray</span>
                     <div class="oq-seg erw-seg" role="group" aria-labelledby="erw-lab-label">
@@ -499,7 +503,7 @@ include '../templates/sidebar.php';
 
 <!-- HIGHCHART -->
 <script src="<?= BASE_URL ?>assets/lib/highcharts/13.1.1/highcharts.js"></script>
-<script>window.BBH_CURRENT_FISCAL_YEAR = <?= $currentYear ?>;</script>
+<script>window.BBH_CURRENT_FISCAL_YEAR = <?= $currentYear ?>; window.ER_LEVEL_NAME = <?= json_encode(ER_LEVEL_NAME, JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="<?= BASE_URL ?>assets/js/period_filter.js?v=<?= filemtime(__DIR__ . '/../assets/js/period_filter.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/ER_detail.js?v=<?= filemtime(__DIR__ . '/../assets/js/ER_detail.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_info.js') ?>"></script>
