@@ -733,6 +733,7 @@ body.is-live .panel { max-height: calc(100vh - 162px); }
 .ui-off .clockcard { border-radius: 16px; }
 
 .walert { top: 152px; }
+.ui-off .walert { top: 12px; }   /* ซ่อนเมนูแล้ว: ชิดขอบบน แถวเดียวกับการ์ดเวลา */
 .zoom button { height: 34px; }
 .zoom button:nth-child(3), .zoom button:nth-child(6) { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
 #timeline { height: 56px; cursor: ew-resize; }
