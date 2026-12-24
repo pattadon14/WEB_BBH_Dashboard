@@ -255,11 +255,12 @@ Highcharts.chart('er-triage-chart', {
         formatter: function () {
             const total = data.reduce((s, d) => s + d.y, 0);
             const pct   = total > 0
-                ? ((this.y / total) * 100).toFixed(2)
-                : '0.00';
-            return `<b>${this.x}</b><br/>
+                ? ((this.y / total) * 100).toFixed(1)
+                : '0.0';
+            return `<b>${data[this.index].name}</b><br/>
                     จำนวน: <b>${this.y.toLocaleString()} ราย</b><br/>
-                    คิดเป็น: <b>${pct}%</b>`;
+                    คิดเป็น: <b>${pct}%</b><br/>
+                    คลิกเพื่อดูรายชื่อ`;
         }
     },
 
@@ -366,11 +367,12 @@ Highcharts.chart('er-timeslot-chart', {
     tooltip: {
         formatter: function () {
             const pct = total > 0
-                ? ((this.y / total) * 100).toFixed(2)
-                : '0.00';
-            return `<b>${this.x}</b><br/>
+                ? ((this.y / total) * 100).toFixed(1)
+                : '0.0';
+            return `<b>${data[this.index].name}</b><br/>
                     จำนวน: <b>${this.y.toLocaleString()} ราย</b><br/>
-                    คิดเป็น: <b>${pct}%</b>`;
+                    คิดเป็น: <b>${pct}%</b><br/>
+                    คลิกเพื่อดูรายชื่อ`;
         }
     },
 

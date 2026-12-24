@@ -44,7 +44,7 @@
         window.bbhSetLive(isToday, 'er-live-badge');   // เวลาใน navbar = เวลาที่โหลดสำเร็จล่าสุด
 
         const map = {
-            'er-total': data.total, 'er-people': data.people, 'er-ems': data.ems, 'er-refer-in': data.refer_in,
+            'er-total': data.total, 'er-total-mast': data.total, 'er-people': data.people, 'er-ems': data.ems, 'er-refer-in': data.refer_in,
             'er-l12': data.l1 + data.l2,
             'er-pt-emergency': data.pt_emergency, 'er-pt-accident': data.pt_accident,
             'er-pt-general': data.pt_general, 'er-pt-service': data.pt_service, 'er-wound': data.wound,
@@ -103,7 +103,7 @@
             });
         }).join('');
         const n = data.items.reduce((s, it) => s + it.n, 0), t = data.items.reduce((s, it) => s + it.timed, 0);
-        note.textContent = `มีเวลาพบแพทย์ ${fmt(t)} จาก ${fmt(n)} ราย (${pct(t, n)}%) ไม่รวม Black. ใช้เวลาที่เร็วที่สุดของการที่แพทย์กดเริ่มตรวจ สั่ง Lab, X-ray หรือสั่งยา`;
+        note.textContent = `มีเวลาพบแพทย์ ${fmt(t)} จาก ${fmt(n)} ราย (${pct(t, n)}%) · ไม่รวม Black และไม่ระบุระดับ`;
     }
 
     /* แถวตัวชี้วัดเวลา (Door-to-Doctor / LOS): ชื่อ + เกณฑ์ | ค่าเฉลี่ย | แถบสัดส่วน + คำอธิบาย */
@@ -146,7 +146,7 @@
             key: `เข้า ER ถึง ${name}`, sub: `เกณฑ์ ≤ ${b} นาที`, avg: x.avg === null ? null : fmt(x.avg),
             late: x.avg !== null && x.avg > b,
             meter: x.n ? { p: pct(x.over, x.n), label: `รอเกิน ${pct(x.over, x.n)}%`, cls: 'is-warn' } : null,
-            line: x.n ? `รอเกิน ${b} นาที ${fmt(x.over)} จาก ${fmt(x.n)} ราย (${pct(x.over, x.n)}%)` : `ไม่มี${name}`
+            line: x.n ? `รอเกิน ${b} นาที ${fmt(x.over)} จาก ${fmt(x.n)} ราย (${pct(x.over, x.n)}%)` : `ไม่มีราย ${name}`
         });
         grid.innerHTML = row({
             icon: ico('amber', 'hourglass-half'),
@@ -155,7 +155,7 @@
             meter: L.timed ? { p: pct(L.over2h, L.timed), label: `เกิน 2 ชม. ${pct(L.over2h, L.timed)}%`, cls: 'is-warn' } : null,
             line: L.timed ? `เกิน 2 ชม. (เกณฑ์ สป.) ${fmt(L.over2h)} ราย, เกิน 4 ชม. ${fmt(L.over4h)} ราย` : 'ยังไม่มีเวลาออกจาก ER'
         }) + ttd('Admit', data.admit) + ttd('Refer', data.refer);
-        note.textContent = `มีเวลาออกจาก ER ${fmt(L.timed)} จาก ${fmt(L.n)} ราย (${pct(L.timed, L.n)}%) ไม่นับงานบริการทำแผลและฉีดยา. Admit และ Refer นับถึงเวลาลงทะเบียน Admit หรือส่งต่อ`;
+        note.textContent = `มีเวลาออกจาก ER ${fmt(L.timed)} จาก ${fmt(L.n)} ราย (${pct(L.timed, L.n)}%) · ไม่นับงานบริการ เช่น ทำแผล ฉีดยา`;
     }
 
     /* คลิกการ์ด/ตัวเลข → รายชื่อผู้ป่วย (assets/js/er_list.js ใช้ร่วมกับหน้าแรก) */

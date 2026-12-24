@@ -1,6 +1,6 @@
-/* แท็บ ER_detail: สลับแท็บ (ภาพรวม / ระยะเวลารอคอย) + แท็บระยะเวลารอคอยและคุณภาพบริการ (api/er_wait.php)
+/* แท็บ ER_detail: สลับ 5 แท็บ (ภาพรวม / รายวัน / การส่งต่อ / สถิติ / ระยะเวลารอคอย) + แท็บระยะเวลารอคอยและคุณภาพบริการ (api/er_wait.php)
  * แกนหลักตามเกณฑ์ สป. 20 + 70 + 30 = 120 นาที · นิยามจุดเวลาอยู่ใน comment ของ api/er_wait.php
- * โหลดข้อมูลครั้งแรกเมื่อเปิดแท็บ · ลิงก์ตรง ER_detail.php#wait */
+ * โหลดข้อมูลเวลารอครั้งแรกเมื่อเปิดแท็บ · ลิงก์ตรง ER_detail.php#patients / #refer / #stats / #wait */
 (function () {
     'use strict';
 
@@ -8,31 +8,31 @@
     const panel = $('er-tab-wait');
     if (!panel) return;
 
-    /* ---------- สลับแท็บ (แบบเดียวกับหน้า OPD) ---------- */
-    const tabs = document.querySelectorAll('[data-er-tab]');
+    /* ---------- สลับแท็บ (แบบเดียวกับหน้า OPD) ----------
+     * 4 แท็บแรกอยู่ใน #er-tab-main เดียวกัน: ตั้ง data-view แล้ว er_theme.css แสดงเฉพาะส่วนที่ data-v ตรงกัน */
+    const main = $('er-tab-main'), tabs = [...document.querySelectorAll('[data-er-tab]')];
     let started = false;
     function showTab(name) {
+        const isWait = name === 'wait';
         tabs.forEach(t => {
             const on = t.dataset.erTab === name;
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', String(on));
         });
-        document.querySelectorAll('.er-page > .opd-tab-panel').forEach(p => {
-            const on = p.id === 'er-tab-' + name;
-            p.classList.toggle('active', on);
-            p.hidden = !on;
-        });
-        if (name === 'wait') {
+        [[main, !isWait], [panel, isWait]].forEach(([p, on]) => { p.classList.toggle('active', on); p.hidden = !on; });
+        if (isWait) {
             if (!started) { started = true; load(); }
-            // กราฟที่วาดตอนแท็บซ่อนอยู่ได้ความกว้าง 0 → ปรับขนาดใหม่เมื่อแสดง
-            requestAnimationFrame(() => Object.values(charts).forEach(c => c && c.reflow()));
         } else {
-            window.dispatchEvent(new Event('resize'));
+            main.dataset.view = name;
+            main.setAttribute('aria-labelledby', 'er-tabbtn-' + name);
         }
+        // กราฟที่วาดตอนแท็บซ่อนอยู่ได้ความกว้างไม่ตรง → ปรับขนาดใหม่เมื่อแสดง
+        Highcharts.charts.forEach(c => c && c.renderTo.offsetParent && c.setSize(null, null, false));
     }
     tabs.forEach(t => t.addEventListener('click', () => {
-        showTab(t.dataset.erTab);
-        history.replaceState(null, '', t.dataset.erTab === 'wait' ? '#wait' : location.pathname + location.search);
+        const name = t.dataset.erTab;
+        showTab(name);
+        history.replaceState(null, '', name === 'overview' ? location.pathname + location.search : '#' + name);
     }));
 
     /* ---------- ช่วงวันที่และตัวกรอง ---------- */
@@ -216,7 +216,7 @@
                     ${k === 'door' ? lvlLine : ''}
                 </div></article>`;
         }).join('');
-        $('erw-axis-note').textContent = `ฐานแต่ละช่วง = รายที่มีเวลาครบทั้งสองจุด (จาก ${fmt(d.n)} ราย) · สีเขียว = เฉลี่ยไม่เกินเกณฑ์, สีแดง = เกินเกณฑ์ · ช่วงย่อยใช้ฐานต่างกัน ผลรวมเฉลี่ยจึงไม่เท่ากับช่องรวมทั้งหมดพอดี`;
+        $('erw-axis-note').textContent = `เขียว = เฉลี่ยไม่เกินเกณฑ์, แดง = เกินเกณฑ์ · แต่ละช่วงนับเฉพาะรายที่มีเวลาครบ (จาก ${fmt(d.n)} ราย) สามช่วงรวมกันจึงไม่เท่ากับช่องรวมพอดี`;
 
         // 2 จุดที่ผู้ป่วยรอ
         const sub = (no, title, s, note, key) => {
@@ -308,6 +308,7 @@
         }));
     }
 
-    // ลิงก์ตรงแท็บ: ER_detail.php#wait
-    if (location.hash === '#wait') showTab('wait');
+    // ลิงก์ตรงแท็บ เช่น ER_detail.php#wait
+    const start = location.hash.slice(1);
+    if (tabs.some(t => t.dataset.erTab === start)) showTab(start);
 })();

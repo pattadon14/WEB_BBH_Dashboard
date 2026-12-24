@@ -14,7 +14,7 @@ try {
     $startDate = $p['start'];
     $endDate   = $p['end'];
 
-    api_cache('er_timeslot_v2_' . $p['key'], 5 * 60);
+    api_cache('er_timeslot_v3_' . $p['key'], 5 * 60);
     require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     /*
@@ -30,11 +30,11 @@ try {
         SELECT
             CASE
                 WHEN EXTRACT(HOUR FROM enter_er_time) BETWEEN 8 AND 15
-                    THEN 'เช้า (08:00–16:00)'
+                    THEN 'เช้า (08:00–15:59)'
                 WHEN EXTRACT(HOUR FROM enter_er_time) BETWEEN 16 AND 23
-                    THEN 'บ่าย (16:00–00:00)'
+                    THEN 'บ่าย (16:00–23:59)'
                 ELSE
-                    'ดึก (00:00–08:00)'
+                    'ดึก (00:00–07:59)'
             END AS time_slot,
 
             CASE
