@@ -226,11 +226,11 @@ window.FLOW = {
         s.src = src; s.onload = ok; s.onerror = () => bad(new Error(src));
         document.head.append(s);
     });
-    // ฉาก 3 มิติต้องมี WebGL2 และ three.js จาก CDN — ไม่ได้ภายใน 10 วินาที ใช้ผัง 2.5 มิติเดิม ตัวเลขชุดเดียวกัน
+    // ฉาก 3 มิติต้องมี WebGL2 และ three.js r170 (ไฟล์ในเว็บ) — ไม่ได้ภายใน 10 วินาที ใช้ผัง 2.5 มิติเดิม ตัวเลขชุดเดียวกัน
     try {
         if (!document.createElement('canvas').getContext('webgl2')) throw new Error('ไม่มี WebGL2');
         window.THREE = await Promise.race([
-            import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'),
+            import('<?= $ver('assets/lib/three-0.170.0.module.min.js') ?>'),
             new Promise((_, bad) => setTimeout(() => bad(new Error('โหลด three.js ช้าเกิน 10 วินาที')), 10000))
         ]);
         await load('<?= $ver('assets/js/opd_monitor_skin.js') ?>');
