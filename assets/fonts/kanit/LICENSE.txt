@@ -1,0 +1,5 @@
+Kanit font (woff2 subsets: Thai + Latin, weights 300 / 400 / 500 / 600)
+Copyright The Kanit Project Authors (https://github.com/cadsondemak/kanit)
+Licensed under the SIL Open Font License, Version 1.1 — https://openfontlicense.org
+Files downloaded from Google Fonts (fonts.gstatic.com) on 2026-12-24 and used unmodified.
+Used by pages/opd_monitor.php.

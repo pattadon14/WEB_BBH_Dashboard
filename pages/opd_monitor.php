@@ -27,10 +27,9 @@ $ver = fn(string $f): string => BASE_URL . $f . '?v=' . filemtime(__DIR__ . '/..
     <link rel="icon" href="https://banbunghospital.moph.go.th/favicon.ico">
     <!-- ไอคอนเมื่อบันทึกลงหน้าจอโทรศัพท์ -->
     <link rel="apple-touch-icon" href="<?= BASE_URL ?>assets/img/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- ฟอนต์และไอคอนเก็บในเว็บ ไม่ต้องใช้อินเทอร์เน็ต -->
+    <link rel="stylesheet" href="<?= $ver('assets/fonts/kanit/kanit.css') ?>">
+    <link rel="stylesheet" href="<?= $ver('assets/lib/fontawesome/6.5.1/css/all.min.css') ?>">
     <!-- ?v= เวลาแก้ไฟล์ — กันเบราว์เซอร์ใช้ไฟล์เก่าจากแคช -->
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/opd_monitor.css?v=<?= filemtime(__DIR__ . '/../assets/css/opd_monitor.css') ?>">
 </head>
