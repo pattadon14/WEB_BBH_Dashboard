@@ -25,6 +25,7 @@ provider_require_login_api();   // ข้อมูลของหน้าที
  *                  ของใบที่สั่งระหว่างอยู่ ER (6 ชม. แรก) · สั่งถึงห้อง Lab รับ Median 5 นาที ไม่รวมในขั้นนี้
  *   รอ X-ray     = ไม่มีข้อมูล: xray_report ไม่ลงเวลาถ่ายภาพ (examined) และเวลารายงานผล (ลงแค่ 1 ราย/เดือน) มีแค่เวลารับใบสั่ง
  *   Admit → ออกจาก ER = ลงทะเบียน Admit → ออกจาก ER (Median 14 นาที) — ไม่ใช่ "สั่ง Admit → เข้าหอผู้ป่วย" ของ สป. (ไม่มีเวลาเข้าหอในระบบ)
+ * หน้าเว็บแสดง Median ทุกจุด (หน้างาน ER ขอ 24 ธ.ค. 2569) · ค่าเฉลี่ยยังส่งใน steps / admit ให้เทียบรายงาน สป.
  * แต่ละขั้นนับเฉพาะรายที่มีเวลาครบทั้งสองจุดและอยู่ในช่วงที่สมเหตุผล (ER_WAIT_MAX · ติดลบ = บันทึกย้อน/ผิดลำดับ ไม่นับ)
  * เป้าหมาย = เกณฑ์ สป. (ER_WAIT_TARGET) · ได้ตามเป้า = เวลา ≤ เป้า ต่อรายที่มีเวลาขั้นนั้น
  */
@@ -40,7 +41,7 @@ try {
     $end = min($p['end'], date('Y-m-d'));
     [$lvls, $lab] = er_wait_params();
 
-    api_cache('er_wait_v4_' . $p['key'] . '_' . implode('', $lvls) . '_' . $lab, 5 * 60);
+    api_cache('er_wait_v5_' . $p['key'] . '_' . implode('', $lvls) . '_' . $lab, 5 * 60);
     require_once '../config/database.php';
 
     $st = $conn->prepare(er_wait_sql());
@@ -97,6 +98,7 @@ try {
         $B = &$byBucket[$r['bucket']];
         $B['n'] = ($B['n'] ?? 0) + 1;
         $T['triage'] !== null && $B['triage'][] = $T['triage'];
+        $T['door'] !== null && $B['door'][] = $T['door'];
         $T['wait'] !== null && $B['wait'][] = $T['wait'];
         unset($B);
     }
@@ -135,8 +137,8 @@ try {
             continue;
         }
         $levels[] = [
-            'level' => $lv, 'n' => $x['n'], 'wait' => $avg($x['wait'] ?? []), 'wait_n' => count($x['wait'] ?? []),
-            'door' => $avg($x['door'] ?? []), 'labx_pct' => round($x['labx'] * 100 / $x['n'], 1),
+            'level' => $lv, 'n' => $x['n'], 'wait' => $med($x['wait'] ?? []), 'wait_n' => count($x['wait'] ?? []),
+            'door' => $med($x['door'] ?? []), 'labx_pct' => round($x['labx'] * 100 / $x['n'], 1),
             'admit_pct' => round($x['admit'] * 100 / $x['n'], 1),
         ];
     }
@@ -144,7 +146,7 @@ try {
     $trend = [];
     foreach (bbh_period_buckets(['start' => $p['start'], 'end' => $end, 'unit' => $p['unit']]) as $bucket => $label) {
         $x = $byBucket[$bucket] ?? [];
-        $trend[] = ['label' => $label, 'start' => $bucket, 'n' => $x['n'] ?? 0, 'triage' => $avg($x['triage'] ?? []), 'wait' => $avg($x['wait'] ?? [])];
+        $trend[] = ['label' => $label, 'start' => $bucket, 'n' => $x['n'] ?? 0, 'triage' => $med($x['triage'] ?? []), 'wait' => $med($x['wait'] ?? []), 'door' => $med($x['door'] ?? [])];
     }
 
     $admitWithin = count(array_filter($admitLos, fn($v) => $v <= ER_WAIT_TARGET['total']));
@@ -158,12 +160,12 @@ try {
         ],
         'admit' => [
             'n' => $admitN, 'pct' => $n ? round($admitN * 100 / $n, 1) : 0,
-            'los_avg' => $avg($admitLos), 'los_n' => count($admitLos),
+            'los_median' => $med($admitLos), 'los_avg' => $avg($admitLos), 'los_n' => count($admitLos),
             'within' => $admitWithin, 'within_pct' => $admitLos ? round($admitWithin * 100 / count($admitLos), 1) : null,
         ],
         'peak' => $peak === null ? null : ['hour' => $peak, 'n' => $byHour[$peak]['n']],
         'levels' => $levels,
-        'hours' => array_map(fn($x, $h) => ['hour' => $h, 'n' => $x['n'], 'wait' => $avg($x['wait'])], $byHour, array_keys($byHour)),
+        'hours' => array_map(fn($x, $h) => ['hour' => $h, 'n' => $x['n'], 'wait' => $med($x['wait'])], $byHour, array_keys($byHour)),
         'trend' => $trend,
     ], JSON_UNESCAPED_UNICODE);
 

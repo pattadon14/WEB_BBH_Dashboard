@@ -24,7 +24,8 @@ const ER_LEVEL_NAME = [1 => 'ฉุกเฉินวิกฤต', 2 => 'เจ
 // (Door-to-Doctor, อยู่ใน ER ทั้งหมด, แท็บระยะเวลารอคอย) — ผู้ใช้กำหนด 24 ธ.ค. 2569 · ใช้กับ alias e = er_regist
 const ER_NOT_BLACK_SQL = "COALESCE(e.er_emergency_type, 0) <> 6";
 
-// ผลการจำหน่าย: er_dch_type ว่าง 46% และลง Admit แค่ราวครึ่งของที่ Admit จริง
+// ผลการจำหน่าย ("ผลการรักษาที่ ER" ใน HOSxP): er_dch_type ไม่ได้ลงเลยตั้งแต่ปีงบ 2567 ถึง 8 ต.ค. 2569 · เริ่มลงใหม่ 9 ต.ค. 2569 (ว่าง ~14%)
+// ช่วงที่ไม่ได้ลงจึงรู้แค่ Admit (ipt) และ Refer ที่มีใบ (referout) · อีกช่องคือ "สถานะผู้ป่วยออกจากห้อง ER" (er_leave_status_id ลง ~92%) แสดงแยก ไม่รวมในนิยามนี้
 // 3 = Admit (มี ipt ของ visit นี้) · 2 = Refer (referout ที่ส่งจากจุด ER ไม่นับใบที่ยกเลิก) · นอกนั้นตาม er_dch_type:
 // 1 กลับบ้าน · 5 สังเกตอาการ · 6 ไม่รอตรวจ · 7 หนีกลับ · 8 ปฏิเสธการรักษา · 4/9/10 เสียชีวิต · NULL ยังไม่ลงผล
 const ER_DCH_SQL = "CASE
@@ -101,21 +102,24 @@ const ER_BOARDING_MIN = 120;
 // ใบสั่ง Lab / X-ray ราว 70% พยาบาลเป็นผู้คีย์ — ยังนับอยู่ รอหน้างาน ER ยืนยันว่าสั่งตามแพทย์ (ไม่ใช่ protocol ก่อนพบแพทย์)
 // door_to_doctor_second ใช้ไม่ได้ (ลงแค่ 17% ของ visit)
 require_once __DIR__ . '/opd.php';
-define('ER_D2D_SQL', "NULLIF(LEAST(
-        COALESCE((SELECT MIN((EXTRACT(EPOCH FROM (x.service_begin_datetime - e.enter_er_time)) / 60)::integer)
-            FROM ovst_service_time x WHERE x.vn = e.vn AND x.ovst_service_time_type_code = 'OPD-DOCTOR'
-             AND " . opd_physician_sql('x') . " AND " . opd_ignore_sql('x.depcode') . "
-             AND x.service_begin_datetime BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes'), 99999),
-        COALESCE((SELECT MIN((EXTRACT(EPOCH FROM ((x.order_date::date + x.order_time) - e.enter_er_time)) / 60)::integer)
-            FROM lab_head x WHERE x.vn = e.vn
-             AND (x.order_date::date + x.order_time) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes'), 99999),
-        COALESCE((SELECT MIN((EXTRACT(EPOCH FROM ((x.request_date::date + x.request_time) - e.enter_er_time)) / 60)::integer)
-            FROM xray_report x WHERE x.vn = e.vn
-             AND (x.request_date::date + x.request_time) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes'), 99999),
-        COALESCE((SELECT MIN((EXTRACT(EPOCH FROM ((x.rxdate::date + x.rxtime) - e.enter_er_time)) / 60)::integer)
-            FROM opitemrece x JOIN drugitems di ON di.icode = x.icode WHERE x.vn = e.vn
-             AND (x.rxdate::date + x.rxtime) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes'), 99999)
-    ), 99999)");
+// ข้อมูลจริง 24 พ.ย.–23 ธ.ค. 2569: ระดับ 1–3 เวลาแรกมาจากใบสั่ง Lab / X-ray / ยา 61–73% ไม่ใช่แพทย์กดเริ่มตรวจ
+//   Median ระดับ 1 = 9 นาที (นับเฉพาะแพทย์กดเริ่มตรวจ = 20.7) · ระดับ 2 = 12 (26.5) — รอหน้างานเลือกว่าอะไรคือ "พบแพทย์"
+define('ER_D2D_SRC', [
+    'doc'  => "(SELECT MIN((EXTRACT(EPOCH FROM (x.service_begin_datetime - e.enter_er_time)) / 60)::integer)
+        FROM ovst_service_time x WHERE x.vn = e.vn AND x.ovst_service_time_type_code = 'OPD-DOCTOR'
+         AND " . opd_physician_sql('x') . " AND " . opd_ignore_sql('x.depcode') . "
+         AND x.service_begin_datetime BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes')",
+    'lab'  => "(SELECT MIN((EXTRACT(EPOCH FROM ((x.order_date::date + x.order_time) - e.enter_er_time)) / 60)::integer)
+        FROM lab_head x WHERE x.vn = e.vn
+         AND (x.order_date::date + x.order_time) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes')",
+    'xray' => "(SELECT MIN((EXTRACT(EPOCH FROM ((x.request_date::date + x.request_time) - e.enter_er_time)) / 60)::integer)
+        FROM xray_report x WHERE x.vn = e.vn
+         AND (x.request_date::date + x.request_time) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes')",
+    'rx'   => "(SELECT MIN((EXTRACT(EPOCH FROM ((x.rxdate::date + x.rxtime) - e.enter_er_time)) / 60)::integer)
+        FROM opitemrece x JOIN drugitems di ON di.icode = x.icode WHERE x.vn = e.vn
+         AND (x.rxdate::date + x.rxtime) BETWEEN e.enter_er_time AND e.enter_er_time + interval '240 minutes')",
+]);
+define('ER_D2D_SQL', 'LEAST(' . implode(', ', ER_D2D_SRC) . ')');   // LEAST ข้าม NULL · ไม่มีเวลาเลย = NULL
 // เป้าหมายเวลาพบแพทย์ (นาที) ตามระดับ — ระดับ 1–2 ไม่เกิน 5 นาที (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 const ER_D2D_TARGET = [1 => 5, 2 => 5, 3 => 30, 4 => 60, 5 => 120];
 const ER_D2D_TARGET_LABEL = [1 => '≤ 5 นาที', 2 => '≤ 5 นาที', 3 => '≤ 30 นาที', 4 => '≤ 60 นาที', 5 => '≤ 120 นาที'];

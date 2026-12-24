@@ -67,6 +67,7 @@ $FILTERS = [
     'ipd_refer'     => 'x.ipd_refer',
     'lvl'           => 'COALESCE(x.lvl, 0) = :v',                                  // 0 = ไม่ระบุระดับ · 6 = Black
     'pt'            => 'x.pt = :v',
+    'leave'         => 'COALESCE(x.leave_id, 0) = :v',                             // สถานะผู้ป่วยออกจากห้อง ER · 0 = ยังไม่ลง (= leave ใน er_today_summary.php)
     'pdx'           => 'x.pdx = :v AND COALESCE(x.pt, 0) NOT IN (4, 5)',          // = นิยาม 10 อันดับโรค
     // ช่อง "ตอนนี้" ของการ์ดภาพรวม (ไม่ใช้วันที่ — ผู้ที่อยู่ใน ER ขณะนี้ เงื่อนไขเดียวกับ now ใน api/er_los.php)
     'now_in'        => 'TRUE',
@@ -75,7 +76,7 @@ $FILTERS = [
     'now_over'      => 'x.stay > 120',   // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 ];
 // ค่าประกอบของ type ที่มี :v (ตรวจรูปแบบก่อน bind)
-$V_RULES = ['lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
+$V_RULES = ['lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
 
 $type = (string)($_GET['type'] ?? '');
 $v = (string)($_GET['v'] ?? '');
@@ -113,7 +114,7 @@ try {
     $sql = "
         SELECT x.hn, x.name, x.age, x.enter_at, x.lvl, x.pt AS pt_code, x.arrival, x.dch, x.dch_name,
                x.pdx, x.diag_th, x.diag_en, x.d2d, x.admit_ward, x.refer_to, x.refer_from, x.refer_in,
-               x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer
+               x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer, x.leave_name
         FROM (
             SELECT
                 $level                                          AS lvl,
@@ -149,7 +150,9 @@ try {
                 $ipdRef                                         AS ipd_refer,
                 COALESCE(hq.name, rq.code)                      AS ipd_dest,
                 rfq.name                                        AS ipd_reason,
-                rq.transfer                                     AS ipd_transfer
+                rq.transfer                                     AS ipd_transfer,
+                e.er_leave_status_id                            AS leave_id,
+                ls.er_leave_status_name                         AS leave_name
             FROM er_regist e
             LEFT JOIN ovst o               ON o.vn = e.vn
             LEFT JOIN vn_stat v            ON v.vn = e.vn
@@ -157,6 +160,7 @@ try {
             LEFT JOIN er_emergency_type et ON et.er_emergency_type = e.er_emergency_type
             LEFT JOIN ovstist ist          ON ist.ovstist = o.ovstist
             LEFT JOIN er_dch_type dt       ON dt.er_dch_type = e.er_dch_type
+            LEFT JOIN er_leave_status ls   ON ls.er_leave_status_id = e.er_leave_status_id
             LEFT JOIN icd101 i             ON i.code = v.pdx
             $picks
             LEFT JOIN hospcode hro ON hro.hospcode = ro.code
@@ -183,6 +187,7 @@ try {
             : ($dchCode === 2 ? 'Refer ส่งต่อ'
             : ($dchCode === null ? 'ยังไม่ลงผล' : ($r['dch_name'] ?: 'รหัส ' . $dchCode)));
         unset($r['dch_name']);
+        $r['leave_name'] = $r['leave_name'] ?? 'ยังไม่ลงสถานะ';
         $tgt = ER_D2D_TARGET[(int)$r['lvl']] ?? null;   // เป้าตามระดับ (ไม่มีระดับ/Black = ไม่ตัดสิน)
         $r['d2d_ok'] = $tgt === null || $r['d2d'] === null ? null : (int)$r['d2d'] <= $tgt;
         $r['lvl'] = $r['lvl'] === null ? 'ไม่ระบุ' : ((int)$r['lvl'] === 6 ? 'Black' : 'ระดับ ' . (int)$r['lvl']);

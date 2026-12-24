@@ -160,9 +160,28 @@
 .er-tri-4 { --lvl-on: #142605; }
 .er-tri-5 { --lvl-on: #2a1a19; }
 
+/* แถวเวลาแบบบรรทัดเดียว (หน้า ER แท็บภาพรวม · er_summary.js fitRow): ชื่อ | เกณฑ์ | Median | สัดส่วน */
+.er-theme .er-fit .er-panel { padding: 12px 18px 14px; }
+.er-theme .er-fit .er-sec-head { padding-bottom: 8px; margin-bottom: 8px; }
+.er-theme .er-fit :is(.er-rows-head, .er-row) { grid-template-columns: minmax(0, 1.5fr) minmax(0, .75fr) minmax(0, .85fr) minmax(0, 1.5fr); gap: 10px; padding-block: 5px; }
+.er-theme .er-fit .er-row small { display: inline; white-space: nowrap; }
+.er-theme .er-fit-key { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; line-height: 1.15; color: var(--er-ink-text); }
+.er-theme .er-fit-num { white-space: nowrap; color: var(--er-muted-text); }
+.er-theme .er-fit-num b { font-size: 1.7rem; line-height: 1; color: var(--er-ink-text); font-variant-numeric: tabular-nums; }
+.er-theme .er-fit-num.is-bad :is(b, i) { color: var(--er-text); }
+.er-theme .er-fit-num i { font-size: .8em; }
+.er-theme .er-fit-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.er-theme .er-fit-bar .er-meter { flex: 1; min-width: 30px; }
+.er-theme .er-fit-bar small { font-variant-numeric: tabular-nums; }
+.er-theme .er-fit .er-note { margin-top: 8px; }
+
 /* ---------- 4–7 การ์ดผู้ป่วยของวันที่เลือก: รายการแบบแถว ---------- */
 .er-theme .er-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .er-theme .er-cols .er-panel { margin-bottom: 0; }
+/* หน้า ER: การ์ดการจำหน่ายกว้าง 2 ช่อง ข้างในแบ่ง 2 รายการตามหน้าจอ HOSxP */
+.er-theme .er-cols:has(.er-col-dch) { grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1.1fr)) repeat(2, minmax(0, 1fr)); }
+.er-theme .er-col-dch { grid-column: span 2; }
+.er-theme .er-dch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; }
 .er-theme .er-stat {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     margin: 0 -8px; padding: 8px; border-radius: 10px; cursor: pointer;
@@ -286,12 +305,16 @@
 @media (max-width: 1399.98px) {
     .er-theme .er-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .er-theme .er-chart-third { grid-column: span 3; }
+    .er-theme .er-fit .er-meter { display: none; }   /* ช่องแคบเหลือที่แค่ตัวเลข (จอเล็กกว่า 1200 เรียงทีละการ์ด แสดงแถบได้) */
+    .er-theme .er-cols:has(.er-col-dch) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .er-theme .er-col-dch { grid-column: 1 / -1; }
     .er-theme .er-chart-third:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1199.98px) {
     .er-theme .er-split, .er-theme .er-charts, .er-theme .er-refer { grid-template-columns: minmax(0, 1fr); }
+    .er-theme .er-fit .er-meter { display: block; }
     .er-theme .er-charts .er-chart { grid-column: 1 / -1; }   /* span 2/3 ในกริด 1 ช่องจะสร้างคอลัมน์เกินขึ้นมา */
-    .er-theme .er-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .er-theme :is(.er-cols, .er-cols:has(.er-col-dch)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 575.98px) {
     .er-theme .er-page { padding-top: 8px; padding-inline: 12px; }
@@ -299,10 +322,15 @@
     .er-theme .er-mast-title { font-size: 1.6rem; }   /* ชื่อหน้ายาว (เช่น เวลารอและคุณภาพบริการผู้ป่วยนอก) อยู่บรรทัดเดียวกับปุ่ม (i) ที่จอ 375 */
     .er-theme .er-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .er-theme .er-kpi-num { font-size: 2.2rem; }
-    .er-theme .er-cols { grid-template-columns: minmax(0, 1fr); }
+    .er-theme :is(.er-cols, .er-cols:has(.er-col-dch), .er-dch) { grid-template-columns: minmax(0, 1fr); }
     .er-theme .er-rows-head { display: none; }
     .er-theme .er-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding-inline: 8px; }
     .er-theme .er-row-bar { grid-column: 1 / -1; }
+    .er-theme .er-fit .er-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .er-theme .er-fit-num { order: 1; }
+    .er-theme .er-fit-goal { order: 2; }
+    .er-theme .er-fit-bar { order: 3; }
+    .er-theme .er-fit-key { order: 0; }
 }
 /* แถบเครื่องมือเหนือแถบหัว: ปุ่มกลับหน้าแรก ฯลฯ — ใช้ทั้ง ER / OPD / IPD */
 .er-theme .opd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }

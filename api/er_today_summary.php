@@ -8,7 +8,7 @@
 
 require_once '../config/cache.php';
 date_default_timezone_set('Asia/Bangkok');   // เซิร์ฟเวอร์เป็น UTC
-api_cache_by_date('er_today', 60);
+api_cache_by_date('er_today_v2', 60);
 require_once '../config/database.php';
 require_once '../config/er.php';
 require_once '../config/services.php';
@@ -52,6 +52,9 @@ try {
             COUNT(*) FILTER (WHERE x.dch IN (6, 7, 8))      AS gone,
             COUNT(*) FILTER (WHERE x.dch IS NULL)           AS no_dch,
             COUNT(*) FILTER (WHERE x.ovstist IN $ems)       AS ems,
+            COUNT(*) FILTER (WHERE x.ovstist = '09')        AS ems_fr,
+            COUNT(*) FILTER (WHERE x.ovstist = '10')        AS ems_bls,
+            COUNT(*) FILTER (WHERE x.ovstist = '11')        AS ems_als,
             COUNT(*) FILTER (WHERE x.refer_in)              AS refer_in,
             COUNT(*) FILTER (WHERE x.dch = 2 OR x.refer_in) AS refer_all   -- การ์ด Refer: in หรือ out (visit ที่มีทั้งสองนับครั้งเดียว)
         FROM (
@@ -74,6 +77,17 @@ try {
     $out = array_map('intval', $st->fetch(PDO::FETCH_ASSOC));
     // สังเกตอาการ / เสียชีวิต / รหัสอื่น — ให้ 6 ช่องผลการจำหน่ายรวมได้ยอดทั้งหมด
     $out['other_dch'] = $out['total'] - $out['admit'] - $out['refer'] - $out['home'] - $out['gone'] - $out['no_dch'];
+
+    // สถานะผู้ป่วยออกจากห้อง ER (ช่องที่สองของการจำหน่ายใน HOSxP) — แสดงตามที่ลงจริง ทุกสถานะ + ยังไม่ลง รวมได้ยอดทั้งหมด
+    $st = $conn->prepare("SELECT s.er_leave_status_id AS id, s.er_leave_status_name AS name, COUNT(e.vn) AS n
+        FROM er_leave_status s LEFT JOIN er_regist e ON e.er_leave_status_id = s.er_leave_status_id AND e.vstdate = :d
+        GROUP BY 1, 2");
+    $st->execute([':d' => $date]);
+    $leave = array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'n' => (int)$r['n']], $st->fetchAll(PDO::FETCH_ASSOC));
+    $order = array_flip([6, 1, 2, 3, 4, 5, 7]);   // กลับบ้าน Admit Refer ทางกาย Refer ทางจิต รับยา Observe เสียชีวิต
+    usort($leave, fn($a, $b) => ($order[$a['id']] ?? 99) <=> ($order[$b['id']] ?? 99));
+    $leave[] = ['id' => 0, 'name' => 'ยังไม่ลงสถานะ', 'n' => $out['total'] - array_sum(array_column($leave, 'n'))];
+    $out['leave'] = $leave;
 
     $prev = date('Y-m-d', strtotime("$date -7 days"));
     $st = $conn->prepare("SELECT COUNT(*) FROM er_regist WHERE vstdate = :p"

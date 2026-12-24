@@ -41,6 +41,7 @@
     const thai = s => { const [y, m, d] = s.split('-').map(Number); return `${d} ${TH_MONTHS[m - 1]} ${y + 543}`; };
     const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
     const fmt = (n, dp = 0) => n === null || n === undefined ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const median = xs => { const a = [...xs].sort((x, y) => x - y), c = a.length; return (a[(c - 1) >> 1] + a[c >> 1]) / 2; };
     const pct = (a, b) => b ? Math.round(a * 1000 / b) / 10 : null;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -177,7 +178,7 @@
                 let s = `${fmt(rows.length)} ราย`;
                 if (isStep) {
                     const xs = rows.map(r => r[type]).filter(x => x !== null);
-                    if (xs.length) s += ` · เฉลี่ย ${fmt(xs.reduce((a, b) => a + b, 0) / xs.length, 1)} นาที`;
+                    if (xs.length) s += ` · Median ${fmt(median(xs), 1)} นาที`;
                     if (TARGET[type]) s += ` · เกินเกณฑ์ ${fmt(xs.filter(x => x > TARGET[type]).length)} ราย`;
                 }
                 return s;
@@ -205,26 +206,26 @@
         const lvlLine = d.door_lvl.timed
             ? `<span class="erw-step-extra">เป้าตามระดับของ รพ. (ระดับ 1–2 ≤ ${d.door_lvl.targets[1]} นาที) ทัน ${fmt(pct(d.door_lvl.within, d.door_lvl.timed), 1)}%</span>` : '';
         $('erw-axis').innerHTML = AXIS.map(([k, cls, title, sub], i) => {
-            const s = S[k], late = s.avg !== null && s.avg > s.target;
+            const s = S[k], late = s.median !== null && s.median > s.target;
             const op = i === 0 ? '' : `<span class="erw-op" aria-hidden="true">${i === 3 ? '=' : '→'}</span>`;
             return `${op}<article class="erw-step ${cls}"${s.n ? ` ${DRILL_ATTR(k)}` : ''}>
                 <div class="erw-ring" aria-hidden="true"><b>${s.target}</b><small>นาที</small></div>
                 <div class="erw-step-body">
                     <h3>${title}</h3><p class="erw-step-sub">${sub} · เกณฑ์ ${s.target} นาที</p>
-                    <p class="erw-step-avg">เฉลี่ย <b class="${late ? 'is-bad' : 'is-good'}">${fmt(s.avg, 1)}</b> นาที</p>
-                    <p class="erw-step-meta">ได้ตามเป้า ${s.n ? fmt(pct(s.within, s.n), 1) + '%' : '—'} · ฐาน ${fmt(s.n)} ราย${s.median !== null ? ` · มัธยฐาน ${fmt(s.median, 1)}` : ''}</p>
+                    <p class="erw-step-avg">Median <b class="${late ? 'is-bad' : 'is-good'}">${fmt(s.median, 1)}</b> นาที</p>
+                    <p class="erw-step-meta">ได้ตามเป้า ${s.n ? fmt(pct(s.within, s.n), 1) + '%' : '—'} · ฐาน ${fmt(s.n)} ราย${s.avg !== null ? ` · ค่าเฉลี่ย ${fmt(s.avg, 1)}` : ''}</p>
                     ${k === 'door' ? lvlLine : ''}
                 </div></article>`;
         }).join('');
-        $('erw-axis-note').textContent = `เขียว = เฉลี่ยไม่เกินเกณฑ์, แดง = เกินเกณฑ์ · แต่ละช่วงนับเฉพาะรายที่มีเวลาครบ (จาก ${fmt(d.n)} ราย) สามช่วงรวมกันจึงไม่เท่ากับช่องรวมพอดี`;
+        $('erw-axis-note').textContent = `เขียว = Median ไม่เกินเกณฑ์, แดง = เกินเกณฑ์ · แต่ละช่วงนับเฉพาะรายที่มีเวลาครบ (จาก ${fmt(d.n)} ราย) สามช่วงรวมกันจึงไม่เท่ากับช่องรวมพอดี`;
 
         // 2 จุดที่ผู้ป่วยรอ
         const sub = (no, title, s, note, key) => {
             const has = s && s.n;
             return `<article class="erw-sub${has ? '' : ' is-empty'}"${has ? ` ${DRILL_ATTR(key)}` : ''}>
                 <h3><span class="erw-sub-no" aria-hidden="true">${no}</span>${title}</h3>
-                ${has ? `<p class="erw-sub-num"><b>${fmt(s.avg, 1)}</b> นาที <small>เฉลี่ย</small></p>
-                <p class="erw-sub-meta">มัธยฐาน ${fmt(s.median, 1)} นาที · ฐาน ${fmt(s.n)} ราย (${fmt(s.share, 1)}%)</p>`
+                ${has ? `<p class="erw-sub-num"><b>${fmt(s.median, 1)}</b> นาที <small>Median</small></p>
+                <p class="erw-sub-meta">ค่าเฉลี่ย ${fmt(s.avg, 1)} นาที · ฐาน ${fmt(s.n)} ราย (${fmt(s.share, 1)}%)</p>`
                     : `<p class="erw-sub-num"><b>—</b></p>`}
                 <p class="erw-sub-note">${note}</p></article>`;
         };
@@ -240,7 +241,7 @@
         const kpi = (label, val, unit, meta, bad, drill) => `<article class="erw-kpi"${drill ? ` ${DRILL_ATTR(drill)}` : ''}>
             <span>${label}</span><p><b class="${bad === undefined || bad === null ? '' : bad ? 'is-bad' : 'is-good'}">${val}</b> <small>${unit}</small></p><small>${meta}</small></article>`;
         $('erw-kpis').innerHTML =
-            kpi('เวลาอยู่ใน ER เฉลี่ย (ผู้ป่วย Admit)', fmt(A.los_avg, 1), 'นาที', `เข้า ER → ออกจาก ER · ฐาน ${fmt(A.los_n)} ราย`, A.los_avg !== null && A.los_avg > 120, A.los_n && 'admit_los') +
+            kpi('เวลาอยู่ใน ER ของผู้ป่วย Admit (Median)', fmt(A.los_median, 1), 'นาที', `เข้า ER → ออกจาก ER · ฐาน ${fmt(A.los_n)} ราย`, A.los_median !== null && A.los_median > 120, A.los_n && 'admit_los') +
             kpi('Admit เสร็จภายใน 120 นาที', fmt(A.within_pct, 1), '%', `${fmt(A.within)} จาก ${fmt(A.los_n)} ราย`, null, A.los_n && 'admit_los') +
             kpi('Admit', fmt(A.pct, 1), '%', `${fmt(A.n)} จาก ${fmt(d.n)} ราย`, null, A.n && 'admitted') +
             kpi('ช่วงผู้ป่วยมากที่สุด', d.peak ? String(d.peak.hour).padStart(2, '0') + ':00' : '—', 'น.', d.peak ? `${fmt(d.peak.n)} รายในช่วงที่เลือก` : '', null, d.peak && 'hour:' + d.peak.hour);
@@ -271,7 +272,7 @@
                 ...base().tooltip,
                 formatter() {
                     const x = lv[this.index];
-                    return `<b>ระดับ ${x.level} ${LVL_NAME[x.level]}</b><br>รอตรวจเฉลี่ย <b>${fmt(x.wait, 1)}</b> นาที (ฐาน ${fmt(x.wait_n)} ราย)<br>`
+                    return `<b>ระดับ ${x.level} ${LVL_NAME[x.level]}</b><br>รอตรวจ (Median) <b>${fmt(x.wait, 1)}</b> นาที (ฐาน ${fmt(x.wait_n)} ราย)<br>`
                         + `เข้า ER → แพทย์ตรวจ ${fmt(x.door, 1)} นาที<br>ผู้ป่วย ${fmt(x.n)} ราย · มี Lab / X-ray ${fmt(x.labx_pct, 1)}% · Admit ${fmt(x.admit_pct, 1)}%`;
                 }
             },
@@ -287,23 +288,25 @@
             series: [
                 { type: 'column', name: 'ผู้ป่วย ER', color: '#f2a59e', borderRadius: 2, cursor: 'pointer',
                   point: { events: { click() { if (this.y) openDrill('hour:' + this.index); } } }, data: d.hours.map(h => h.n), tooltip: { valueSuffix: ' ราย' } },
-                { type: 'spline', name: 'รอตรวจเฉลี่ย', color: '#d93a2f', yAxis: 1, data: d.hours.map(h => h.wait), marker: { radius: 3, fillColor: '#ffffff', lineWidth: 2, lineColor: '#d93a2f' }, tooltip: { valueSuffix: ' นาที', valueDecimals: 1 } }
+                { type: 'spline', name: 'รอตรวจ (Median)', color: '#d93a2f', yAxis: 1, data: d.hours.map(h => h.wait), marker: { radius: 3, fillColor: '#ffffff', lineWidth: 2, lineColor: '#d93a2f' }, tooltip: { valueSuffix: ' นาที', valueDecimals: 1 } }
             ]
         }));
 
-        $('erw-trend-sub').textContent = `รอคัดกรอง + รอตรวจ เฉลี่ยต่อราย ราย${d.unit === 'day' ? 'วัน' : 'เดือน'}`;
+        $('erw-trend-sub').textContent = `Median ราย${d.unit === 'day' ? 'วัน' : 'เดือน'} · แท่ง = เข้า ER ถึงแพทย์ตรวจ, เส้น = ช่วงย่อย`;
         charts.trend && charts.trend.destroy();
         charts.trend = Highcharts.chart('erw-trend-chart', Object.assign(base(), {
-            chart: { ...base().chart, type: 'column' },
             xAxis: { categories: d.trend.map(t => t.label), labels: axisLabel },
-            yAxis: { min: 0, title: { text: 'นาที' }, labels: axisLabel, stackLabels: { enabled: true, format: '{total:.0f}', style: { fontSize: '12px', fontWeight: 'normal', textOutline: 'none', color: '#6b5753' } } },
+            yAxis: { min: 0, title: { text: 'นาที' }, labels: axisLabel },
             tooltip: { ...base().tooltip, shared: true, valueDecimals: 1, valueSuffix: ' นาที',
                 footerFormat: '', headerFormat: '<b>{point.key}</b><br>' },
-            plotOptions: { column: { stacking: 'normal', borderRadius: 2, cursor: 'pointer',
+            plotOptions: { series: { cursor: 'pointer',
                 point: { events: { click() { if (d.trend[this.index].n) openDrill('bucket:' + d.trend[this.index].start); } } } } },
             series: [
-                { name: 'รอคัดกรอง', color: '#f0806f', data: d.trend.map(t => t.triage) },
-                { name: 'รอตรวจ', color: '#b3261e', data: d.trend.map(t => t.wait) }
+                // Median ของสองช่วงบวกกันไม่เท่า Median รวม จึงไม่ซ้อนแท่ง
+                { type: 'column', name: 'เข้า ER ถึงแพทย์ตรวจ', color: '#f2a59e', borderRadius: 2, data: d.trend.map(t => t.door),
+                  dataLabels: { enabled: true, format: '{y:.0f}', style: { fontSize: '12px', fontWeight: 'normal', textOutline: 'none', color: '#6b5753' } } },
+                { type: 'spline', name: 'รอคัดกรอง', color: '#b45309', data: d.trend.map(t => t.triage), marker: { radius: 3 } },
+                { type: 'spline', name: 'รอตรวจ', color: '#b3261e', data: d.trend.map(t => t.wait), marker: { radius: 3 } }
             ]
         }));
     }

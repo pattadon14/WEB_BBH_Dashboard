@@ -3,15 +3,17 @@
 /*
  * สถานะ ER ตอนนี้ + ระยะเวลาอยู่ใน ER (LOS) — ?date=YYYY-MM-DD (ค่าเริ่มต้นวันนี้) · นิยามใน config/er.php
  * now (เฉพาะวันนี้): อยู่ใน ER = ยังไม่มี leave_datetime + cur_dep เป็นแผนก ER + เข้า ER ภายใน 24 ชม.
- *   waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · longest = นาทีของรายที่อยู่นานสุด
+ *   waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · median / longest = นาทีที่อยู่มาแล้ว ค่ากลาง / นานสุดของผู้ที่อยู่ตอนนี้
  * los: visit ที่ ER คัดกรองแล้ว ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) และ Black (ER_NOT_BLACK_SQL) · avg / median เฉพาะรายที่มี leave_datetime
- * admit / refer: เวลาเข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลา Refer (referout) — ตรงกับต้นแบบ time_to_disposition
+ * admit / refer (หน้าเว็บแสดง Median): median = เข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลาในใบส่งต่อใบแรก (referout.refer_date + refer_time)
+ *   leave_median = ถึงออกจากห้อง ER (leave_datetime) ของผู้ป่วยกลุ่มเดียวกัน · total = ทุกราย n / leave_n = ที่มีเวลานั้น
+ *   เวลาในใบส่งต่อ = ตอนออกใบ ไม่ใช่ตอนผู้ป่วยออก (24 พ.ย.–23 ธ.ค. 2569: หลังแพทย์บันทึกเสร็จ ~3 นาที, ก่อนออกจาก ER Median 21 นาที)
  * ยอดรวมเท่านั้น ไม่มีข้อมูลรายคน
  */
 
 require_once '../config/cache.php';
 date_default_timezone_set('Asia/Bangkok');
-api_cache_by_date('er_los', 60);
+api_cache_by_date('er_los_v2', 60);
 require_once '../config/database.php';
 require_once '../config/er.php';
 
@@ -45,17 +47,21 @@ try {
     $st->execute([':d' => $date]);
     $los = $st->fetch(PDO::FETCH_ASSOC);
 
-    // เข้า ER ถึง Admit / Refer (นับ 0–1440 นาที) — SQL ชุดเดียวกับต้นแบบ
+    // เข้า ER ถึง Admit / Refer และถึงออกจาก ER ของกลุ่มเดียวกัน (นับ 0–1440 นาที)
     $ttd = function (string $inner) use ($conn, $date, $board) {
-        $st = $conn->prepare("SELECT COUNT(*) AS n, ROUND(AVG(m)) AS avg, COUNT(*) FILTER (WHERE m > $board) AS over
-                              FROM ($inner) x WHERE m BETWEEN 0 AND 1440");
+        $ok = fn(string $c) => "CASE WHEN $c BETWEEN 0 AND 1440 THEN $c END AS $c";
+        $st = $conn->prepare("SELECT COUNT(*) AS total,
+                   COUNT(m) AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY m) AS median, COUNT(*) FILTER (WHERE m > $board) AS over,
+                   COUNT(lv) AS leave_n, percentile_cont(0.5) WITHIN GROUP (ORDER BY lv) AS leave_median, COUNT(*) FILTER (WHERE lv > $board) AS leave_over
+            FROM (SELECT {$ok('m')}, {$ok('lv')} FROM ($inner) i) x");
         $st->execute([':d' => $date]);
-        return array_map(fn($v) => $v === null ? null : (int)$v, $st->fetch(PDO::FETCH_ASSOC));
+        return array_map(fn($v) => $v === null ? null : (int)round($v), $st->fetch(PDO::FETCH_ASSOC));
     };
-    $admit = $ttd("SELECT (EXTRACT(EPOCH FROM ((i.regdate::date + i.regtime) - e.enter_er_time)) / 60)::integer AS m
-                   FROM er_regist e JOIN ipt i ON i.vn = e.vn WHERE e.vstdate = :d AND $screen AND i.regtime IS NOT NULL");
+    $lv = "(EXTRACT(EPOCH FROM (e.leave_datetime - e.enter_er_time)) / 60)::integer AS lv";
+    $admit = $ttd("SELECT (EXTRACT(EPOCH FROM ((i.regdate::date + i.regtime) - e.enter_er_time)) / 60)::integer AS m, $lv
+                   FROM er_regist e JOIN ipt i ON i.vn = e.vn WHERE e.vstdate = :d AND $screen");
     $refer = $ttd("SELECT (EXTRACT(EPOCH FROM ((SELECT MIN(r.refer_date::date + r.refer_time) FROM referout r WHERE r.vn = e.vn AND COALESCE(r.cancel_status, '') <> 'Y')
-                          - e.enter_er_time)) / 60)::integer AS m
+                          - e.enter_er_time)) / 60)::integer AS m, $lv
                    FROM er_regist e WHERE e.vstdate = :d AND $screen AND ($dch) = 2");
 
     $out = [
@@ -92,13 +98,16 @@ try {
             $l12 += in_array((int)$r['lvl'], [1, 2], true) ? 1 : 0;
         }
         $stays = array_map(fn($r) => (int)$r['stay'], $rows);
+        sort($stays);
+        $c = count($stays);
         $out['now'] = [
             'in_er'   => count($rows),
             'l12'     => $l12,
             'waiting' => $waiting,
             'over4h'  => count(array_filter($stays, fn($m) => $m > 240)),
             'over2h'  => count(array_filter($stays, fn($m) => $m > 120)),   // การ์ดหน้าแรก: เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม.
-            'longest' => $stays ? max($stays) : null,
+            'median'  => $c ? (int)round(($stays[intdiv($c - 1, 2)] + $stays[intdiv($c, 2)]) / 2) : null,
+            'longest' => $c ? $stays[$c - 1] : null,
             'at'      => date('H:i'),
         ];
     }

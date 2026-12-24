@@ -104,10 +104,10 @@ include '../templates/sidebar.php';
                             <b class="er-kpi-num" id="er-total">—</b>
                             <span class="er-kpi-sub">ครั้ง จาก <b id="er-people">—</b> คน</span>
                         </div>
-                        <div class="er-kpi er-k2" data-drill="ems" title="มาด้วยรถกู้ชีพ (FR / BLS / ALS)">
-                            <span class="er-kpi-label"><i class="fa-solid fa-truck-medical" aria-hidden="true"></i>EMS นำส่ง</span>
+                        <div class="er-kpi er-k2" data-drill="ems" title="ทุกหน่วยที่นำส่ง ทั้ง FR (อาสา / กู้ภัย), BLS และ ALS">
+                            <span class="er-kpi-label"><i class="fa-solid fa-truck-medical" aria-hidden="true"></i>หน่วยกู้ชีพนำส่ง</span>
                             <b class="er-kpi-num" id="er-ems">—</b>
-                            <span class="er-kpi-sub">ราย</span>
+                            <span class="er-kpi-sub">FR <b id="er-ems-fr">—</b>, BLS <b id="er-ems-bls">—</b>, ALS <b id="er-ems-als">—</b></span>
                         </div>
                         <div class="er-now" id="er-now" hidden>
                             <div class="er-kpi er-k3" data-drill="now_in">
@@ -130,26 +130,26 @@ include '../templates/sidebar.php';
                                 <b class="er-kpi-num" id="er-now-over">—</b>
                                 <span class="er-kpi-sub">ราย</span>
                             </div>
-                            <div class="er-kpi er-k7">
-                                <span class="er-kpi-label"><i class="fa-solid fa-clock" aria-hidden="true"></i>อยู่นานสุด</span>
-                                <b class="er-kpi-num" id="er-now-long">—</b>
-                                <span class="er-kpi-sub">ชม.:นาที</span>
+                            <div class="er-kpi er-k7" data-drill="now_in" title="Median ของเวลาตั้งแต่เข้า ER ถึงตอนนี้ คิดจากผู้ป่วยที่ยังอยู่ใน ER">
+                                <span class="er-kpi-label"><i class="fa-solid fa-clock" aria-hidden="true"></i>อยู่มาแล้ว (Median)</span>
+                                <b class="er-kpi-num" id="er-now-med">—</b>
+                                <span class="er-kpi-sub">ชม.:นาที, นานสุด <b id="er-now-long">—</b></span>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- 2–3 เวลาให้บริการ: Door-to-Doctor (config/er.php) + ระยะเวลาอยู่ใน ER · หัวตารางแดง -->
-                <div class="er-split" data-v="overview">
+                <!-- 2–3 เวลาให้บริการ: Door-to-Doctor (config/er.php) + ระยะเวลาอยู่ใน ER · แสดง Median แถวละบรรทัด (er_summary.js fitRow) -->
+                <div class="er-split er-fit" data-v="overview">
                     <section class="er-panel" aria-labelledby="er-d2d-title">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">2</span>
                             <div>
                                 <h2 class="er-h2" id="er-d2d-title">Door-to-Doctor <button type="button" class="er-info-btn" data-info="d2d" aria-label="ที่มาและนิยามของข้อมูล: Door-to-Doctor" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                                <p class="er-sec-sub">เวลาเข้า ER ถึงพบแพทย์ แยกตามระดับความเร่งด่วน</p>
+                                <p class="er-sec-sub">เข้า ER ถึงเหตุการณ์แรก: แพทย์กดเริ่มตรวจ / สั่ง Lab / X-ray / ยา</p>
                             </div>
                         </header>
-                        <div class="er-rows-head" aria-hidden="true"><span>ระดับ / เป้าหมาย</span><span>เวลาเฉลี่ย</span><span>ทันเป้า</span></div>
+                        <div class="er-rows-head" aria-hidden="true"><span>ระดับ</span><span>เป้า</span><span>Median</span><span>ทันเป้า</span></div>
                         <div class="er-rows" id="er-d2d-grid" aria-live="polite"></div>
                         <p class="er-note" id="er-d2d-note">กำลังโหลดข้อมูล…</p>
                     </section>
@@ -159,10 +159,10 @@ include '../templates/sidebar.php';
                             <span class="er-sec-no" aria-hidden="true">3</span>
                             <div>
                                 <h2 class="er-h2" id="er-los-title">Length of Stay <button type="button" class="er-info-btn" data-info="los" aria-label="ที่มาและนิยามของข้อมูล: Length of Stay" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                                <p class="er-sec-sub">ระยะเวลาอยู่ใน ER และเวลาถึง Admit / Refer</p>
+                                <p class="er-sec-sub">ทุกแถวเริ่มนับจากเวลาเข้า ER</p>
                             </div>
                         </header>
-                        <div class="er-rows-head" aria-hidden="true"><span>ช่วงเวลา / เกณฑ์</span><span>เวลาเฉลี่ย</span><span>รอเกินเกณฑ์</span></div>
+                        <div class="er-rows-head" aria-hidden="true"><span>นับถึง</span><span>เกณฑ์</span><span>Median</span><span>เกินเกณฑ์</span></div>
                         <div class="er-rows" id="er-los-grid"></div>
                         <p class="er-note" id="er-los-note">กำลังโหลดข้อมูล…</p>
                     </section>
@@ -260,12 +260,16 @@ include '../templates/sidebar.php';
                         </div>
                     </section>
 
-                    <!-- 6 แถวรวมได้ยอดทั้งหมด · Admit/Refer out นับจาก ipt / referout จุด ER ด้วย (config/er.php) -->
-                    <section class="er-panel er-col" aria-labelledby="er-sec7">
+                    <!-- 2 ช่องตามหน้าจอ "การจำหน่าย" ของ HOSxP (หน้างาน ER ขอ 24 ธ.ค. 2569) แต่ละช่องรวมได้ยอดทั้งหมด
+                         ซ้าย: ผลการรักษาที่ ER + เติม Admit/Refer จาก ipt / referout (config/er.php) · ขวา: er_leave_status ตามที่ลงจริง (er_summary.js สร้างแถว) -->
+                    <section class="er-panel er-col er-col-dch" aria-labelledby="er-sec7">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">4</span>
-                            <div><h2 class="er-h2" id="er-sec7">ผลการจำหน่าย <button type="button" class="er-info-btn" data-info="sec7" aria-label="ที่มาและนิยามของข้อมูล: ผลการจำหน่าย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">6 แถวรวมได้ยอดทั้งหมด</p></div>
+                            <div><h2 class="er-h2" id="er-sec7">การจำหน่าย <button type="button" class="er-info-btn" data-info="sec7" aria-label="ที่มาและนิยามของข้อมูล: การจำหน่าย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ตามที่ลงใน HOSxP แต่ละช่องรวมได้ยอดทั้งหมด</p></div>
                         </header>
+                        <div class="er-dch">
+                        <div>
+                        <h3 class="er-h3">ผลการรักษาที่ ER</h3>
                         <div class="er-stat" data-drill="home">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-house"></i></span>กลับบ้าน</span>
                             <span class="er-stat-value"><b id="er-home">—</b> ครั้ง</span>
@@ -283,12 +287,18 @@ include '../templates/sidebar.php';
                             <span class="er-stat-value"><b id="er-gone">—</b> ครั้ง</span>
                         </div>
                         <div class="er-stat" data-drill="no_dch" title="ยังอยู่ใน ER หรือยังไม่บันทึกผล">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>ยังไม่ลงผลจำหน่าย</span>
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>ยังไม่ลงผล</span>
                             <span class="er-stat-value"><b id="er-no-dch">—</b> ครั้ง</span>
                         </div>
                         <div class="er-stat" data-drill="other_dch" title="สังเกตอาการ / เสียชีวิต">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-ellipsis"></i></span>อื่น ๆ</span>
                             <span class="er-stat-value"><b id="er-other-dch">—</b> ครั้ง</span>
+                        </div>
+                        </div>
+                        <div>
+                        <h3 class="er-h3">สถานะผู้ป่วยออกจากห้อง ER</h3>
+                        <div id="er-leave-list"></div>
+                        </div>
                         </div>
                     </section>
 
@@ -432,7 +442,7 @@ include '../templates/sidebar.php';
                         <span class="er-sec-no" aria-hidden="true">1</span>
                         <div>
                             <h2 class="er-h2" id="erw-axis-title">แกนหลัก <span class="erw-eq">20 + 70 + 30 = <em>120</em> นาที</span> <button type="button" class="er-info-btn" data-info="w_axis" aria-label="ที่มาและนิยามของข้อมูล: แกนหลัก" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                            <p class="er-sec-sub">เวลาเฉลี่ยแต่ละช่วงเทียบเกณฑ์ สป. · ได้ตามเป้า = ร้อยละของรายที่ใช้เวลาไม่เกินเกณฑ์</p>
+                            <p class="er-sec-sub">Median ของแต่ละช่วงเทียบเกณฑ์ สป. · ได้ตามเป้า = ร้อยละของรายที่ใช้เวลาไม่เกินเกณฑ์</p>
                         </div>
                     </header>
                     <div class="erw-axis" id="erw-axis" aria-live="polite"></div>
@@ -476,7 +486,7 @@ include '../templates/sidebar.php';
                             <span class="er-sec-no" aria-hidden="true">5</span>
                             <div>
                                 <h2 class="er-h2" id="erw-hour-title">ผู้ป่วย ER ตามชั่วโมงที่มาถึง <button type="button" class="er-info-btn" data-info="w_hour" aria-label="ที่มาและนิยามของข้อมูล: ผู้ป่วยตามชั่วโมง" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                                <p class="er-sec-sub">จำนวนราย (แท่ง) และเวลารอตรวจเฉลี่ย (เส้น) ตลอด 24 ชั่วโมง · คลิกแท่งดูรายชื่อ</p>
+                                <p class="er-sec-sub">จำนวนราย (แท่ง) และ Median เวลารอตรวจ (เส้น) ตลอด 24 ชั่วโมง · คลิกแท่งดูรายชื่อ</p>
                             </div>
                         </header>
                         <div id="erw-hour-chart" class="erw-chart"></div>
@@ -488,7 +498,7 @@ include '../templates/sidebar.php';
                         <span class="er-sec-no" aria-hidden="true">6</span>
                         <div>
                             <h2 class="er-h2" id="erw-trend-title">แนวโน้มเวลารอก่อนพบแพทย์ <button type="button" class="er-info-btn" data-info="w_trend" aria-label="ที่มาและนิยามของข้อมูล: แนวโน้มเวลารอ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                            <p class="er-sec-sub" id="erw-trend-sub">รอคัดกรอง + รอตรวจ เฉลี่ยต่อราย</p>
+                            <p class="er-sec-sub" id="erw-trend-sub">Median เวลาตั้งแต่เข้า ER ถึงแพทย์ตรวจ</p>
                         </div>
                     </header>
                     <div id="erw-trend-chart" class="erw-chart"></div>

@@ -11,7 +11,7 @@ window.erList = (function () {
 
     /* คลิกการ์ด/ตัวเลข → รายชื่อผู้ป่วย (api/er_visit_list.php · ต้อง login · เงื่อนไขเดียวกับตัวเลขบนการ์ด) */
     const DRILL_TITLES = {
-        all: 'ผู้มารับบริการ ER ทั้งหมด', ems: 'EMS นำส่ง', refer_in: 'Refer in — รับส่งต่อจากสถานพยาบาลอื่น',
+        all: 'ผู้มารับบริการ ER ทั้งหมด', ems: 'หน่วยกู้ชีพนำส่ง (FR / BLS / ALS)', refer_in: 'Refer in — รับส่งต่อจากสถานพยาบาลอื่น',
         l12: 'ระดับ 1–2 (ฉุกเฉินวิกฤต / เจ็บป่วยรุนแรง)',
         pt_emergency: 'ผู้ป่วยฉุกเฉิน', pt_accident: 'ผู้ป่วยอุบัติเหตุ', pt_general: 'ผู้ป่วยตรวจโรคทั่วไป', pt_service: 'ผู้ป่วยรับบริการอื่น',
         shift_night: 'เวรดึก (00:00–07:59 น.)', shift_morning: 'เวรเช้า (08:00–15:59 น.)', shift_evening: 'เวรบ่าย (16:00–23:59 น.)',
@@ -43,6 +43,8 @@ window.erList = (function () {
         // Admit แล้วส่งต่อจากหอผู้ป่วย: ผลจำหน่าย (Admit ทุกราย) → ward + ปลายทาง + เหตุผล + แบบจำหน่ายของ ipt
         ipd_refer: ['dch', ['admit_ward', 'Admit ที่', { max: '10em' }], ['ipd_dest', 'ส่งต่อไปที่', { max: '14em' }],
                     ['ipd_reason', 'เหตุผล', { max: '12em' }], ['ipd_transfer', 'การจำหน่าย', NW]],
+        // สถานะผู้ป่วยออกจากห้อง ER: แสดงคู่กับผลการรักษาที่ ER ให้เห็นรายที่ลงไม่ตรงกัน
+        leave: ['dch', ['dch', 'ผลการรักษาที่ ER', NW], ['leave_name', 'สถานะออกจาก ER', NW]],
         d2d: ['d2d', ['d2d', 'Door-to-Doctor', { nowrap: true, display: v => v + ' น.' }], ['d2d_result', 'ผล', NW]],
         adm_ref: ['dch', ['dch', 'ผลจำหน่าย', NW], ['dch_to', 'ไปที่', { max: '14em' }]],
         refer_all: ['arrival', ['ref_dir', 'In / Out', NW], ['ref_place', 'รับจาก / ส่งไป', { display: shortHosp, max: '10em' }]]
