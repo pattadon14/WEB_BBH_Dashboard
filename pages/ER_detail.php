@@ -27,8 +27,8 @@ include '../templates/sidebar.php';
                 <a class="opd-tool-btn is-3d" href="<?= BASE_URL ?>index.php">
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> หน้าแรก
                 </a>
-                <!-- แท็บแบบหน้า OPD (opd_tabs.css) ลำดับตามที่ผู้ใช้กำหนด 24 ธ.ค. 2569 · ลิงก์ตรงแท็บ: ER_detail.php#patients / #refer / #stats / #wait
-                     (สลับแท็บใน er_wait.js) · 4 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
+                <!-- แท็บแบบหน้า OPD (opd_tabs.css) ลำดับตามที่ผู้ใช้กำหนด 24 ธ.ค. 2569 · ลิงก์ตรงแท็บ: ER_detail.php#patients / #refer / #wait
+                     (สลับแท็บใน er_wait.js) · สถิติตามช่วงเวลาอยู่ท้ายแท็บภาพรวม (ผู้ใช้กำหนด 25 ธ.ค. 2569 · ลิงก์ #stats) · 3 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
                 <div class="opd-page-tabs er-tabs" role="tablist" aria-label="มุมมองข้อมูล ER">
                     <button class="opd-page-tab active" type="button" role="tab" id="er-tabbtn-overview" aria-selected="true" aria-controls="er-tab-main" data-er-tab="overview">
                         <i class="fa-solid fa-truck-medical" aria-hidden="true"></i>
@@ -41,10 +41,6 @@ include '../templates/sidebar.php';
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-refer" aria-selected="false" aria-controls="er-tab-main" data-er-tab="refer">
                         <i class="fa-solid fa-right-left" aria-hidden="true"></i>
                         การส่งต่อ (Refer)
-                    </button>
-                    <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-stats" aria-selected="false" aria-controls="er-tab-main" data-er-tab="stats">
-                        <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
-                        สถิติตามช่วงเวลา
                     </button>
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-wait" aria-selected="false" aria-controls="er-tab-wait" data-er-tab="wait">
                         <i class="fa-solid fa-stopwatch" aria-hidden="true"></i>
@@ -311,13 +307,14 @@ include '../templates/sidebar.php';
                 </div>
             </div>
 
-            <!-- แท็บการส่งต่อ และ สถิติ: ใช้ตัวกรองช่วงเวลาชุดเดียวกัน (assets/js/period_filter.js เติมปุ่มและช่องวันที่) -->
-            <section class="er-panel er-stats" data-v="refer stats" aria-label="ข้อมูลตามช่วงเวลา">
+            <!-- สถิติ (ท้ายแท็บภาพรวม) และแท็บการส่งต่อ: ใช้ตัวกรองช่วงเวลาชุดเดียวกัน ไม่เกี่ยวกับวันที่บนแถบหัวแดง (assets/js/period_filter.js เติมปุ่มและช่องวันที่) -->
+            <section class="er-panel er-stats" id="stats" data-v="refer overview" aria-label="ข้อมูลตามช่วงเวลา">
                 <div class="er-stats-head">
                     <header class="er-sec-head">
+                        <span class="er-sec-no" aria-hidden="true" data-v="overview">4</span>
                         <div>
                             <h2 class="er-h2" id="er-refer-title" data-v="refer">การส่งต่อผู้ป่วย (Refer) <button type="button" class="er-info-btn" data-info="refer" aria-label="ที่มาและนิยามของข้อมูล: การส่งต่อผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
-                            <h2 class="er-h2" id="er-stats-title" data-v="stats">สถิติงานอุบัติเหตุและฉุกเฉิน <button type="button" class="er-info-btn" data-info="stats" aria-label="ที่มาและนิยามของข้อมูล: สถิติงานอุบัติเหตุและฉุกเฉิน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
+                            <h2 class="er-h2" id="er-stats-title" data-v="overview">สถิติตามช่วงเวลา <button type="button" class="er-info-btn" data-info="stats" aria-label="ที่มาและนิยามของข้อมูล: สถิติตามช่วงเวลา" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
                             <div id="budget-date-text" class="er-sec-sub"></div>
                         </div>
                     </header>
@@ -337,9 +334,9 @@ include '../templates/sidebar.php';
                     </div>
                 </div>
 
-                <!-- แท็บสถิติ: แนวโน้มเต็มความกว้าง → 3 กราฟสัดส่วน → 10 อันดับโรค · แท็บการส่งต่อ: 3 กล่อง · คลิกแท่ง/แถว = รายชื่อ (ER_detail.js erPeriodList) -->
-                <p class="er-sec-sub er-refer-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> <span data-v="stats">คลิกแท่งกราฟหรือแถวในตาราง</span><span data-v="refer">คลิกหัวกล่องหรือแถว</span> เพื่อดูรายชื่อผู้ป่วย</p>
-                <div class="er-charts" data-v="stats">
+                <!-- สถิติ: แนวโน้มเต็มความกว้าง → 3 กราฟสัดส่วน → 10 อันดับโรค · แท็บการส่งต่อ: 3 กล่อง · คลิกแท่ง/แถว = รายชื่อ (ER_detail.js erPeriodList) -->
+                <p class="er-sec-sub er-refer-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> <span data-v="overview">เลือกช่วงเวลาของส่วนนี้ได้ที่ปุ่มด้านบน (ไม่เปลี่ยนตามวันที่บนแถบแดง) · คลิกแท่งกราฟหรือแถวในตาราง</span><span data-v="refer">คลิกหัวกล่องหรือแถว</span> เพื่อดูรายชื่อผู้ป่วย</p>
+                <div class="er-charts" data-v="overview">
                     <figure class="er-chart er-chart-wide">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-column"></i></span>จำนวนผู้รับบริการ ER (แยกผู้ป่วยอุบัติเหตุ) <button type="button" class="er-info-btn" data-info="trend" aria-label="ที่มาและนิยามของข้อมูล: จำนวนผู้รับบริการ ER" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
                         <div id="er-chart" style="height: 360px;"></div>
@@ -365,8 +362,8 @@ include '../templates/sidebar.php';
                     <p class="er-note"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> กำลังโหลดข้อมูล…</p>
                 </div>
 
-                <h3 class="er-h3 er-h3-gap" id="er-top10-title" data-v="stats"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>10 อันดับโรค/การวินิจฉัยผู้ป่วย ER <button type="button" class="er-info-btn" data-info="top10" aria-label="ที่มาและนิยามของข้อมูล: 10 อันดับโรค" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h3>
-                <div class="table-responsive" data-v="stats">
+                <h3 class="er-h3 er-h3-gap" id="er-top10-title" data-v="overview"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>10 อันดับโรค/การวินิจฉัยผู้ป่วย ER <button type="button" class="er-info-btn" data-info="top10" aria-label="ที่มาและนิยามของข้อมูล: 10 อันดับโรค" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h3>
+                <div class="table-responsive" data-v="overview">
                     <table class="table er-table table-ipd-top10" aria-labelledby="er-top10-title">
                         <thead>
                             <tr>
@@ -392,7 +389,7 @@ include '../templates/sidebar.php';
             </div><!-- /#er-tab-main -->
 
             <!-- =====================================================
-                 แท็บ 5 : ระยะเวลารอคอย & คุณภาพบริการ (api/er_wait.php → assets/js/er_wait.js)
+                 แท็บ 4 : ระยะเวลารอคอย & คุณภาพบริการ (api/er_wait.php → assets/js/er_wait.js)
                  แกนหลักตามเกณฑ์ สป. 20 + 70 + 30 = 120 นาที · นิยามจุดเวลาของบ้านบึงอยู่ใน comment ของ api/er_wait.php
             ====================================================== -->
             <div class="opd-tab-panel" id="er-tab-wait" role="tabpanel" aria-labelledby="er-tabbtn-wait" hidden>

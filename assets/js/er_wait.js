@@ -1,6 +1,6 @@
-/* แท็บ ER_detail: สลับ 5 แท็บ (ภาพรวม / ผู้ป่วยรายวัน / การส่งต่อ / สถิติ / ระยะเวลารอคอย) + แท็บระยะเวลารอคอยและคุณภาพบริการ (api/er_wait.php)
+/* แท็บ ER_detail: สลับ 4 แท็บ (ภาพรวม + สถิติตามช่วงเวลา / ผู้ป่วยรายวัน / การส่งต่อ / ระยะเวลารอคอย) + แท็บระยะเวลารอคอยและคุณภาพบริการ (api/er_wait.php)
  * แกนหลักตามเกณฑ์ สป. 20 + 70 + 30 = 120 นาที · นิยามจุดเวลาอยู่ใน comment ของ api/er_wait.php
- * โหลดข้อมูลเวลารอครั้งแรกเมื่อเปิดแท็บ · ลิงก์ตรง ER_detail.php#patients / #refer / #stats / #wait */
+ * โหลดข้อมูลเวลารอครั้งแรกเมื่อเปิดแท็บ · ลิงก์ตรง ER_detail.php#patients / #refer / #wait · #stats = ส่วนสถิติในแท็บภาพรวม (id ของ section) */
 (function () {
     'use strict';
 
@@ -9,7 +9,7 @@
     if (!panel) return;
 
     /* ---------- สลับแท็บ (แบบเดียวกับหน้า OPD) ----------
-     * 4 แท็บแรกอยู่ใน #er-tab-main เดียวกัน: ตั้ง data-view แล้ว er_theme.css แสดงเฉพาะส่วนที่ data-v ตรงกัน */
+     * 3 แท็บแรกอยู่ใน #er-tab-main เดียวกัน: ตั้ง data-view แล้ว er_theme.css แสดงเฉพาะส่วนที่ data-v ตรงกัน */
     const main = $('er-tab-main'), tabs = [...document.querySelectorAll('[data-er-tab]')];
     let started = false;
     function showTab(name) {
@@ -315,4 +315,6 @@
     // ลิงก์ตรงแท็บ เช่น ER_detail.php#wait
     const start = location.hash.slice(1);
     if (tabs.some(t => t.dataset.erTab === start)) showTab(start);
+    // ลิงก์เดิมของแท็บสถิติ: เลื่อนไปส่วนสถิติเมื่อหน้าโหลดเสร็จ (เบราว์เซอร์เลื่อนเองตอนการ์ดด้านบนยังไม่มีข้อมูล ตำแหน่งจึงไม่ตรง)
+    if (start === 'stats') window.addEventListener('load', () => setTimeout(() => $('stats').scrollIntoView({ behavior: 'instant' }), 1500));
 })();
