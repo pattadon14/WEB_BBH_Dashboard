@@ -28,7 +28,7 @@ include '../templates/sidebar.php';
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> หน้าแรก
                 </a>
                 <!-- แท็บแบบหน้า OPD (opd_tabs.css) ลำดับตามที่ผู้ใช้กำหนด 24 ธ.ค. 2569 · ลิงก์ตรงแท็บ: ER_detail.php#refer / #wait
-                     (สลับแท็บใน er_wait.js) · ผู้ป่วยรายวันและสถิติตามช่วงเวลาอยู่ในแท็บภาพรวม (ผู้ใช้กำหนด 25 ธ.ค. 2569 · ลิงก์ #patients / #stats) · 2 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
+                     (สลับแท็บใน er_wait.js) · การจำหน่ายรายวันและสถิติตามช่วงเวลาอยู่ในแท็บภาพรวม (ผู้ใช้กำหนด 25 ธ.ค. 2569 · ลิงก์ #patients / #stats) · 2 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
                 <div class="opd-page-tabs er-tabs" role="tablist" aria-label="มุมมองข้อมูล ER">
                     <button class="opd-page-tab active" type="button" role="tab" id="er-tabbtn-overview" aria-selected="true" aria-controls="er-tab-main" data-er-tab="overview">
                         <i class="fa-solid fa-truck-medical" aria-hidden="true"></i>
@@ -159,104 +159,14 @@ include '../templates/sidebar.php';
                     </section>
                 </div>
 
-                <!-- 4–7 ผู้ป่วยของวันที่เลือก: แต่ละหมวดเป็นการ์ดของตัวเอง แต่ละแถวคลิกดูรายชื่อ -->
-                <div class="er-cols" id="patients">
-
-                    <section class="er-panel er-col" aria-labelledby="er-sec4">
+                <!-- 4 การจำหน่ายของวันที่เลือก แต่ละแถวคลิกดูรายชื่อ · ระดับ ประเภท เวร ดูที่หัวข้อ 5 ชุดเดียว (ผู้ใช้กำหนด 25 ธ.ค. 2569)
+                     ซ้าย/กลาง = 2 ช่องตามหน้าจอ "การจำหน่าย" ของ HOSxP (หน้างาน ER ขอ 24 ธ.ค. 2569) แต่ละช่องรวมได้ยอดทั้งหมด:
+                     ผลการรักษาที่ ER + เติม Admit/Refer จาก ipt / referout (config/er.php) · er_leave_status ตามที่ลงจริง (er_summary.js สร้างแถว)
+                     ขวา = Refer in (วิธีมา 04 หรือมีใบ referin), Refer รวม = in หรือ out, ห้องทำแผล (ยอดเดียวกับการ์ดหน้าแรก ไม่รวมในยอด ER) -->
+                    <section class="er-panel" id="patients" aria-labelledby="er-sec4">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">4</span>
-                            <div><h2 class="er-h2" id="er-sec4">ระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="sec4" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก</p></div>
-                        </header>
-                        <div class="er-stat er-stat-lead" data-drill="l12">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>ระดับ 1–2 <small>วิกฤต / รุนแรง ต้องพบแพทย์ภายใน 5 นาที</small></span>
-                            <span class="er-stat-value"><b id="er-l12">—</b> ครั้ง</span>
-                        </div>
-                        <div class="er-mix-bar" role="img" id="er-level-bar" aria-label="สัดส่วนระดับความเร่งด่วน">
-                            <span id="er-bar-1" class="er-tri er-tri-1"></span>
-                            <span id="er-bar-2" class="er-tri er-tri-2"></span>
-                            <span id="er-bar-3" class="er-tri er-tri-3"></span>
-                            <span id="er-bar-4" class="er-tri er-tri-4"></span>
-                            <span id="er-bar-5" class="er-tri er-tri-5"></span>
-                            <span id="er-bar-6" class="er-tri er-tri-6"></span>
-                            <span id="er-bar-0" class="er-tri er-tri-0"></span>
-                        </div>
-                        <div class="er-mix-legend">
-                            <span><i class="er-dot er-tri er-tri-1" aria-hidden="true"></i>ระดับ 1 <b id="er-l1">–</b></span>
-                            <span><i class="er-dot er-tri er-tri-2" aria-hidden="true"></i>ระดับ 2 <b id="er-l2">–</b></span>
-                            <span><i class="er-dot er-tri er-tri-3" aria-hidden="true"></i>ระดับ 3 <b id="er-l3">–</b></span>
-                            <span><i class="er-dot er-tri er-tri-4" aria-hidden="true"></i>ระดับ 4 <b id="er-l4">–</b></span>
-                            <span><i class="er-dot er-tri er-tri-5" aria-hidden="true"></i>ระดับ 5 <b id="er-l5">–</b></span>
-                            <span id="er-lg-6"><i class="er-dot er-tri er-tri-6" aria-hidden="true"></i>Black <b id="er-l6">–</b></span>
-                            <span id="er-lg-0"><i class="er-dot er-tri er-tri-0" aria-hidden="true"></i>ไม่ระบุ <b id="er-l0">–</b></span>
-                        </div>
-
-                        <!-- Refer in = วิธีมา 04 หรือมีใบ referin · Refer รวม = in หรือ out (config/er.php) -->
-                        <h3 class="er-h3 er-h3-gap">การส่งต่อ (Refer)</h3>
-                        <div class="er-stat" data-drill="refer_in" title="รับส่งต่อจากสถานพยาบาลอื่น">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-arrow-right-to-bracket"></i></span>Refer in</span>
-                            <span class="er-stat-value"><b id="er-refer-in">—</b> ราย</span>
-                        </div>
-                        <div class="er-stat" data-drill="refer_all" title="รับเข้า + ส่งออก · มีทั้งสองอย่างนับครั้งเดียว">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-right-left"></i></span>Refer รวม</span>
-                            <span class="er-stat-value"><b id="er-refer">—</b> ราย</span>
-                        </div>
-                    </section>
-
-                    <section class="er-panel er-col" aria-labelledby="er-sec5">
-                        <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">5</span>
-                            <div><h2 class="er-h2" id="er-sec5">ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="sec5" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก</p></div>
-                        </header>
-                        <div class="er-stat" data-drill="pt_emergency">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>ฉุกเฉิน</span>
-                            <span class="er-stat-value"><b id="er-pt-emergency">—</b> ครั้ง</span>
-                        </div>
-                        <div class="er-stat" data-drill="pt_accident">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-car-burst"></i></span>อุบัติเหตุ</span>
-                            <span class="er-stat-value"><b id="er-pt-accident">—</b> ครั้ง</span>
-                        </div>
-                        <div class="er-stat" data-drill="pt_general">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-stethoscope"></i></span>ตรวจโรคทั่วไป</span>
-                            <span class="er-stat-value"><b id="er-pt-general">—</b> ครั้ง</span>
-                        </div>
-                        <div class="er-stat" data-drill="pt_service" title="ทำแผล ฉีดยา ใบรับรองแพทย์ (เฉพาะที่ลงทะเบียน ER)">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-syringe"></i></span>รับบริการอื่น</span>
-                            <span class="er-stat-value"><b id="er-pt-service">—</b> ครั้ง</span>
-                        </div>
-
-                        <!-- ยอดเดียวกับการ์ดหน้าแรก (config/services.php) ไม่รวมในยอด ER -->
-                        <h3 class="er-h3 er-h3-gap">ห้องทำแผล (078, 047)</h3>
-                        <div class="er-stat" data-drill="wound" title="ทุกคนที่ผ่านห้องทำแผล ส่วนใหญ่ไม่ได้ลงทะเบียน ER">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bandage"></i></span>ทั้งหมด <small>ไม่รวมในยอด ER</small></span>
-                            <span class="er-stat-value"><b id="er-wound">—</b> ครั้ง</span>
-                        </div>
-                    </section>
-
-                    <section class="er-panel er-col" aria-labelledby="er-sec6">
-                        <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">6</span>
-                            <div><h2 class="er-h2" id="er-sec6">แยกตามเวร <button type="button" class="er-info-btn" data-info="sec6" aria-label="ที่มาและนิยามของข้อมูล: แยกตามเวร" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก</p></div>
-                        </header>
-                        <div class="er-stat" data-drill="shift_night">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-moon"></i></span>เวรดึก <small>00:00 – 07:59 น.</small></span>
-                            <span class="er-stat-value"><b id="er-shift-night">—</b> ครั้ง</span>
-                        </div>
-                        <div class="er-stat" data-drill="shift_morning">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-sun"></i></span>เวรเช้า <small>08:00 – 15:59 น.</small></span>
-                            <span class="er-stat-value"><b id="er-shift-morning">—</b> ครั้ง</span>
-                        </div>
-                        <div class="er-stat" data-drill="shift_evening">
-                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-cloud-sun"></i></span>เวรบ่าย <small>16:00 – 23:59 น.</small></span>
-                            <span class="er-stat-value"><b id="er-shift-evening">—</b> ครั้ง</span>
-                        </div>
-                    </section>
-
-                    <!-- 2 ช่องตามหน้าจอ "การจำหน่าย" ของ HOSxP (หน้างาน ER ขอ 24 ธ.ค. 2569) แต่ละช่องรวมได้ยอดทั้งหมด
-                         ซ้าย: ผลการรักษาที่ ER + เติม Admit/Refer จาก ipt / referout (config/er.php) · ขวา: er_leave_status ตามที่ลงจริง (er_summary.js สร้างแถว) -->
-                    <section class="er-panel er-col er-col-dch" aria-labelledby="er-sec7">
-                        <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">7</span>
-                            <div><h2 class="er-h2" id="er-sec7">การจำหน่าย <button type="button" class="er-info-btn" data-info="sec7" aria-label="ที่มาและนิยามของข้อมูล: การจำหน่าย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก ตามที่ลงใน HOSxP แต่ละช่องรวมได้ยอดทั้งหมด</p></div>
+                            <div><h2 class="er-h2" id="er-sec4">การจำหน่ายและการส่งต่อ <button type="button" class="er-info-btn" data-info="dch" aria-label="ที่มาและนิยามของข้อมูล: การจำหน่ายและการส่งต่อ" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก สองช่องแรกตามที่ลงใน HOSxP แต่ละช่องรวมได้ยอดทั้งหมด</p></div>
                         </header>
                         <div class="er-dch">
                         <div>
@@ -290,17 +200,31 @@ include '../templates/sidebar.php';
                         <h3 class="er-h3">สถานะผู้ป่วยออกจากห้อง ER</h3>
                         <div id="er-leave-list"></div>
                         </div>
+                        <div>
+                        <h3 class="er-h3">การส่งต่อ (Refer)</h3>
+                        <div class="er-stat" data-drill="refer_in" title="รับส่งต่อจากสถานพยาบาลอื่น">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-arrow-right-to-bracket"></i></span>Refer in</span>
+                            <span class="er-stat-value"><b id="er-refer-in">—</b> ครั้ง</span>
+                        </div>
+                        <div class="er-stat" data-drill="refer_all" title="Refer in + Refer out · มีทั้งสองอย่างนับครั้งเดียว">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-right-left"></i></span>Refer รวม</span>
+                            <span class="er-stat-value"><b id="er-refer">—</b> ครั้ง</span>
+                        </div>
+                        <h3 class="er-h3 er-h3-gap">ห้องทำแผล (078, 047)</h3>
+                        <div class="er-stat" data-drill="wound" title="ทุกคนที่ผ่านห้องทำแผล ส่วนใหญ่ไม่ได้ลงทะเบียน ER">
+                            <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-bandage"></i></span>ทั้งหมด <small>ไม่รวมในยอด ER</small></span>
+                            <span class="er-stat-value"><b id="er-wound">—</b> ครั้ง</span>
+                        </div>
+                        </div>
                         </div>
                     </section>
-
-                </div>
             </div>
 
             <!-- สถิติ (ท้ายแท็บภาพรวม) และแท็บการส่งต่อ: ใช้ตัวกรองช่วงเวลาชุดเดียวกัน ไม่เกี่ยวกับวันที่บนแถบหัวแดง (assets/js/period_filter.js เติมปุ่มและช่องวันที่) -->
             <section class="er-panel er-stats" id="stats" data-v="refer overview" aria-label="ข้อมูลตามช่วงเวลา">
                 <div class="er-stats-head">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true" data-v="overview">8</span>
+                        <span class="er-sec-no" aria-hidden="true" data-v="overview">5</span>
                         <div>
                             <h2 class="er-h2" id="er-refer-title" data-v="refer">การส่งต่อผู้ป่วย (Refer) <button type="button" class="er-info-btn" data-info="refer" aria-label="ที่มาและนิยามของข้อมูล: การส่งต่อผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
                             <h2 class="er-h2" id="er-stats-title" data-v="overview">สถิติตามช่วงเวลา <button type="button" class="er-info-btn" data-info="stats" aria-label="ที่มาและนิยามของข้อมูล: สถิติตามช่วงเวลา" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
@@ -324,7 +248,7 @@ include '../templates/sidebar.php';
                 </div>
 
                 <!-- สถิติ: แนวโน้ม + เวร → ระดับ + ประเภท → 10 อันดับโรค · แท็บการส่งต่อ: 3 กล่อง · คลิกแท่ง/แถว = รายชื่อ (ER_detail.js erPeriodList) -->
-                <p class="er-sec-sub er-refer-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> <span data-v="overview">ส่วนนี้เลือกช่วงเวลาเองที่ปุ่มด้านบน ไม่เปลี่ยนตามวันที่บนแถบแดง · คลิกแท่งกราฟหรือแถว</span><span data-v="refer">คลิกหัวกล่องหรือแถว</span>เพื่อดูรายชื่อผู้ป่วย</p>
+                <p class="er-sec-sub er-refer-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> <span data-v="overview">ส่วนนี้เลือกช่วงเวลาเองที่ปุ่มด้านบน ไม่เปลี่ยนตามวันที่บนแถบแดง <button type="button" class="er-link" id="er-day-stats">ดูเฉพาะวันที่ <span id="er-day-stats-date"></span></button> · คลิกแท่งกราฟหรือแถว</span><span data-v="refer">คลิกหัวกล่องหรือแถว</span>เพื่อดูรายชื่อผู้ป่วย</p>
                 <div class="er-charts er-st" data-v="overview">
                     <figure class="er-chart er-st-trend">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-column"></i></span>จำนวนผู้รับบริการ ER <button type="button" class="er-info-btn" data-info="trend" aria-label="ที่มาและนิยามของข้อมูล: จำนวนผู้รับบริการ ER" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
@@ -342,7 +266,7 @@ include '../templates/sidebar.php';
                     <figure class="er-chart opd-span-3">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>ระดับความเร่งด่วน (Triage) <button type="button" class="er-info-btn" data-info="triage" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
                         <div class="er-dist" id="er-triage-dist"></div>
-                        <p class="er-note" id="er-triage-note"></p>
+                        <p class="er-note"><button type="button" class="er-link" id="er-triage-note" title="คลิกเพื่อดูรายชื่อ"></button></p>
                     </figure>
                     <figure class="er-chart opd-span-3">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-hospital-user"></i></span>ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="type" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>

@@ -207,13 +207,12 @@
 }
 .er-theme .er-fit .er-note { margin-top: 8px; }
 
-/* ---------- 4–7 การ์ดผู้ป่วยของวันที่เลือก: รายการแบบแถว ---------- */
+/* ---------- รายการแบบแถว: การ์ดหลายช่อง (.er-cols หน้า OPD / IPD) และการจำหน่าย (.er-dch หน้า ER) ---------- */
 .er-theme .er-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .er-theme .er-cols .er-panel { margin-bottom: 0; }
-/* หน้า ER: การ์ดการจำหน่ายกว้าง 2 ช่อง ข้างในแบ่ง 2 รายการตามหน้าจอ HOSxP */
-.er-theme .er-cols:has(.er-col-dch) { grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1.1fr)) repeat(2, minmax(0, 1fr)); }
-.er-theme .er-col-dch { grid-column: span 2; }
-.er-theme .er-dch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; }
+.er-theme .er-dch { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 32px; }
+.er-theme .er-link { padding: 0; border: 0; background: none; color: var(--er-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+:root .er-theme .er-link:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; border-radius: 4px; }
 .er-theme .er-stat {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     margin: 0 -8px; padding: 8px; border-radius: 10px; cursor: pointer;
@@ -237,7 +236,7 @@
 .er-theme .er-dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; vertical-align: middle; }
 :root .er-theme #er-summary .er-stat:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
 
-/* ---------- 8 สถิติตามช่วงเวลา: หัว + ตัวกรอง, กราฟ 2×2, ตาราง 10 อันดับ (หัวตารางแดง) ---------- */
+/* ---------- 5 สถิติตามช่วงเวลา: หัว + ตัวกรอง, กราฟ 2×2, ตาราง 10 อันดับ (หัวตารางแดง) ---------- */
 .er-theme .er-stats-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--er-line); }
 .er-theme .er-stats-head .er-sec-head { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
 :root .er-theme .er-stats-head #budget-date-text { color: var(--er-muted-text); font-size: 1.08rem; }
@@ -396,14 +395,12 @@
 @media (max-width: 1399.98px) {
     .er-theme .er-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .er-theme .er-chart-third { grid-column: span 3; }
-    .er-theme .er-cols:has(.er-col-dch) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .er-theme .er-col-dch { grid-column: 1 / -1; }
     .er-theme .er-chart-third:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1199.98px) {
     .er-theme .er-split, .er-theme .er-charts, .er-theme .er-refer { grid-template-columns: minmax(0, 1fr); }
     .er-theme .er-charts .er-chart { grid-column: 1 / -1; }   /* span 2/3 ในกริด 1 ช่องจะสร้างคอลัมน์เกินขึ้นมา */
-    .er-theme :is(.er-cols, .er-cols:has(.er-col-dch)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .er-theme .er-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 575.98px) {
     .er-theme .er-page { padding-top: 8px; padding-inline: 12px; }
@@ -411,7 +408,7 @@
     .er-theme .er-mast-title { font-size: 1.6rem; }   /* ชื่อหน้ายาว (เช่น เวลารอและคุณภาพบริการผู้ป่วยนอก) อยู่บรรทัดเดียวกับปุ่ม (i) ที่จอ 375 */
     .er-theme .er-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .er-theme .er-kpi-num { font-size: 2.2rem; }
-    .er-theme :is(.er-cols, .er-cols:has(.er-col-dch), .er-dch) { grid-template-columns: minmax(0, 1fr); }
+    .er-theme .er-cols { grid-template-columns: minmax(0, 1fr); }
     .er-theme .er-dist:not(.is-plain) .er-dist-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; }
     .er-theme .er-dist .er-meter { grid-column: 1 / -1; order: 1; height: 8px; }
     .er-theme .er-trend-sum { gap: 8px 24px; }

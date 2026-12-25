@@ -85,7 +85,7 @@ function er_wait_steps(array $r, array $lvls, string $lab): ?array
         || ($lab === 'yes' && !$hasLab && !$hasX) || ($lab === 'no' && ($hasLab || $hasX))) {
         return null;
     }
-    $num = fn($v) => $v === null ? null : (float)$v;
+    $num = fn($v) => $v === null ? null : round((float)$v);   // นาทีเต็มตั้งแต่ต้นทาง: การ์ด รายชื่อ และ Length of Stay ตัดสินเกินเกณฑ์ตรงกัน
     $in = fn($v, string $k) => $v !== null && $v >= 0 && $v <= ER_WAIT_MAX[$k] ? $v : null;
     $tri = $num($r['tri_m']);
     $doc = $num($r['d2d']);   // ER_D2D_SQL นับ 0-240 อยู่แล้ว

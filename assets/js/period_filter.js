@@ -77,6 +77,13 @@
         sync();
     });
 
+    function setRange(d1, d2) {
+        Object.assign(state, { mode: 'range', d1, d2 });
+        state.preset = d1 === today && d2 === today ? 'today'
+            : (d1 === today.slice(0, 8) + '01' && d2 === today ? 'month' : null);
+        apply();
+    }
+
     host.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => {
         const p = b.dataset.period;
         state.preset = p;
@@ -108,10 +115,7 @@
                 d.setDate(d.getDate() + (k === 'd1' ? 399 : -399));
                 if (k === 'd1') state.d2 = iso(d) > today ? today : iso(d); else state.d1 = iso(d);
             }
-            state.mode = 'range';
-            state.preset = state.d1 === today && state.d2 === today ? 'today'
-                : (state.d1 === today.slice(0, 8) + '01' && state.d2 === today ? 'month' : null);
-            apply();
+            setRange(state.d1, state.d2);
         });
     });
 
@@ -120,6 +124,7 @@
             ? 'year=' + encodeURIComponent(state.year)
             : 'd1=' + state.d1 + '&d2=' + state.d2,
         label,
+        set: setRange,   // เลือกช่วงจากปุ่มอื่นในหน้า (YYYY-MM-DD)
         state
     };
 

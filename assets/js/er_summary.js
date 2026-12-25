@@ -25,7 +25,7 @@
     async function load() {
         const date = input.value || today(), isToday = date === today(), my = ++seq;
 
-        $('er-date-text').textContent = thai(date);
+        $('er-date-text').textContent = $('er-day-stats-date').textContent = thai(date);
         // วันนี้: ชื่อ + ป้าย Live (รีเฟรชทุก 60 วินาที) · วันอื่น: ต่อท้ายด้วยวันที่ — แบบเดียวกับหน้า OPD
         $('er-day-title').textContent = 'ผู้มารับบริการ ER' + (isToday ? '' : ' วันที่ ' + thai(date));
         if (!isToday) window.bbhSetLive(false, 'er-live-badge');
@@ -46,10 +46,7 @@
 
         const map = {
             'er-total': data.total, 'er-people': data.people, 'er-ems': data.ems, 'er-ems-fr': data.ems_fr, 'er-ems-bls': data.ems_bls, 'er-ems-als': data.ems_als, 'er-refer-in': data.refer_in,
-            'er-l12': data.l1 + data.l2,
-            'er-pt-emergency': data.pt_emergency, 'er-pt-accident': data.pt_accident,
-            'er-pt-general': data.pt_general, 'er-pt-service': data.pt_service, 'er-wound': data.wound,
-            'er-shift-night': data.shift_night, 'er-shift-morning': data.shift_morning, 'er-shift-evening': data.shift_evening,
+            'er-wound': data.wound,
             'er-home': data.home, 'er-gone': data.gone, 'er-no-dch': data.no_dch, 'er-other-dch': data.other_dch,
             'er-admit': data.admit, 'er-refer': data.refer_all, 'er-refer-out': data.refer
         };
@@ -61,17 +58,6 @@
                 <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-${LEAVE_ICO[x.id] || 'ellipsis'}"></i></span>${bbhDrill.esc(x.name)}</span>
                 <span class="er-stat-value"><b>${fmt(x.n)}</b> ครั้ง</span>
             </div>`).join('');
-
-        // แถบสัดส่วนระดับ 1–5 / Black / ไม่ระบุ — Black กับไม่ระบุซ่อนจากคำอธิบายเมื่อเป็น 0
-        const share = n => data.total ? (n * 100 / data.total) + '%' : '0%';
-        [1, 2, 3, 4, 5, 6, 0].forEach(l => {
-            $('er-bar-' + l).style.width = share(data['l' + l]);
-            $('er-l' + l).textContent = fmt(data['l' + l]);
-        });
-        $('er-lg-6').hidden = !data.l6;
-        $('er-lg-0').hidden = !data.l0;
-        $('er-level-bar').setAttribute('aria-label', [1, 2, 3, 4, 5].map(l => `ระดับ ${l} ${fmt(data['l' + l])}`).join(' · ') +
-            ` จากทั้งหมด ${fmt(data.total)} ครั้ง`);
 
         // เทียบวันเดียวกันของสัปดาห์ก่อน (เหมือนหน้า OPD) — มากกว่า ▲ เขียว / น้อยกว่า ▼ แดง
         const prev = new Date(date + 'T00:00:00');
@@ -178,6 +164,8 @@
         else erList.openKey(key, date);
     });
 
+    // หัวข้อสถิติ: ดูระดับ ประเภท เวร ของวันเดียวกับแถบแดง
+    $('er-day-stats').addEventListener('click', () => bbhPeriod.set(input.value || today(), input.value || today()));
     input.addEventListener('change', load);
     buttons.forEach(b => b.addEventListener('click', () => { input.value = daysAgo(Number(b.dataset.erDay)); load(); }));
     bbhPoll(() => { if ((input.value || today()) === today()) load(); }, 60000);

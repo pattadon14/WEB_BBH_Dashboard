@@ -9,7 +9,7 @@ provider_require_login_api();   // ข้อมูลของหน้าที
  * SQL ต่อ visit และการคำนวณแต่ละขั้นอยู่ที่ config/er_wait.php (ใช้ร่วมกับรายชื่อ api/er_wait_list.php)
  *
  * ผู้ป่วยที่นับ: er_regist ของช่วงวันที่ (ไม่เกินวันนี้) มีเวลาเข้า ER ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา/ใบรับรองแพทย์)
- *   และไม่นับ Black (ER_NOT_BLACK_SQL) เหมือน LOS ของแท็บภาพรวม (api/er_los.php) · ต่างกันที่แท็บนี้นับรายที่ไม่ระบุระดับด้วย
+ *   และไม่นับ Black (ER_NOT_BLACK_SQL) ชุดเดียวกับแถว "ออกจาก ER (ทุกราย)" ของแท็บภาพรวม (api/er_los.php)
  * จุดเวลา (นิยามของบ้านบึง ตรวจกับข้อมูลจริง 18 พ.ย.-18 ธ.ค. 2569):
  *   เข้า ER      = er_regist.enter_er_time
  *   เริ่มคัดกรอง = ovst_service_time OPD-ER ที่จุดคัดกรอง ER (011) เริ่มครั้งแรก (ลง 98%, Median 3 นาทีหลังเข้า ER, คัดกรอง ~4 นาที)
@@ -41,7 +41,7 @@ try {
     $end = min($p['end'], date('Y-m-d'));
     [$lvls, $lab] = er_wait_params();
 
-    api_cache('er_wait_v5_' . $p['key'] . '_' . implode('', $lvls) . '_' . $lab, 5 * 60);
+    api_cache('er_wait_v6_' . $p['key'] . '_' . implode('', $lvls) . '_' . $lab, 5 * 60);
     require_once '../config/database.php';
 
     $st = $conn->prepare(er_wait_sql());

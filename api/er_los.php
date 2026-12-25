@@ -4,8 +4,8 @@
  * สถานะ ER ตอนนี้ + ระยะเวลาอยู่ใน ER (LOS) — ?date=YYYY-MM-DD (ค่าเริ่มต้นวันนี้) · นิยามใน config/er.php
  * now (เฉพาะวันนี้): อยู่ใน ER = ยังไม่มี leave_datetime + cur_dep เป็นแผนก ER + เข้า ER ภายใน 24 ชม.
  *   steps = แต่ละรายอยู่ขั้นไหน (ER_NOW_STEP รวมกันเท่า in_er) · waiting = ยังไม่มีเวลาพบแพทย์ (ER_D2D_SQL) · over4h = อยู่เกิน 240 นาที · median / longest = นาทีที่อยู่มาแล้ว ค่ากลาง / นานสุดของผู้ที่อยู่ตอนนี้
- * los: visit ที่ ER คัดกรองแล้ว ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) และ Black (ER_NOT_BLACK_SQL) · avg / median เฉพาะรายที่มี leave_datetime
- * admit / refer (หน้าเว็บแสดง Median): median = เข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลาในใบส่งต่อใบแรก (referout.refer_date + refer_time)
+ * los: ผู้ป่วยชุดเดียวกับแท็บระยะเวลารอคอย (config/er_wait.php): ไม่นับงานบริการ (er_pt_type 4, 5 ทำแผล/ฉีดยา) และ Black (ER_NOT_BLACK_SQL) · รวมรายที่ไม่ระบุระดับ · avg / median เฉพาะรายที่มี leave_datetime
+ * admit / refer (หน้าเว็บแสดง Median): ผู้ป่วยชุดเดียวกับการ์ดการจำหน่าย (ER_DCH_SQL 3 / 2) total จึงเท่ากัน · median = เข้า ER ถึงลงทะเบียน Admit (ipt) / ถึงเวลาในใบส่งต่อใบแรก (referout.refer_date + refer_time)
  *   leave_median = ถึงออกจากห้อง ER (leave_datetime) ของผู้ป่วยกลุ่มเดียวกัน · total = ทุกราย n / leave_n = ที่มีเวลานั้น
  *   เวลาในใบส่งต่อ = ตอนออกใบ ไม่ใช่ตอนผู้ป่วยออก (24 พ.ย.–23 ธ.ค. 2569: หลังแพทย์บันทึกเสร็จ ~3 นาที, ก่อนออกจาก ER Median 21 นาที)
  * ยอดรวมเท่านั้น ไม่มีข้อมูลรายคน
@@ -13,7 +13,7 @@
 
 require_once '../config/cache.php';
 date_default_timezone_set('Asia/Bangkok');
-api_cache_by_date('er_los_v3', 60);
+api_cache_by_date('er_los_v4', 60);
 require_once '../config/database.php';
 require_once '../config/er.php';
 
@@ -29,8 +29,6 @@ try {
     $deps   = ER_DEPCODES;
     $dch    = ER_DCH_SQL;
     $board  = ER_BOARDING_MIN;
-    $screen = "e.enter_er_time IS NOT NULL
-          AND (e.er_emergency_level_id IS NOT NULL OR e.er_emergency_type IS NOT NULL) AND e.er_pt_type IS NOT NULL";
 
     // LOS ของวันที่เลือก (Admit / Refer ด้านล่างไม่ต้องตัด Black: 1 ต.ค.–23 ธ.ค. 2569 มี 47 ราย ไม่มีรายใด Admit หรือ Refer)
     $alive = ER_NOT_BLACK_SQL;
@@ -41,7 +39,7 @@ try {
         FROM (
             SELECT CASE WHEN x.m BETWEEN 0 AND 1440 THEN x.m END AS m
             FROM (SELECT (EXTRACT(EPOCH FROM (e.leave_datetime - e.enter_er_time)) / 60)::integer AS m
-                  FROM er_regist e WHERE e.vstdate = :d AND $screen AND $alive AND e.er_pt_type NOT IN (4, 5)) x
+                  FROM er_regist e WHERE e.vstdate = :d AND e.enter_er_time IS NOT NULL AND $alive AND COALESCE(e.er_pt_type, 0) NOT IN (4, 5)) x
         ) y
     ");
     $st->execute([':d' => $date]);
@@ -58,11 +56,11 @@ try {
         return array_map(fn($v) => $v === null ? null : (int)round($v), $st->fetch(PDO::FETCH_ASSOC));
     };
     $lv = "(EXTRACT(EPOCH FROM (e.leave_datetime - e.enter_er_time)) / 60)::integer AS lv";
-    $admit = $ttd("SELECT (EXTRACT(EPOCH FROM ((i.regdate::date + i.regtime) - e.enter_er_time)) / 60)::integer AS m, $lv
-                   FROM er_regist e JOIN ipt i ON i.vn = e.vn WHERE e.vstdate = :d AND $screen");
+    $admit = $ttd("SELECT (EXTRACT(EPOCH FROM ((SELECT MIN(i.regdate::date + i.regtime) FROM ipt i WHERE i.vn = e.vn) - e.enter_er_time)) / 60)::integer AS m, $lv
+                   FROM er_regist e WHERE e.vstdate = :d AND ($dch) = 3");
     $refer = $ttd("SELECT (EXTRACT(EPOCH FROM ((SELECT MIN(r.refer_date::date + r.refer_time) FROM referout r WHERE r.vn = e.vn AND COALESCE(r.cancel_status, '') <> 'Y')
                           - e.enter_er_time)) / 60)::integer AS m, $lv
-                   FROM er_regist e WHERE e.vstdate = :d AND $screen AND ($dch) = 2");
+                   FROM er_regist e WHERE e.vstdate = :d AND ($dch) = 2");
 
     $out = [
         'date'  => $date,

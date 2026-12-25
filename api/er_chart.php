@@ -16,7 +16,7 @@ try {
     $startDate = $p['start'];
     $endDate   = $p['end'];
 
-    api_cache('er_chart_v8_' . $p['key'], 5 * 60);
+    api_cache('er_chart_v9_' . $p['key'], 5 * 60);
     require_once '../config/database.php';   // ต่อฐานข้อมูลเฉพาะตอนไม่ได้คำตอบจาก cache
 
     /*
@@ -65,14 +65,15 @@ try {
     ==========================
     */
 
-    // l12 = ระดับ 1-2 (ER_LEVEL_SQL) · admit = มี ipt ของ visit (ชุดเดียวกับ ER_DCH_SQL) — แสดงใน tooltip ให้เห็นว่าแต่ละประเภทหนักแค่ไหน
+    // l12 = ระดับ 1-2 (ER_LEVEL_SQL) · admit = ER_DCH_SQL 3 ชุดเดียวกับการ์ดการจำหน่าย — แสดงใต้ชื่อ ให้เห็นว่าแต่ละประเภทหนักแค่ไหน
     $level = ER_LEVEL_SQL;
+    $dch   = ER_DCH_SQL;
     $sqlPie = "SELECT
             e.er_pt_type   AS ertype,
             pt.name        AS typename,
             COUNT(*)       AS total,
             COUNT(*) FILTER (WHERE ($level) IN (1, 2)) AS l12,
-            COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM ipt ai WHERE ai.vn = e.vn)) AS admit
+            COUNT(*) FILTER (WHERE ($dch) = 3) AS admit
         FROM er_regist e
         LEFT JOIN er_pt_type pt
             ON pt.er_pt_type = e.er_pt_type

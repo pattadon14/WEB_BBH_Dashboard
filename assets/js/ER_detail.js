@@ -148,7 +148,9 @@ erLoad('er_triage', data => {
         name: d.name.replace(/^\d /, ''), y: d.y, fill: 'er-tri er-tri-' + d.id,
         list: { title: 'ระดับความเร่งด่วน: ' + d.name, type: 'lvl', v: d.id }
     })));
-    document.getElementById('er-triage-note').textContent = `ระดับ 1–2 รวม ${erNum(l12)} ครั้ง (${erPct(l12, total)}%)`;
+    const note = document.getElementById('er-triage-note');
+    note.textContent = `ระดับ 1–2 รวม ${erNum(l12)} ครั้ง (${erPct(l12, total)}%)`;
+    note.onclick = () => erPeriodList({ title: 'ระดับ 1–2 (ฉุกเฉินวิกฤต / เจ็บป่วยรุนแรง)', type: 'l12' });
 }, erFail('er-triage-dist'));
 
 /* ---------- เวร (api/er_timeslot.php) ---------- */
