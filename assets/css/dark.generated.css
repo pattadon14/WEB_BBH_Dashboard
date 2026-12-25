@@ -1,5 +1,5 @@
 /* ไฟล์สร้างอัตโนมัติจาก tools/build_dark_css.mjs — ห้ามแก้ตรง ๆ (แก้ใน dark.css แทน)
- * แหล่ง: 20 ชุด CSS + style="…" 5 แบบ */
+ * แหล่ง: 20 ชุด CSS + style="…" 4 แบบ */
 
 /* ---- assets/css/anc_theme.css ---- */
 html[data-theme="dark"] .er-theme.opd-theme.anc-theme {
@@ -505,6 +505,9 @@ html[data-theme="dark"] .er-theme {
 }
 html[data-theme="dark"] .er-theme .er-mast .oq-seg button[aria-pressed="true"] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
+}
+html[data-theme="dark"] .er-theme .er-dist .er-ico.is-day {
+    color: #edd6d4;
 }
 html[data-theme="dark"] .er-theme .er-info-dlg::backdrop {
     background: rgba(20, 8, 8, .45);
@@ -2268,10 +2271,6 @@ html[data-theme="dark"] .bbh-guest-access-cancel:hover {
 }
 
 /* ---- style="…" ในโค้ด (ต้อง !important จึงชนะ inline) ---- */
-html[data-theme="dark"] [style*="color:#1f1f1f"],
-html[data-theme="dark"] [style*="color: #1f1f1f"] {
-    color: #dcdcdc !important;
-}
 html[data-theme="dark"] [style*="color:#2563eb"],
 html[data-theme="dark"] [style*="color: #2563eb"] {
     color: #99bcff !important;

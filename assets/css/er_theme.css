@@ -248,7 +248,54 @@
 .er-theme .er-chart-third { grid-column: span 2; }
 .er-theme .opd-span-3 { grid-column: span 3; }   /* กราฟครึ่งแถว (หน้า IPD) */
 .er-theme .er-chart figcaption { padding-bottom: 8px; border-bottom: 1px solid var(--er-line); }
-:root .er-theme .er-table .er-total { color: var(--er-text); }
+:root .er-theme .er-table .er-total { color: var(--er-text); }   /* ตาราง 10 อันดับของ OPD / IPD */
+/* สถิติหน้า ER (ดีไซน์ 25 ธ.ค. 2569): แนวโน้ม 4 + เวร 2 → ระดับ 3 + ประเภท 3 · --er-c-* = สีกราฟ ไม่มีบทบาท ตั้งโหมดมืดเองใน dark.css */
+:root .er-theme { --er-c-acc: #b43c3c; --er-c-other: #f0c0ba; --er-c-day: #e59a1c; --er-c-eve: #c43c3c; --er-c-night: #4a4a8f; }
+.er-theme .er-st-trend { grid-column: span 4; }
+.er-theme .er-st-shift { grid-column: span 2; }
+.er-theme .er-st .er-chart { display: flex; flex-direction: column; border-color: var(--er-card-line); border-radius: 14px; }
+.er-theme .er-st-plot { flex: 1; height: 300px; min-height: 300px; }
+.er-theme .er-trend-sum { display: flex; flex-wrap: wrap; gap: 8px 36px; margin-top: 14px; color: var(--er-muted-text); font-size: 1.08rem; }
+.er-theme .er-trend-sum small { display: block; font-size: 1.05rem; }
+.er-theme .er-trend-sum b { font-size: 1.9rem; line-height: 1.1; color: var(--er-ink-text); font-variant-numeric: tabular-nums; }
+.er-theme .er-key { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--er-c-other); }
+.er-theme .er-key.is-acc { background: var(--er-c-acc); }
+.er-theme .er-st .highcharts-xaxis-grid { display: none; }
+.er-theme .er-st .highcharts-xaxis-labels foreignObject { overflow: visible; }
+.er-theme .er-st .highcharts-xaxis-labels foreignObject > div { -webkit-line-clamp: none !important; overflow: visible !important; }   /* Highcharts จำกัดป้าย 1 บรรทัด ป้ายของเรามี 2 */
+.er-theme .er-tick { text-align: center; white-space: nowrap; font-size: 14px; line-height: 1.25; color: var(--er-ink-text); }
+.er-theme .er-tick span { display: block; font-size: 13px; color: var(--er-muted-text); }
+.er-theme .er-donut { position: relative; margin: 14px 0 8px; }
+.er-theme .er-donut > div { height: 200px; }
+.er-theme .er-donut p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; pointer-events: none; color: var(--er-muted-text); }
+.er-theme .er-donut b { font-size: 2.1rem; line-height: 1; color: var(--er-ink-text); font-variant-numeric: tabular-nums; }
+/* แถวสัดส่วน (erDist ใน ER_detail.js): ไอคอน | ชื่อ | แถบ | จำนวน % */
+.er-theme .er-dist { flex: 1; display: flex; flex-direction: column; justify-content: space-around; margin-top: 8px; }
+.er-theme .er-dist-row { display: grid; grid-template-columns: auto minmax(0, 1.5fr) minmax(40px, 1.1fr) 118px; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 10px; }
+.er-theme .er-dist.is-plain .er-dist-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.er-theme .er-dist.is-plain .er-meter { display: none; }   /* วงแหวนบอกสัดส่วนแล้ว */
+.er-theme .er-dist-row[data-i] { cursor: pointer; transition: background-color 150ms ease; }
+.er-theme .er-dist-row[data-i]:hover { background: var(--er-wash); }
+:root .er-theme .er-dist-row:focus-visible { outline: 2px solid var(--er-solid); outline-offset: -2px; }
+.er-theme .er-dist-nm { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; color: var(--er-ink-text); }
+.er-theme .er-dist-nm small { display: block; font-size: 1.05rem; color: var(--er-muted-text); }
+.er-theme .er-dist-n { display: grid; grid-template-columns: 1fr 54px; align-items: baseline; gap: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.er-theme .er-dist-n b { font-size: 1.5rem; line-height: 1.1; color: var(--er-ink-text); }
+.er-theme .er-dist-n small { font-size: 1.08rem; color: var(--er-muted-text); }
+.er-theme .er-dist .er-meter { height: 12px; }
+.er-theme .er-dist .er-meter span { border-radius: 999px; }
+.er-theme .er-dist .er-meter .er-tri { background: var(--lvl); }
+.er-theme .er-dist .er-ico.is-day { background: var(--er-c-day); color: #2a1a19; }
+.er-theme .er-dist .er-ico.is-eve { background: var(--er-c-eve); color: var(--er-on-solid); }
+.er-theme .er-dist .er-ico.is-night { background: var(--er-c-night); color: var(--er-on-solid); }
+.er-theme .er-st .er-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--er-line); }
+/* 10 อันดับโรค: อันดับ 1–3 ทึบ ที่เหลืออ่อน · แถบเทียบกับอันดับ 1 */
+.er-theme .er-rank { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9px; background: var(--er-tint); color: var(--er-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.er-theme .er-rank.is-top { background: var(--er-solid); color: var(--er-on-solid); }
+.er-theme .er-icd { font-weight: 700; color: var(--er-text); font-variant-numeric: tabular-nums; }
+.er-theme .er-top-n { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; }
+.er-theme .er-top-n b { text-align: right; color: var(--er-ink-text); font-variant-numeric: tabular-nums; }
+:root .er-theme .er-table .er-top-th { width: 240px; text-align: left; padding-left: 28px; }
 
 /* การส่งต่อ 3 กล่อง (ขนาดกระชับ): ออก = แดง · Admit แล้วส่งต่อ = อำพัน · เข้า = เขียวน้ำทะเล (ชุดเดียวกับไอคอน .er-ref-in ในรายชื่อ)
    --rf = สีตัวอักษร/ไอคอน · --rf-fill = แถบ · --rf-track = พื้นแถบ/พื้นไอคอน */
@@ -365,6 +412,12 @@
     .er-theme .er-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .er-theme .er-kpi-num { font-size: 2.2rem; }
     .er-theme :is(.er-cols, .er-cols:has(.er-col-dch), .er-dch) { grid-template-columns: minmax(0, 1fr); }
+    .er-theme .er-dist:not(.is-plain) .er-dist-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; }
+    .er-theme .er-dist .er-meter { grid-column: 1 / -1; order: 1; height: 8px; }
+    .er-theme .er-trend-sum { gap: 8px 24px; }
+    .er-theme .er-top-n { grid-template-columns: 1fr; }
+    .er-theme .er-top-n .er-meter { display: none; }
+    :root .er-theme .er-table .er-top-th { width: 70px; padding-left: 10px; text-align: right; }
     .er-theme .er-rows-head { display: none; }
     .er-theme .er-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding-inline: 8px; }
     .er-theme .er-row-bar { grid-column: 1 / -1; }
@@ -462,7 +515,7 @@
 @keyframes opdLivePulse { from { transform: scale(1); opacity: .7; } to { transform: scale(2.6); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .er-theme .er-stat { transition: none; }
+    .er-theme :is(.er-stat, .er-dist-row) { transition: none; }
     .er-theme .opd-live-dot::after { animation: none; }
     .er-theme :is(.opd-tool-btn, .opd-tool-btn.is-3d) { transition: none; }
 }

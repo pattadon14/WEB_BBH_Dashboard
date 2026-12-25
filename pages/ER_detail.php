@@ -323,25 +323,31 @@ include '../templates/sidebar.php';
                     </div>
                 </div>
 
-                <!-- สถิติ: แนวโน้มเต็มความกว้าง → 3 กราฟสัดส่วน → 10 อันดับโรค · แท็บการส่งต่อ: 3 กล่อง · คลิกแท่ง/แถว = รายชื่อ (ER_detail.js erPeriodList) -->
-                <p class="er-sec-sub er-refer-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> <span data-v="overview">เลือกช่วงเวลาของส่วนนี้ได้ที่ปุ่มด้านบน (ไม่เปลี่ยนตามวันที่บนแถบแดง) · คลิกแท่งกราฟหรือแถวในตาราง</span><span data-v="refer">คลิกหัวกล่องหรือแถว</span> เพื่อดูรายชื่อผู้ป่วย</p>
-                <div class="er-charts" data-v="overview">
-                    <figure class="er-chart er-chart-wide">
-                        <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-column"></i></span>จำนวนผู้รับบริการ ER (แยกผู้ป่วยอุบัติเหตุ) <button type="button" class="er-info-btn" data-info="trend" aria-label="ที่มาและนิยามของข้อมูล: จำนวนผู้รับบริการ ER" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
-                        <div id="er-chart" style="height: 360px;"></div>
+                <!-- สถิติ: แนวโน้ม + เวร → ระดับ + ประเภท → 10 อันดับโรค · แท็บการส่งต่อ: 3 กล่อง · คลิกแท่ง/แถว = รายชื่อ (ER_detail.js erPeriodList) -->
+                <p class="er-sec-sub er-refer-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> <span data-v="overview">ส่วนนี้เลือกช่วงเวลาเองที่ปุ่มด้านบน ไม่เปลี่ยนตามวันที่บนแถบแดง · คลิกแท่งกราฟหรือแถว</span><span data-v="refer">คลิกหัวกล่องหรือแถว</span>เพื่อดูรายชื่อผู้ป่วย</p>
+                <div class="er-charts er-st" data-v="overview">
+                    <figure class="er-chart er-st-trend">
+                        <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-column"></i></span>จำนวนผู้รับบริการ ER <button type="button" class="er-info-btn" data-info="trend" aria-label="ที่มาและนิยามของข้อมูล: จำนวนผู้รับบริการ ER" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
+                        <div class="er-trend-sum" id="er-trend-sum"></div>
+                        <div id="er-chart" class="er-st-plot"></div>
                     </figure>
-                    <figure class="er-chart er-chart-third">
+                    <figure class="er-chart er-st-shift">
+                        <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>แยกตามเวร <button type="button" class="er-info-btn" data-info="shift" aria-label="ที่มาและนิยามของข้อมูล: แยกตามเวร" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
+                        <div class="er-donut">
+                            <div id="er-timeslot-chart"></div>
+                            <p><b id="er-shift-total">—</b><small>ครั้ง</small></p>
+                        </div>
+                        <div class="er-dist is-plain" id="er-shift-dist"></div>
+                    </figure>
+                    <figure class="er-chart opd-span-3">
                         <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>ระดับความเร่งด่วน (Triage) <button type="button" class="er-info-btn" data-info="triage" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
-                        <div id="er-triage-chart" style="height: 360px;"></div>
+                        <div class="er-dist" id="er-triage-dist"></div>
+                        <p class="er-note" id="er-triage-note"></p>
                     </figure>
-                    <figure class="er-chart er-chart-third">
-                        <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-chart-bar"></i></span>ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="type" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
-                        <div id="er-pie-chart" style="height: 360px;"></div>
+                    <figure class="er-chart opd-span-3">
+                        <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-hospital-user"></i></span>ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="type" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
+                        <div class="er-dist" id="er-type-dist"></div>
                         <p class="er-note" id="er-wound-note"></p>
-                    </figure>
-                    <figure class="er-chart er-chart-third">
-                        <figcaption class="er-h3"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>แยกตามเวร (เวลาเข้า ER) <button type="button" class="er-info-btn" data-info="shift" aria-label="ที่มาและนิยามของข้อมูล: แยกตามเวร" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></figcaption>
-                        <div id="er-timeslot-chart" style="height: 360px;"></div>
                     </figure>
                 </div>
 
@@ -359,7 +365,7 @@ include '../templates/sidebar.php';
                                 <th class="text-center" style="width:64px">อันดับ</th>
                                 <th class="text-center" style="width:100px">ICD-10</th>
                                 <th>ชื่อโรค / การวินิจฉัย</th>
-                                <th class="text-center" style="width:90px">รวม</th>
+                                <th class="er-top-th">รวม</th>
                                 <th class="text-center" style="width:80px"><i class="fa-solid fa-mars" aria-hidden="true"></i> ชาย</th>
                                 <th class="text-center" style="width:80px"><i class="fa-solid fa-venus" aria-hidden="true"></i> หญิง</th>
                             </tr>
