@@ -192,7 +192,7 @@
 .er-theme .er-fit-bar small { flex: none; font-variant-numeric: tabular-nums; }
 .er-theme .er-seg + small { width: 58px; text-align: right; }   /* กว้างคงที่ แท่งจึงยาวเท่ากันทุกแถว */
 /* แท่งสัดส่วนผ่าน / ไม่ผ่าน: ตัวเลข = จำนวนราย · สองสีทึบ ตัวอักษรขาวผ่าน 5.9:1 ใช้ค่าเดียวกันทั้งโหมดสว่างและมืด */
-:root .er-theme { --er-seg-pass: #157347; --er-seg-fail: #b42318; }
+:root .er-theme { --er-seg-pass: #157347; --er-seg-fail: #b42318; --er-seg-info: #2b6cb0; }
 .er-theme .er-seg { flex: 1; display: flex; gap: 2px; height: 22px; min-width: 40px; border-radius: 6px; overflow: hidden; }
 .er-theme .er-seg span { flex-basis: 0; min-width: 24px; text-align: center; color: var(--er-on-solid); font-weight: 700; font-size: 1.05rem; line-height: 22px; font-variant-numeric: tabular-nums; }
 .er-theme .er-seg .is-pass, .er-theme .er-seg-key.is-pass { background: var(--er-seg-pass); }
@@ -316,6 +316,7 @@
 .er-theme .er-pic-track i { display: block; height: 100%; border-radius: 6px; }
 .er-theme .er-pic-track .is-pass { background: var(--er-seg-pass); }
 .er-theme .er-pic-track .is-fail { background: var(--er-seg-fail); }
+.er-theme .er-pic-track .is-info { background: var(--er-seg-info); }
 .er-theme .er-pic-track .is-mute { background: var(--er-muted-text); opacity: .4; }
 .er-theme .er-pic-track u { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--er-ink-text); }
 .er-theme .er-info-body .er-gloss { color: var(--er-muted-text); font-size: .92em; }

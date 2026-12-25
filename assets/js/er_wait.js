@@ -190,6 +190,7 @@
 
     function render(d) {
         last = d;
+        (window.BBH_ER = window.BBH_ER || {}).wait = d;   // ตัวอย่างการคำนวณในปุ่ม (i)
         $('erw-n').textContent = fmt(d.n);
         const filt = [d.lvl.length ? 'ระดับ ' + d.lvl.join(', ') : 'ทุกระดับ',
             { all: '', yes: 'มี Lab / X-ray', no: 'ไม่มี Lab / X-ray' }[d.lab]].filter(Boolean).join(' · ');
