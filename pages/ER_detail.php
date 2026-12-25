@@ -27,16 +27,12 @@ include '../templates/sidebar.php';
                 <a class="opd-tool-btn is-3d" href="<?= BASE_URL ?>index.php">
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> หน้าแรก
                 </a>
-                <!-- แท็บแบบหน้า OPD (opd_tabs.css) ลำดับตามที่ผู้ใช้กำหนด 24 ธ.ค. 2569 · ลิงก์ตรงแท็บ: ER_detail.php#patients / #refer / #wait
-                     (สลับแท็บใน er_wait.js) · สถิติตามช่วงเวลาอยู่ท้ายแท็บภาพรวม (ผู้ใช้กำหนด 25 ธ.ค. 2569 · ลิงก์ #stats) · 3 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
+                <!-- แท็บแบบหน้า OPD (opd_tabs.css) ลำดับตามที่ผู้ใช้กำหนด 24 ธ.ค. 2569 · ลิงก์ตรงแท็บ: ER_detail.php#refer / #wait
+                     (สลับแท็บใน er_wait.js) · ผู้ป่วยรายวันและสถิติตามช่วงเวลาอยู่ในแท็บภาพรวม (ผู้ใช้กำหนด 25 ธ.ค. 2569 · ลิงก์ #patients / #stats) · 2 แท็บแรกใช้ #er-tab-main ร่วมกัน ส่วนไหนอยู่แท็บไหนดูที่ data-v -->
                 <div class="opd-page-tabs er-tabs" role="tablist" aria-label="มุมมองข้อมูล ER">
                     <button class="opd-page-tab active" type="button" role="tab" id="er-tabbtn-overview" aria-selected="true" aria-controls="er-tab-main" data-er-tab="overview">
                         <i class="fa-solid fa-truck-medical" aria-hidden="true"></i>
                         ภาพรวม ER
-                    </button>
-                    <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-patients" aria-selected="false" aria-controls="er-tab-main" data-er-tab="patients">
-                        <i class="fa-solid fa-hospital-user" aria-hidden="true"></i>
-                        ผู้ป่วยรายวัน
                     </button>
                     <button class="opd-page-tab" type="button" role="tab" id="er-tabbtn-refer" aria-selected="false" aria-controls="er-tab-main" data-er-tab="refer">
                         <i class="fa-solid fa-right-left" aria-hidden="true"></i>
@@ -52,7 +48,7 @@ include '../templates/sidebar.php';
             <div class="opd-tab-panel active" id="er-tab-main" data-view="overview" role="tabpanel" aria-labelledby="er-tabbtn-overview">
             <!-- สรุปรายวัน (api/er_today_summary.php · er_d2d.php · er_los.php · assets/js/er_summary.js)
                  ทุกตัวเลขที่มี data-drill ต้องอยู่ใน #er-summary (bbhDrill.bind) · หัวข้อมีเลขลำดับ (.er-sec-no) แยกส่วนให้ชัด -->
-            <div id="er-summary" data-v="overview patients">
+            <div id="er-summary" data-v="overview">
 
                 <!-- แถบหัวแดง: ชื่อหน้า + เทียบสัปดาห์ก่อน + ตัวเลือกวันที่ -->
                 <header class="er-mast" id="er-summary-card">
@@ -60,13 +56,6 @@ include '../templates/sidebar.php';
                         <div class="er-mast-heading">
                             <div class="er-mast-title-row"><h1 class="er-mast-title" id="er-day-title">ผู้มารับบริการ ER</h1><span class="opd-live" id="er-live-badge" title="ข้อมูลวันนี้ รีเฟรชทุก 60 วินาที" hidden><span class="opd-live-dot" aria-hidden="true"></span>Live</span><button type="button" class="er-info-btn is-on-mast" data-info="mast" aria-label="ที่มาและนิยามของข้อมูล: ผู้มารับบริการ ER" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
                             <p class="er-mast-sub" id="er-compare">—</p>
-                        </div>
-
-                        <!-- แท็บรายวันไม่มีช่องภาพรวม จึงแสดงยอดของวันบนแถบหัว -->
-                        <div class="erw-total er-day-total" data-v="patients" data-drill="all">
-                            <span>ผู้มารับบริการ</span>
-                            <b id="er-total-mast">—</b>
-                            <small>ครั้ง</small>
                         </div>
 
                         <div class="oq-controls opd-day-filter er-mast-controls">
@@ -86,7 +75,7 @@ include '../templates/sidebar.php';
                 </header>
 
                 <!-- 1 ภาพรวม: ช่องสีทึบ (โทนแดง–ส้ม) · สถานะตอนนี้แสดงเฉพาะเมื่อดูวันนี้ -->
-                <section class="er-panel" data-v="overview" aria-labelledby="er-sec1">
+                <section class="er-panel" aria-labelledby="er-sec1">
                     <header class="er-sec-head">
                         <span class="er-sec-no" aria-hidden="true">1</span>
                         <div>
@@ -142,7 +131,7 @@ include '../templates/sidebar.php';
                 </section>
 
                 <!-- 2–3 เวลาให้บริการ: Door-to-Doctor (config/er.php) + ระยะเวลาอยู่ใน ER · แสดง Median แถวละบรรทัด (er_summary.js fitRow) -->
-                <div class="er-split er-fit" data-v="overview">
+                <div class="er-split er-fit">
                     <section class="er-panel" aria-labelledby="er-d2d-title">
                         <header class="er-sec-head">
                             <span class="er-sec-no" aria-hidden="true">2</span>
@@ -170,13 +159,13 @@ include '../templates/sidebar.php';
                     </section>
                 </div>
 
-                <!-- แท็บรายวัน: ผู้ป่วยของวันที่เลือก แต่ละหมวดเป็นการ์ดของตัวเอง แต่ละแถวคลิกดูรายชื่อ -->
-                <div class="er-cols" data-v="patients">
+                <!-- 4–7 ผู้ป่วยของวันที่เลือก: แต่ละหมวดเป็นการ์ดของตัวเอง แต่ละแถวคลิกดูรายชื่อ -->
+                <div class="er-cols" id="patients">
 
                     <section class="er-panel er-col" aria-labelledby="er-sec4">
                         <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">1</span>
-                            <div><h2 class="er-h2" id="er-sec4">ระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="sec4" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">Triage และการส่งต่อ</p></div>
+                            <span class="er-sec-no" aria-hidden="true">4</span>
+                            <div><h2 class="er-h2" id="er-sec4">ระดับความเร่งด่วน <button type="button" class="er-info-btn" data-info="sec4" aria-label="ที่มาและนิยามของข้อมูล: ระดับความเร่งด่วน" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก</p></div>
                         </header>
                         <div class="er-stat er-stat-lead" data-drill="l12">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>ระดับ 1–2 <small>วิกฤต / รุนแรง ต้องพบแพทย์ภายใน 5 นาที</small></span>
@@ -215,8 +204,8 @@ include '../templates/sidebar.php';
 
                     <section class="er-panel er-col" aria-labelledby="er-sec5">
                         <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">2</span>
-                            <div><h2 class="er-h2" id="er-sec5">ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="sec5" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ตามประเภทที่ ER ลงทะเบียน</p></div>
+                            <span class="er-sec-no" aria-hidden="true">5</span>
+                            <div><h2 class="er-h2" id="er-sec5">ประเภทผู้ป่วย <button type="button" class="er-info-btn" data-info="sec5" aria-label="ที่มาและนิยามของข้อมูล: ประเภทผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก</p></div>
                         </header>
                         <div class="er-stat" data-drill="pt_emergency">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>ฉุกเฉิน</span>
@@ -245,8 +234,8 @@ include '../templates/sidebar.php';
 
                     <section class="er-panel er-col" aria-labelledby="er-sec6">
                         <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">3</span>
-                            <div><h2 class="er-h2" id="er-sec6">แยกตามเวร <button type="button" class="er-info-btn" data-info="sec6" aria-label="ที่มาและนิยามของข้อมูล: แยกตามเวร" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ตามเวลาเข้า ER</p></div>
+                            <span class="er-sec-no" aria-hidden="true">6</span>
+                            <div><h2 class="er-h2" id="er-sec6">แยกตามเวร <button type="button" class="er-info-btn" data-info="sec6" aria-label="ที่มาและนิยามของข้อมูล: แยกตามเวร" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก</p></div>
                         </header>
                         <div class="er-stat" data-drill="shift_night">
                             <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-moon"></i></span>เวรดึก <small>00:00 – 07:59 น.</small></span>
@@ -266,8 +255,8 @@ include '../templates/sidebar.php';
                          ซ้าย: ผลการรักษาที่ ER + เติม Admit/Refer จาก ipt / referout (config/er.php) · ขวา: er_leave_status ตามที่ลงจริง (er_summary.js สร้างแถว) -->
                     <section class="er-panel er-col er-col-dch" aria-labelledby="er-sec7">
                         <header class="er-sec-head">
-                            <span class="er-sec-no" aria-hidden="true">4</span>
-                            <div><h2 class="er-h2" id="er-sec7">การจำหน่าย <button type="button" class="er-info-btn" data-info="sec7" aria-label="ที่มาและนิยามของข้อมูล: การจำหน่าย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ตามที่ลงใน HOSxP แต่ละช่องรวมได้ยอดทั้งหมด</p></div>
+                            <span class="er-sec-no" aria-hidden="true">7</span>
+                            <div><h2 class="er-h2" id="er-sec7">การจำหน่าย <button type="button" class="er-info-btn" data-info="sec7" aria-label="ที่มาและนิยามของข้อมูล: การจำหน่าย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2><p class="er-sec-sub">ของวันที่เลือก ตามที่ลงใน HOSxP แต่ละช่องรวมได้ยอดทั้งหมด</p></div>
                         </header>
                         <div class="er-dch">
                         <div>
@@ -311,7 +300,7 @@ include '../templates/sidebar.php';
             <section class="er-panel er-stats" id="stats" data-v="refer overview" aria-label="ข้อมูลตามช่วงเวลา">
                 <div class="er-stats-head">
                     <header class="er-sec-head">
-                        <span class="er-sec-no" aria-hidden="true" data-v="overview">4</span>
+                        <span class="er-sec-no" aria-hidden="true" data-v="overview">8</span>
                         <div>
                             <h2 class="er-h2" id="er-refer-title" data-v="refer">การส่งต่อผู้ป่วย (Refer) <button type="button" class="er-info-btn" data-info="refer" aria-label="ที่มาและนิยามของข้อมูล: การส่งต่อผู้ป่วย" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
                             <h2 class="er-h2" id="er-stats-title" data-v="overview">สถิติตามช่วงเวลา <button type="button" class="er-info-btn" data-info="stats" aria-label="ที่มาและนิยามของข้อมูล: สถิติตามช่วงเวลา" title="ที่มาและนิยามของข้อมูล"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
@@ -389,7 +378,7 @@ include '../templates/sidebar.php';
             </div><!-- /#er-tab-main -->
 
             <!-- =====================================================
-                 แท็บ 4 : ระยะเวลารอคอย & คุณภาพบริการ (api/er_wait.php → assets/js/er_wait.js)
+                 แท็บ 3 : ระยะเวลารอคอย & คุณภาพบริการ (api/er_wait.php → assets/js/er_wait.js)
                  แกนหลักตามเกณฑ์ สป. 20 + 70 + 30 = 120 นาที · นิยามจุดเวลาของบ้านบึงอยู่ใน comment ของ api/er_wait.php
             ====================================================== -->
             <div class="opd-tab-panel" id="er-tab-wait" role="tabpanel" aria-labelledby="er-tabbtn-wait" hidden>

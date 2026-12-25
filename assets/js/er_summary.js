@@ -45,7 +45,7 @@
         window.bbhSetLive(isToday, 'er-live-badge');   // เวลาใน navbar = เวลาที่โหลดสำเร็จล่าสุด
 
         const map = {
-            'er-total': data.total, 'er-total-mast': data.total, 'er-people': data.people, 'er-ems': data.ems, 'er-ems-fr': data.ems_fr, 'er-ems-bls': data.ems_bls, 'er-ems-als': data.ems_als, 'er-refer-in': data.refer_in,
+            'er-total': data.total, 'er-people': data.people, 'er-ems': data.ems, 'er-ems-fr': data.ems_fr, 'er-ems-bls': data.ems_bls, 'er-ems-als': data.ems_als, 'er-refer-in': data.refer_in,
             'er-l12': data.l1 + data.l2,
             'er-pt-emergency': data.pt_emergency, 'er-pt-accident': data.pt_accident,
             'er-pt-general': data.pt_general, 'er-pt-service': data.pt_service, 'er-wound': data.wound,

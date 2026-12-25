@@ -442,16 +442,10 @@
     .er-theme .opd-toolbar .opd-page-tab { flex: 1 1 auto; min-width: 0; }
 }
 
-/* แท็บของหน้า ER: 3 แท็บแรกใช้ #er-tab-main ร่วมกัน · data-v = แท็บที่แสดงส่วนนั้น (er_wait.js ตั้ง data-view) */
+/* แท็บของหน้า ER: 2 แท็บแรกใช้ #er-tab-main ร่วมกัน · data-v = แท็บที่แสดงส่วนนั้น (er_wait.js ตั้ง data-view) */
 #er-tab-main[data-view="overview"] [data-v]:not([data-v~="overview"]),
-#er-tab-main[data-view="patients"] [data-v]:not([data-v~="patients"]),
 #er-tab-main[data-view="refer"] [data-v]:not([data-v~="refer"]) { display: none; }
-.er-theme .er-tabs { flex-wrap: wrap; }   /* 5 แท็บ จอแคบขึ้นบรรทัดใหม่ */
-.er-theme .er-day-total { margin-left: auto; cursor: pointer; }
-.er-theme .er-day-total:hover b { text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 767.98px) {
-    .er-theme .er-day-total { margin-left: 0; }
-}
+.er-theme .er-tabs { flex-wrap: wrap; }   /* จอแคบขึ้นบรรทัดใหม่ */
 
 /* ป้าย Live บนแถบหัว (ดูข้อมูลวันนี้): จุดเขียวกระพริบ — ใช้ทั้ง ER / OPD / IPD */
 .er-theme .er-mast-title-row { flex-wrap: wrap; gap: 6px 10px; }
@@ -484,7 +478,7 @@
 .er-ref-out { background: var(--er-tint); color: var(--er-text); }
 
 /* =========================================================
-   แท็บ 5: ระยะเวลารอคอยและคุณภาพบริการ (er_wait.js) — แกนหลัก สป. 20 + 70 + 30 = 120 นาที
+   แท็บ 3: ระยะเวลารอคอยและคุณภาพบริการ (er_wait.js) — แกนหลัก สป. 20 + 70 + 30 = 120 นาที
    สีแต่ละช่วงของแกน (วงกลม) ไม่มีบทบาท → คงเดิมทั้งสองโหมด · พื้นการ์ดใช้ *-bg ให้ build_dark_css.mjs แปลงเอง
 ========================================================= */
 :root .er-theme {
