@@ -191,7 +191,7 @@ try {
             : ($dchCode === null ? 'ยังไม่ลงผล' : ($r['dch_name'] ?: 'รหัส ' . $dchCode)));
         unset($r['dch_name']);
         $r['leave_name'] = $r['leave_name'] ?? 'ยังไม่ลงสถานะ';
-        $r['now_step'] = ER_NOW_STEP[$r['now_step']] ?? null;
+        $r['now_step'] = ER_NOW_STEP[$r['now_step'] ?? ''] ?? null;
         $tgt = ER_D2D_TARGET[(int)$r['lvl']] ?? null;   // เป้าตามระดับ (ไม่มีระดับ/Black = ไม่ตัดสิน)
         $r['d2d_ok'] = $tgt === null || $r['d2d'] === null ? null : (int)$r['d2d'] <= $tgt;
         $r['lvl'] = $r['lvl'] === null ? 'ไม่ระบุ' : ((int)$r['lvl'] === 6 ? 'Black' : 'ระดับ ' . (int)$r['lvl']);
