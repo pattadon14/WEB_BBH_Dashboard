@@ -307,6 +307,17 @@
 .er-theme .er-info-sec ul { margin: 0; padding-left: 1.3em; }
 .er-theme .er-info-sec li { margin: 5px 0; overflow-wrap: anywhere; }
 .er-theme .er-info-body code { padding: 0 4px; border-radius: 4px; background: var(--er-tint); color: var(--er-text); font-size: .82em; }
+/* ภาพประกอบในปุ่ม (i): แท่งเวลาเริ่มจากจุดเดียวกัน (pic ใน er_info.js) */
+.er-theme .er-pic-cap { margin: 0 0 6px; }
+.er-theme .er-pic + .er-pic-cap { margin: 6px 0 0; color: var(--er-muted-text); }
+.er-theme .er-pic { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--er-line); border-radius: 10px; }
+.er-theme .er-pic-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-variant-numeric: tabular-nums; }
+.er-theme .er-pic-track { position: relative; flex: 0 0 100%; height: 12px; border-radius: 6px; background: var(--er-tint); }
+.er-theme .er-pic-track i { display: block; height: 100%; border-radius: 6px; }
+.er-theme .er-pic-track .is-pass { background: var(--er-seg-pass); }
+.er-theme .er-pic-track .is-fail { background: var(--er-seg-fail); }
+.er-theme .er-pic-track .is-mute { background: var(--er-muted-text); opacity: .4; }
+.er-theme .er-pic-track u { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--er-ink-text); }
 .er-theme .er-info-body .er-gloss { color: var(--er-muted-text); font-size: .92em; }
 
 /* แถว/แถวตารางที่กดดูรายชื่อได้ */

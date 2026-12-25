@@ -91,11 +91,11 @@
     const hm = m => m === null ? '—' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
     /* แถวเวลา 1 บรรทัด (Door-to-Doctor / Length of Stay): ชื่อ | เกณฑ์ | Median | แท่งสัดส่วน ผ่าน (เขียว) / ไม่ผ่าน (แดง) จาก n ราย
-     * drill = กดดูรายชื่อ (แถวสร้างหลัง bbhDrill.bind จึงใส่ role/tabindex เอง — การคลิกจับที่ #er-summary อยู่แล้ว) */
+     * tip = คำอธิบายตอนชี้เมาส์ · drill = กดดูรายชื่อ (แถวสร้างหลัง bbhDrill.bind จึงใส่ role/tabindex เอง — การคลิกจับที่ #er-summary อยู่แล้ว) */
     const fitRow = o => {
         const late = o.median !== null && o.median > o.target, fail = o.n - o.pass;
         const seg = (n, cls) => n ? `<span class="${cls}" style="flex-grow:${n}">${fmt(n)}</span>` : '';
-        return `<div class="er-row ${o.cls || ''}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0" title="คลิกเพื่อดูรายชื่อ"` : ''}>
+        return `<div class="er-row ${o.cls || ''}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0"` : ''} title="${[o.tip, o.drill && 'คลิกเพื่อดูรายชื่อ'].filter(Boolean).join(' · ')}">
             <div class="er-fit-key">${o.icon}<span>${o.key}</span></div>
             <small class="er-fit-goal">≤ ${o.target} นาที</small>
             <div class="er-fit-num${late ? ' is-bad' : ''}">${o.median === null ? '<b>—</b>' : `<b>${min(o.median)}</b> <small>นาที</small>${late ? ' <i class="fa-solid fa-circle-exclamation" title="Median เกินเกณฑ์" role="img" aria-label="เกินเกณฑ์"></i>' : ''}`}</div>
@@ -138,6 +138,7 @@
         }
         if (my !== seq) return;
         window.BBH_ER.now = data.now;
+        window.BBH_ER.los = data.error ? null : data;
         $('er-now').hidden = !data.now;
         $('er-steps').hidden = !data.now || !data.now.in_er;
         $('er-now-at').textContent = data.now ? `และสถานะตอนนี้ ณ ${data.now.at} น.` : '';
@@ -156,15 +157,15 @@
         }
 
         const L = data.los, A = data.admit, R = data.refer, b = data.boarding_min;
-        const line = (icon, key, drill, median, over, n, none) => fitRow({
-            icon: `<span class="er-ico" aria-hidden="true"><i class="fa-solid fa-${icon}"></i></span>`, key, drill, target: b, median, pass: n - over, n, none
+        const line = (icon, key, tip, drill, median, over, n, none) => fitRow({
+            icon: `<span class="er-ico" aria-hidden="true"><i class="fa-solid fa-${icon}"></i></span>`, key, tip, drill, target: b, median, pass: n - over, n, none
         });
         const noA = A.total ? 'ยังไม่มีเวลา' : 'ไม่มีผู้ป่วย Admit', noR = R.total ? 'ไม่มีใบส่งต่อ' : 'ไม่มีผู้ป่วย Refer';
-        grid.innerHTML = line('hourglass-half', 'ออกจาก ER (ทุกราย)', null, L.median, L.over2h, L.timed, 'ยังไม่มีเวลาออก')
-            + line('bed-pulse', 'ลงทะเบียน Admit', A.total ? 'admit' : null, A.median, A.over, A.n, noA)
-            + line('bed-pulse', 'Admit ออกจาก ER', A.total ? 'admit' : null, A.leave_median, A.leave_over, A.leave_n, noA)
-            + line('truck-medical', 'ออกใบส่งต่อ Refer', R.total ? 'refer' : null, R.median, R.over, R.n, noR)
-            + line('truck-medical', 'Refer ออกจาก ER', R.total ? 'refer' : null, R.leave_median, R.leave_over, R.leave_n, R.total ? 'ยังไม่มีเวลาออก' : noR);
+        grid.innerHTML = line('hourglass-half', 'ออกจาก ER (ทุกราย)', 'เข้า ER จนออกจากห้อง ER ไม่ว่าจะกลับบ้าน Admit หรือส่งต่อ', null, L.median, L.over2h, L.timed, 'ยังไม่มีเวลาออก')
+            + line('bed-pulse', 'ลงทะเบียน Admit', 'เข้า ER จนได้เลขผู้ป่วยใน (AN) ผู้ป่วยอาจยังรอเตียงอยู่ใน ER', A.total ? 'admit' : null, A.median, A.over, A.n, noA)
+            + line('bed-pulse', 'Admit ออกจาก ER', 'เข้า ER จนผู้ป่วย Admit ออกจากห้อง ER', A.total ? 'admit' : null, A.leave_median, A.leave_over, A.leave_n, noA)
+            + line('truck-medical', 'ออกใบส่งต่อ Refer', 'เข้า ER จนถึงเวลาในใบส่งต่อ ผู้ป่วยอาจยังรอรถอยู่ใน ER', R.total ? 'refer' : null, R.median, R.over, R.n, noR)
+            + line('truck-medical', 'Refer ออกจาก ER', 'เข้า ER จนผู้ป่วยส่งต่อออกจากห้อง ER', R.total ? 'refer' : null, R.leave_median, R.leave_over, R.leave_n, R.total ? 'ยังไม่มีเวลาออก' : noR);
         note.textContent = `นับเฉพาะรายที่มีเวลานั้น: ออกจาก ER ${fmt(L.timed)} จาก ${fmt(L.n)} ราย`
             + (R.total > R.n ? `, Refer ไม่มีใบส่งต่อ ${fmt(R.total - R.n)} ราย` : '') + ` · อยู่เกิน 4 ชม. ${fmt(L.over4h)} ราย`;
     }

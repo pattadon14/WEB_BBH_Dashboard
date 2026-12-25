@@ -9,6 +9,7 @@
 
     // ป้ายหัวข้อย่อยของทุกหน้าต่าง (เรียงตามนี้ ไม่มีข้อมูลก็ข้าม)
     const LABELS = {
+        pic:   ['image', 'ดูเป็นภาพ (ตัวอย่างสมมติ)'],   // HTML จาก pic() ไม่ใช่รายการข้อ
         src:   ['database', 'ที่มาของข้อมูล'],
         cond:  ['filter', 'เงื่อนไขการนับ'],
         def:   ['ruler', 'นิยามและตัวชี้วัด'],
@@ -17,14 +18,16 @@
         idea:  ['lightbulb', 'แนวคิด']
     };
 
+    // หน้า ER: คำนิยามก่อน ชื่อตารางไว้ท้าย (หน้าอื่นที่ตั้ง window.BBH_INFO ใช้ลำดับตาม LABELS)
+    const ORDER = window.BBH_INFO ? Object.keys(LABELS) : ['pic', 'def', 'calc', 'cond', 'limit', 'idea', 'src'];
+
     // ข้อความของหน้า ER: ภาษาคนอ่านทั่วไป สั้น ข้อละเรื่อง · ชื่อตาราง/คอลัมน์อยู่ที่ src เท่านั้น (IT ดูเงื่อนไขเต็มได้ที่คำสั่ง SQL)
     // ร้อยละที่อ้างถึงวัดจากข้อมูลจริง 24 พ.ย.–23 ธ.ค. 2569 (30 วัน) ยกเว้นที่ระบุวันไว้
     const SRC_LEVEL = `ระดับ: ${T('er_emergency_type.export_code')} ถ้าว่างใช้ ${T('er_regist.er_emergency_level_id')}`;
     const SRC_DOC = `เวลาพบแพทย์: ${T('ovst_service_time')}, ${T('lab_head')}, ${T('xray_report')}, ${T('opitemrece')}`;
     const LEVEL = 'ระดับตามที่ ER เลือก ชื่อตามป้ายหน้าห้อง ER: 1 ฉุกเฉินวิกฤต (Resuscitation), 2 เจ็บป่วยรุนแรง (Emergency), 3 ฉุกเฉินเร่งด่วน (Urgency), 4 ฉุกเฉินไม่รุนแรง (Semi-Urgency), 5 ผู้ป่วยทั่วไป (Non-Urgency)';
     const BLACK = 'Black = เสียชีวิต นับในยอดผู้ป่วย แต่ไม่นับในตัวชี้วัดเวลา · ไม่ได้เลือกระดับ = ไม่ระบุระดับ';
-    const MEDIAN = 'Median = ค่ากลาง: เรียงเวลาจากน้อยไปมากแล้วใช้ค่าตรงกลาง รายที่นานผิดปกติไม่กี่รายจึงไม่ดึงตัวเลขให้สูง';
-    const D2D = 'เวลาพบแพทย์ = เหตุการณ์แรกที่เกิดขึ้นใน 4 อย่างนี้: (1) แพทย์กดเริ่มตรวจใน HOSxP (2) มีใบสั่ง Lab (3) มีใบสั่ง X-ray (4) มีการสั่งยา';
+    const MEDIAN = '<b>Median</b> = เวลาของคนตรงกลางเมื่อเรียงจากเร็วไปช้า เช่น 5 คนใช้ 40, 60, <b>71</b>, 90, 300 นาที Median คือ 71 (ถ้าใช้ค่าเฉลี่ยจะได้ 112 เพราะคนที่ 300 นาทีดึงขึ้น) · จำนวนคนเป็นเลขคู่ใช้กึ่งกลางของสองคนตรงกลาง';
     const hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} ชม.`;
     const D2D_TARGET = 'เป้าของ รพ.: ระดับ 1–2 ไม่เกิน 5 นาที, ระดับ 3 ไม่เกิน 30, ระดับ 4 ไม่เกิน 60, ระดับ 5 ไม่เกิน 120';
     const NURSE_ORDER = 'ใบสั่ง Lab / X-ray ราว 70% พยาบาลเป็นผู้คีย์ และมักมาก่อนแพทย์กดเริ่มตรวจ เวลาที่แสดงจึงอาจสั้นกว่าเวลาที่แพทย์พบผู้ป่วยจริง (รอหน้างาน ER ยืนยัน)';
@@ -34,7 +37,16 @@
     const SHIFT = 'แบ่งตามเวลาเข้า ER: ดึก 00:00–07:59, เช้า 08:00–15:59, บ่าย 16:00–23:59';
     const PERIOD = 'นับทุกครั้งที่มา ER ในช่วงเวลาที่เลือก';
 
-    // หน้าอื่น (เช่น OPD) ใช้หน้าต่างเดียวกันโดยตั้ง window.BBH_INFO = { key: { title, sql, src, cond, def, limit, idea } } ก่อนโหลดไฟล์นี้
+    // ภาพประกอบ: แท่งเวลาหลายแถวเริ่มจากจุดเดียวกัน · bars = [ชื่อ, เวลาที่หยุดนับ, นาที, สี is-pass / is-fail / is-mute]
+    const pic = (cap, start, goal, bars) => {
+        const max = Math.max(goal, ...bars.map(b => b[2])) * 1.05, w = m => (m * 100 / max).toFixed(1) + '%';
+        return `<p class="er-pic-cap">${cap}</p><div class="er-pic">` + bars.map(([name, at, m, cls]) =>
+            `<div class="er-pic-row"><span>${name}</span><span>${start} → ${at} = <b>${m} นาที</b></span>
+                <div class="er-pic-track" aria-hidden="true"><i class="${cls}" style="width:${w(m)}"></i><u style="left:${w(goal)}"></u></div></div>`).join('')
+            + `</div><p class="er-pic-cap">เส้นประ = เกณฑ์ ${goal} นาที</p>`;
+    };
+
+    // หน้าอื่น (เช่น OPD) ใช้หน้าต่างเดียวกันโดยตั้ง window.BBH_INFO = { key: { title, sql, pic, src, cond, def, limit, idea } } ก่อนโหลดไฟล์นี้
     const INFO = window.BBH_INFO || {
         /* ---------- แท็บภาพรวม + รายวัน ---------- */
         mast: {
@@ -65,7 +77,11 @@
             title: 'Door-to-Doctor',
             sql: [['er_d2d']],
             src: [`เวลาเข้า ER: ${T('er_regist.enter_er_time')}`, SRC_DOC, SRC_LEVEL],
-            def: ['เริ่มนับ = เวลาเข้า ER ที่ลงใน HOSxP', D2D, 'นับเฉพาะเหตุการณ์ที่เกิดภายใน 4 ชม. หลังเข้า ER', D2D_TARGET, MEDIAN],
+            pic: pic('ผู้ป่วยระดับ 3 เข้า ER 10:00 น. มี 4 เหตุการณ์ตามแท่งด้านล่าง ระบบใช้<b>เหตุการณ์แรก</b> คือสั่ง Lab จึงนับเป็น 8 นาที', '10:00', 30,
+                [['สั่ง Lab (ใช้ค่านี้)', '10:08', 8, 'is-pass'], ['แพทย์กดเริ่มตรวจ', '10:15', 15, 'is-mute'], ['สั่ง X-ray', '10:20', 20, 'is-mute'], ['สั่งยา', '10:40', 40, 'is-mute']]),
+            def: ['<b>Door-to-Doctor</b> = ผู้ป่วยรอนานแค่ไหนตั้งแต่เข้า ER จนแพทย์เริ่มดูแล',
+                  '<b>เริ่มนับ</b> = เวลาเข้า ER ที่ลงใน HOSxP',
+                  '<b>หยุดนับ</b> = เหตุการณ์แรกใน 4 อย่าง: แพทย์กดเริ่มตรวจ, สั่ง Lab, สั่ง X-ray หรือสั่งยา (ภายใน 4 ชม. หลังเข้า ER)', D2D_TARGET, MEDIAN],
             calc: () => ((window.BBH_ER || {}).d2d || []).filter(x => x.timed).map(x => `ระดับ ${x.level}: Median ${x.median} นาที จาก ${x.timed} ราย (เหตุการณ์แรก: แพทย์กดเริ่มตรวจ ${x.first.doc}, สั่ง Lab ${x.first.lab}, X-ray ${x.first.xray}, ยา ${x.first.rx})`
                 + (x.doc_median === null ? '' : ` · ถ้านับเฉพาะแพทย์กดเริ่มตรวจ = ${x.doc_median} นาที`)),
             cond: ['Median และทันเป้า คิดจากรายที่มีเวลาพบแพทย์เท่านั้น (ตัวเลขบนแท่ง = จำนวนราย)', 'ไม่รวม Black และรายที่ไม่ระบุระดับ'],
@@ -75,16 +91,34 @@
             title: 'Length of Stay',
             sql: [['er_los']],
             src: [`${T('er_regist')} (${T('enter_er_time')}, ${T('leave_datetime')})`, `${T('ipt')} เวลา Admit, ${T('referout')} เวลาส่งต่อ`],
-            def: ['ทุกแถวเริ่มนับจากเวลาเข้า ER ต่างกันที่จุดสิ้นสุด',
-                  'ออกจาก ER = วันที่/เวลา ออกจากห้อง ER ที่ลงใน HOSxP',
-                  'ลงทะเบียน Admit = เวลาที่ออกเลข AN',
-                  'ออกใบส่งต่อ Refer = วันที่และเวลาในใบส่งต่อ คือตอนที่ออกใบ ไม่ใช่ตอนที่ผู้ป่วยออกเดินทาง',
-                  'ทุกแถวเทียบกับ 120 นาที (แถวแรกคือเกณฑ์ สป.) แท่งสีเขียว = จำนวนรายที่ไม่เกิน, สีแดง = เกิน', MEDIAN],
+            pic: pic('ผู้ป่วยเข้า ER 10:00 น. ทุกแท่งเริ่มพร้อมกัน แต่<b>หยุดนับคนละจุด</b>', '10:00', 120,
+                [['ลงทะเบียน Admit (ได้เลข AN)', '11:30', 90, 'is-pass'], ['Admit ออกจาก ER (ย้ายไปหอ)', '12:10', 130, 'is-fail'],
+                 ['ออกใบส่งต่อ Refer', '11:30', 90, 'is-pass'], ['Refer ออกจาก ER (ออกเดินทาง)', '11:51', 111, 'is-pass']]),
+            def: ['<b>Length of Stay</b> = ผู้ป่วยอยู่ในห้อง ER นานแค่ไหน นับตั้งแต่เวลาเข้า ER',
+                  '<b>ออกจาก ER (ทุกราย)</b> = จนออกจากห้อง ER ไม่ว่าจะกลับบ้าน Admit หรือส่งต่อ',
+                  '<b>ลงทะเบียน Admit</b> = จนได้เลขผู้ป่วยใน (AN) ผู้ป่วยอาจยังรอเตียงอยู่ใน ER',
+                  '<b>Admit ออกจาก ER</b> = จนผู้ป่วย Admit ออกจากห้อง ER',
+                  '<b>ออกใบส่งต่อ Refer</b> = จนถึงเวลาที่ลงในใบส่งต่อ ผู้ป่วยอาจยังรอรถอยู่ใน ER',
+                  '<b>Refer ออกจาก ER</b> = จนผู้ป่วยส่งต่อออกจากห้อง ER',
+                  '<b>ผ่าน (เขียว)</b> = ไม่เกิน 120 นาที · <b>ไม่ผ่าน (แดง)</b> = เกิน 120 นาที ตัวเลขบนแท่งคือจำนวนราย', MEDIAN],
+            calc: () => {
+                const d = (window.BBH_ER || {}).los;
+                if (!d) return [];
+                const L = d.los, out = [];
+                if (L.timed) out.push(`ออกจาก ER: มีเวลาออก ${L.timed} จาก ${L.n} ราย Median ${L.median} นาที · ผ่าน ${L.timed - L.over2h} ไม่ผ่าน ${L.over2h} = ผ่าน ${Math.round((L.timed - L.over2h) * 100 / L.timed)}%`);
+                [['Admit', 'ลงทะเบียน Admit', d.admit], ['Refer', 'ออกใบส่งต่อ', d.refer]].forEach(([who, first, x]) => {
+                    if (!x.n && !x.leave_n) return;
+                    const part = (label, m, n) => n ? `${label} Median ${m} นาที (จาก ${n} ราย)` : `${label} ยังไม่มีเวลา`;
+                    out.push(`${who} ${x.total} ราย: ${part(first, x.median, x.n)} · ${part('ออกจาก ER', x.leave_median, x.leave_n)}`
+                        + (x.n !== x.leave_n ? ' — จำนวนรายไม่เท่ากัน จึงนำสองค่านี้มาลบกันไม่ได้' : ''));
+                });
+                return out;
+            },
             cond: ['นับเฉพาะรายที่ลงระดับความเร่งด่วนแล้ว', 'แถวแรกไม่นับ Black และงานบริการ (ทำแผล ฉีดยา ใบรับรองแพทย์)',
                    'ไม่นับเวลาที่ติดลบหรือเกิน 1 วัน เพราะบันทึกผิด'],
-            limit: ['ราว 14% ไม่ได้ลงเวลาออกจาก ER จึงไม่ถูกนำมาคิด',
-                    'ใบส่งต่อมักออกหลังแพทย์บันทึกเสร็จราว 3 นาที และผู้ป่วยออกจาก ER หลังจากนั้นอีกราว 21 นาที (Median)',
-                    'แต่ละแถวนับเฉพาะรายที่มีเวลานั้น จำนวนรายจึงไม่เท่ากัน แต่รายชื่อแสดงทุกราย']
+            limit: ['บางวัน "ออกใบส่งต่อ" อาจนานกว่า "Refer ออกจาก ER" มักไม่ได้แปลว่าออกก่อนมีใบ แต่เพราะบางรายไม่มีใบส่งต่อ หรือไม่ได้ลงเวลาออก สองแถวจึงคิดจากผู้ป่วยไม่ครบชุดเดียวกัน (Admit ก็เช่นกัน)',
+                    'โดยทั่วไปผู้ป่วยออกจาก ER หลังออกใบส่งต่อราว 21 นาที (Median)',
+                    'ราว 14% ไม่ได้ลงเวลาออกจาก ER จึงไม่ถูกนำมาคิด แต่ยังอยู่ในรายชื่อเมื่อคลิกดู']
         },
         sec4: {
             title: 'ระดับความเร่งด่วน',
@@ -434,12 +468,13 @@
         const info = { ...INFO[key], calc: INFO[key].calc?.() };
         if (!dlg) build();
         dlg.querySelector('#er-info-title').textContent = 'ที่มาของข้อมูล: ' + info.title;
-        dlg.querySelector('.er-info-body').innerHTML = Object.entries(LABELS)
-            .filter(([k]) => info[k] && info[k].length)
+        dlg.querySelector('.er-info-body').innerHTML = ORDER
+            .filter(k => info[k] && info[k].length)
+            .map(k => [k, LABELS[k]])
             .map(([k, [icon, label]]) => `
                 <section class="er-info-sec">
                     <h4><i class="fa-solid fa-${icon}" aria-hidden="true"></i> ${label}</h4>
-                    <ul>${info[k].map(t => `<li>${t}</li>`).join('')}</ul>
+                    ${typeof info[k] === 'string' ? info[k] : `<ul>${info[k].map(t => `<li>${t}</li>`).join('')}</ul>`}
                 </section>`).join('');
         addGloss(dlg.querySelector('.er-info-body'));
         addSql(dlg.querySelector('.er-info-body'), info.sql);
