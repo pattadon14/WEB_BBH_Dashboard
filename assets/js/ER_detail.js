@@ -184,15 +184,16 @@ erLoad('er_timeslot', data => {
 const erTopMsg = msg => { document.getElementById('er-top10-tbody').innerHTML = `<tr><td colspan="6" class="text-center er-note py-4">${msg}</td></tr>`; };
 erLoad('er_top10_diagnosis', data => {
     if (!data.length) { erTopMsg('ไม่พบข้อมูล'); return; }
-    // คลิกแถว → รายชื่อผู้ป่วยโรคนั้น (นิยามเดียวกับตาราง: ไม่นับงานบริการ 4, 5) · แถบเทียบกับอันดับ 1
+    // คลิกแถว → รายชื่อผู้ป่วยโรคนั้น (นิยามเดียวกับตาราง: ไม่นับงานบริการ 4, 5) · หน้าตาเดียวกับตารางหน้า OPD (อันดับ 1–3 ทอง เงิน ทองแดง) ที่เหลือสีแดงของ ER
+    const medal = { 1: '#FFD700;color:#333', 2: '#C0C0C0;color:#333', 3: '#CD7F32;color:#1f1f1f' };
     document.getElementById('er-top10-tbody').innerHTML = data.map(row => `
         <tr data-pdx="${row.icd10}" data-dx="${erEsc(row.diag_th || row.diag_en || '')}" role="button" tabindex="0" title="คลิกเพื่อดูรายชื่อ">
-            <td class="text-center"><span class="er-rank${row.rank <= 3 ? ' is-top' : ''}">${row.rank}</span></td>
-            <td class="text-center"><span class="er-icd">${row.icd10 || '—'}</span></td>
-            <td>${diagCell(row.diag_th, row.diag_en)}</td>
-            <td><span class="er-top-n"><b>${erNum(row.total)}</b><span class="er-meter" aria-hidden="true"><span style="width:${row.total * 100 / data[0].total}%"></span></span></span></td>
-            <td class="text-center">${erNum(row.male)}</td>
-            <td class="text-center">${erNum(row.female)}</td>
+            <td class="text-center"><span class="rank-badge"${medal[row.rank] ? ` style="background:${medal[row.rank]};"` : ''}>${row.rank}</span></td>
+            <td class="text-center d-none d-sm-table-cell"><span class="badge bg-secondary er-icd">${row.icd10 || '—'}</span></td>
+            <td><span class="badge bg-secondary er-icd d-sm-none">${row.icd10 || '—'}</span>${diagCell(row.diag_th, row.diag_en)}</td>
+            <td class="text-center fw-bold er-total">${erNum(row.total)}</td>
+            <td class="text-center" style="color:#2563eb">${erNum(row.male)}</td>
+            <td class="text-center" style="color:#be185d">${erNum(row.female)}</td>
         </tr>`).join('');
 }, () => erTopMsg('โหลดข้อมูลไม่สำเร็จ'));
 

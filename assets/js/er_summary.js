@@ -25,7 +25,7 @@
     async function load() {
         const date = input.value || today(), isToday = date === today(), my = ++seq;
 
-        $('er-date-text').textContent = $('er-day-stats-date').textContent = thai(date);
+        $('er-date-text').textContent = thai(date);
         // วันนี้: ชื่อ + ป้าย Live (รีเฟรชทุก 60 วินาที) · วันอื่น: ต่อท้ายด้วยวันที่ — แบบเดียวกับหน้า OPD
         $('er-day-title').textContent = 'ผู้มารับบริการ ER' + (isToday ? '' : ' วันที่ ' + thai(date));
         if (!isToday) window.bbhSetLive(false, 'er-live-badge');
@@ -50,11 +50,11 @@
             'er-home': data.home, 'er-gone': data.gone, 'er-no-dch': data.no_dch, 'er-other-dch': data.other_dch,
             'er-admit': data.admit, 'er-refer': data.refer_all, 'er-refer-out': data.refer
         };
-        Object.keys(map).forEach(id => { $(id).textContent = fmt(map[id]); });
+        Object.keys(map).forEach(id => { $(id).textContent = fmt(map[id]); $(id).closest('.er-stat')?.classList.toggle('is-zero', !map[id]); });
 
         // สถานะผู้ป่วยออกจากห้อง ER: แถวตามรายการสถานะใน HOSxP (0 = ยังไม่ลง) · คลิก = รายชื่อ
         const LEAVE_ICO = { 6: 'house', 1: 'bed-pulse', 2: 'truck-medical', 3: 'brain', 4: 'pills', 5: 'eye', 7: 'ribbon', 0: 'user-clock' };
-        $('er-leave-list').innerHTML = data.leave.map(x => `<div class="er-stat" data-drill="leave:${x.id}:${bbhDrill.esc(x.name)}" role="button" tabindex="0" title="คลิกเพื่อดูรายชื่อ">
+        $('er-leave-list').innerHTML = data.leave.map(x => `<div class="er-stat${x.n ? '' : ' is-zero'}" data-drill="leave:${x.id}:${bbhDrill.esc(x.name)}" role="button" tabindex="0" title="คลิกเพื่อดูรายชื่อ">
                 <span class="er-stat-label"><span class="er-ico" aria-hidden="true"><i class="fa-solid fa-${LEAVE_ICO[x.id] || 'ellipsis'}"></i></span>${bbhDrill.esc(x.name)}</span>
                 <span class="er-stat-value"><b>${fmt(x.n)}</b> ครั้ง</span>
             </div>`).join('');
@@ -76,16 +76,17 @@
     const min = n => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
     const hm = m => m === null ? '—' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
-    /* แถวเวลา 1 บรรทัด (Door-to-Doctor / Length of Stay): ชื่อ | เกณฑ์ | Median | แท่งสัดส่วน ผ่าน (เขียว) / ไม่ผ่าน (แดง) จาก n ราย
+    /* แถวเวลา (Door-to-Doctor / Length of Stay) แบบการ์ด "เวลารอ (Median)" หน้า OPD: ชื่อ + เป้า | Median | แถบผ่าน/ไม่ผ่านจาก n ราย | ป้าย % ผ่าน
+     * เขียว/แดงของตัวเลขและป้าย = Median เทียบเป้า (ER ยังไม่มีเกณฑ์ว่าต้องผ่านกี่ % จึงไม่ใช้ 80% ของ OPD)
      * tip = คำอธิบายตอนชี้เมาส์ · drill = กดดูรายชื่อ (แถวสร้างหลัง bbhDrill.bind จึงใส่ role/tabindex เอง — การคลิกจับที่ #er-summary อยู่แล้ว) */
     const fitRow = o => {
         const late = o.median !== null && o.median > o.target, fail = o.n - o.pass;
-        const seg = (n, cls) => n ? `<span class="${cls}" style="flex-grow:${n}">${fmt(n)}</span>` : '';
-        return `<div class="er-row ${o.cls || ''}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0"` : ''} title="${[o.tip, o.drill && 'คลิกเพื่อดูรายชื่อ'].filter(Boolean).join(' · ')}">
-            <div class="er-fit-key">${o.icon}<span>${o.key}</span></div>
-            <small class="er-fit-goal">≤ ${o.target} นาที</small>
-            <div class="er-fit-num${late ? ' is-bad' : ''}">${o.median === null ? '<b>—</b>' : `<b>${min(o.median)}</b> <small>นาที</small>${late ? ' <i class="fa-solid fa-circle-exclamation" title="Median เกินเกณฑ์" role="img" aria-label="เกินเกณฑ์"></i>' : ''}`}</div>
-            <div class="er-fit-bar">${o.n ? `<div class="er-seg" role="img" aria-label="ผ่าน ${fmt(o.pass)} ราย ไม่ผ่าน ${fmt(fail)} ราย">${seg(o.pass, 'is-pass')}${seg(fail, 'is-fail')}</div><small>ผ่าน ${pct(o.pass, o.n)}%</small>` : `<small>${o.none}</small>`}</div>
+        const tip = [o.tip, o.median !== null && (late ? 'Median เกินเป้า' : 'Median ไม่เกินเป้า'), o.drill && 'คลิกเพื่อดูรายชื่อ'].filter(Boolean).join(' · ');
+        return `<div class="opd-wait-row ${o.cls || ''}${late ? ' over' : ''}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0"` : ''} title="${tip}">
+            <span class="opd-wait-name">${o.icon}<span>${o.key}<small>เป้า ≤ ${o.target} นาที</small></span></span>
+            <span class="opd-wait-val">${o.median === null ? '—' : `<b>${min(o.median)}</b> นาที`}</span>
+            ${o.n ? `<span class="er-fit-bar"><span class="er-seg" aria-hidden="true"><i class="is-pass" style="flex-grow:${o.pass}"></i><i class="is-fail" style="flex-grow:${fail}"></i></span><small>ผ่าน <b>${fmt(o.pass)}</b>, ไม่ผ่าน <b>${fmt(fail)}</b></small></span>
+            <span class="opd-wait-tag">ผ่าน ${pct(o.pass, o.n)}%</span>` : `<span class="er-fit-bar"><small>${o.none}</small></span>`}
         </div>`;
     };
 
@@ -125,13 +126,14 @@
         if (my !== seq) return;
         window.BBH_ER.now = data.now;
         window.BBH_ER.los = data.error ? null : data;
-        $('er-now').hidden = !data.now;
+        $('er-now').hidden = $('er-mast-now').hidden = !data.now;
         $('er-steps').hidden = !data.now || !data.now.in_er;
         $('er-now-at').textContent = data.now ? `และสถานะตอนนี้ ณ ${data.now.at} น.` : '';
         if (data.error) { grid.innerHTML = ''; note.textContent = data.error; return; }
 
         if (data.now) {
             $('er-now-in').textContent = fmt(data.now.in_er);
+            $('er-mast-at').textContent = `ณ ${data.now.at} น.`;
             $('er-now-l12').textContent = fmt(data.now.l12);
             $('er-now-wait').textContent = fmt(data.now.waiting);
             $('er-now-over').textContent = fmt(data.now.over2h);   // เกณฑ์ สป. 2 ชม.
@@ -164,8 +166,6 @@
         else erList.openKey(key, date);
     });
 
-    // หัวข้อสถิติ: ดูระดับ ประเภท เวร ของวันเดียวกับแถบแดง
-    $('er-day-stats').addEventListener('click', () => bbhPeriod.set(input.value || today(), input.value || today()));
     input.addEventListener('change', load);
     buttons.forEach(b => b.addEventListener('click', () => { input.value = daysAgo(Number(b.dataset.erDay)); load(); }));
     bbhPoll(() => { if ((input.value || today()) === today()) load(); }, 60000);

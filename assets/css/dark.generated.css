@@ -537,6 +537,9 @@ html[data-theme="dark"] .er-theme {
     --er-ref-in-text: #7bd2c8;
     --er-ipd-bg: #1e1913;
     --er-ipd-text: #fcab7b;
+    --er-zone-bg: #1a1a1b;
+    --er-zone-text: #bcc7d8;
+    --er-page-bg-solid: #161616;
 }
 html[data-theme="dark"] .er-theme {
     --erw-door-bg: #181a1b;

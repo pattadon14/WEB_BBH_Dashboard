@@ -124,7 +124,6 @@
             ? 'year=' + encodeURIComponent(state.year)
             : 'd1=' + state.d1 + '&d2=' + state.d2,
         label,
-        set: setRange,   // เลือกช่วงจากปุ่มอื่นในหน้า (YYYY-MM-DD)
         state
     };
 
