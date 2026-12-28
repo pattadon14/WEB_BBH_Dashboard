@@ -112,15 +112,24 @@
 
 /* ยอดผู้ป่วยที่อยู่ใน ER ตอนนี้ กลางแถบหัว (คลิกดูรายชื่อ) */
 /* ตัวเลขวางบนแถบโดยตรง ไม่มีกล่อง ต่อจากชื่อหน้า คั่นด้วยเส้นบาง */
-.er-theme .er-mast-now { margin: 0 auto 0 12px; padding-left: 28px; border-left: 1px solid var(--er-on-mast-dim); color: var(--er-on-mast); cursor: pointer; }
+.er-theme .er-mast-now { position: relative; margin: -10px auto -10px 14px; padding: 10px 18px; border-radius: 14px; color: var(--er-on-mast); cursor: pointer; }
+.er-theme .er-mast-now::before { content: ""; position: absolute; left: -15px; top: 10px; bottom: 10px; width: 1px; background: var(--er-on-mast-dim); }
 .er-theme .er-mast-now[hidden] { display: none; }
 .er-theme .er-mast-now-label { display: block; font-size: 1.4rem; font-weight: 600; line-height: 1.2; }
 .er-theme .er-mast-now-label small { font-size: 1.1rem; font-weight: 400; color: var(--er-on-mast-dim); }
 .er-theme .er-mast-now-num { display: flex; align-items: baseline; gap: 8px; font-size: 1.5rem; font-weight: 700; line-height: 1; }
 .er-theme .er-mast-now-num b { font-size: 4.4rem; line-height: .8; font-variant-numeric: tabular-nums; }
-.er-theme .er-mast-now-num i { font-size: 1.1rem; color: var(--er-on-mast-dim); }
-:root .er-theme .er-mast-now:hover :is(.er-mast-now-label, i) { color: var(--er-on-mast); text-decoration: underline; text-underline-offset: 4px; }
-:root .er-theme .er-mast-now:focus-visible { outline: 2px solid var(--er-on-mast); outline-offset: 6px; border-radius: 4px; }
+.er-theme .er-mast-now-num i { display: grid; place-items: center; align-self: center; width: 24px; height: 24px; margin-left: 4px; border-radius: 50%; background: color-mix(in srgb, var(--er-on-mast) 18%, transparent); color: var(--er-on-mast); font-size: 1.1rem; }
+/* ชี้เมาส์: พื้นสว่างขึ้นมุมมน วงกลมลูกศรเป็นสีขาวและเลื่อนไปทางขวา · #er-summary = ชนะเงาและกรอบเขียวของ [data-drill] ใน opd_tabs.css */
+.er-theme #er-summary .er-mast-now { transition: background-color .18s ease; }
+.er-theme #er-summary .er-mast-now:hover { background: color-mix(in srgb, var(--er-on-mast) 12%, transparent); box-shadow: none; }
+.er-theme .er-mast-now-num i { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+.er-theme .er-mast-now:hover .er-mast-now-num i { background: var(--er-on-mast); color: var(--er-mast); transform: translateX(4px); }
+.er-theme #er-summary .er-mast-now:focus-visible { outline: 2px solid var(--er-on-mast); outline-offset: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .er-theme #er-summary .er-mast-now, .er-theme .er-mast-now-num i { transition: none; }
+    .er-theme .er-mast-now:hover .er-mast-now-num i { transform: none; }
+}
 
 /* ---------- 1 ภาพรวม: ช่องสีทึบ ---------- */
 .er-theme .er-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
@@ -414,7 +423,8 @@
     .er-theme .er-mast-title { font-size: 1.6rem; }   /* ชื่อหน้ายาว (เช่น เวลารอและคุณภาพบริการผู้ป่วยนอก) อยู่บรรทัดเดียวกับปุ่ม (i) ที่จอ 375 */
     .er-theme .er-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .er-theme #er-summary .er-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .er-theme .er-mast-now { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--er-on-mast-dim); }
+    .er-theme .er-mast-now { display: flex; justify-content: space-between; align-items: center; width: calc(100% + 16px); margin: 0 -8px -6px; padding: 10px 8px; }
+    .er-theme .er-mast-now::before { inset: -6px 8px auto; width: auto; height: 1px; }
     .er-theme .er-mast-now[hidden] { display: none; }
     .er-theme .er-kpi-num { font-size: 2.2rem; }
     .er-theme .er-cols { grid-template-columns: minmax(0, 1fr); }
