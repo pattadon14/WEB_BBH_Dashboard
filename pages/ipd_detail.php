@@ -36,13 +36,12 @@ $currentYear = date('Y') + 543 + (date('n') >= 10 ? 1 : 0);
                 </a>
             </div>
 
-            <!-- แถบหัว: ชื่อหน้า + ป้าย Live (เลือก "วันนี้") + ช่วงเวลา (assets/js/period_filter.js เติมปุ่มและช่องวันที่) -->
+            <!-- แถบหัว: ชื่อหน้า + ช่วงเวลา (assets/js/period_filter.js เติมปุ่มและช่องวันที่) -->
             <header class="er-mast">
                 <div class="er-mast-top">
                     <div class="er-mast-heading">
                         <div class="er-mast-title-row">
                             <h1 class="er-mast-title">ผู้ป่วยใน (IPD)</h1>
-                            <span class="opd-live" id="ipd-live-badge" title="ข้อมูลวันนี้ รีเฟรชทุก 60 วินาที" hidden><span class="opd-live-dot" aria-hidden="true"></span>Live</span>
                             <?= ipd_info_btn('mast', 'ผู้ป่วยใน', true) ?>
                         </div>
                         <p class="er-mast-sub" id="budget-date-text">—</p>

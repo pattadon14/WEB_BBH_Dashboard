@@ -46,8 +46,6 @@
 /* ปุ่ม Real time Monitor ชิดขวา · หน้าตาปุ่มนูน 3D (.is-3d) อยู่ใน er_theme.css */
 .er-theme.opd-theme .opd-toolbar > .opd-tool-btn.is-3d:not(:first-child) { margin-left: auto; }
 
-/* ป้าย Live บนแถบหัว: อยู่ใน er_theme.css (ใช้ร่วมกับหน้า ER / IPD) */
-
 /* 5 ช่องภาพรวม */
 .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 

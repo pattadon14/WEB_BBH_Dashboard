@@ -757,13 +757,11 @@ function initOpdServiceDateFilter() {
             b.setAttribute('aria-pressed', String(isoOf(d) === selected));
         });
 
-        // วันนี้: ชื่อแท็บ + ป้าย Live (ข้อมูลเรียลไทม์) · วันอื่น: ต่อท้ายด้วยวันที่
+        // วันนี้: ชื่อแท็บ · วันอื่น: ต่อท้ายด้วยวันที่
         const isLive = selected === todayString;
         if (title) {
             title.textContent = 'ผู้มารับบริการ' + SCOPE_NAMES[opdScope] + (isLive ? '' : ' วันที่ ' + formatThaiDate(selected));
         }
-        const live = document.getElementById('opd-live-badge');
-        if (live) live.hidden = !isLive;
 
         const dayText = selected === todayString ? 'วันนี้' : 'วันที่ ' + formatThaiDate(selected);
         setText('opd-day-title', 'ข้อมูลผู้มารับบริการ' + dayText);

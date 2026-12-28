@@ -127,7 +127,7 @@ html[data-theme="dark"] body:has(.er-theme:not(.anc-page), .ipd-ward-page)::befo
 :root body :is(.er-theme, .ipd-ward-page) :is(
     small, .badge, .rank-badge, td.text-center, .bbh-range-sep, .diag-en,
     .er-sec-sub, .er-note, .er-kpi-sub, .er-flag, .er-refer-n, .er-refer-nm, .er-refer-total, .er-refer-stats, .er-refer-warn, .er-refer-sub,
-    .opd-tool-btn, .opd-page-tab, .opd-wait-sub, .opd-cap-sub, .opd-live,
+    .opd-tool-btn, .opd-page-tab, .opd-wait-sub, .opd-cap-sub,
     .oq-d, .oq-note, .oq-lv, .oq-table, .oq-kpi b span, .oq-seg button, .oq-range-sep, .oq-date,
     .oq-k-goal, .oq-k-note, .oq-sc-cmp, .oq-tabs-label, .oq-over-tabs button,
     .ward-status, .ward-period, .ward-detail, .bed-full, .ipd-flag-warn,

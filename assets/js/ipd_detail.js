@@ -226,14 +226,14 @@ function openList(type, key, label, d1, d2) {
 // การ์ด/แถวที่มี data-drill ทั้งหน้า (แถวที่สร้างภายหลังใช้ event delegation เดียวกัน)
 bbhDrill.bind(document.getElementById('ipd-page'), (type, n) => openList(type, n.dataset.key || '', n.dataset.label || ''));
 
-// เลือก "วันนี้" (ช่วง 1 วัน = วันนี้) = Live: ป้ายบนแถบหัว + LIVE ใน navbar และรีเฟรชทุก 60 วินาที (cache API 60 วินาที)
+// เลือก "วันนี้" (ช่วง 1 วัน = วันนี้) = LIVE ใน navbar และรีเฟรชทุก 60 วินาที (cache API 60 วินาที)
 const isLive = () => { const s = bbhPeriod.state; return s.d1 === todayIso() && s.d2 === todayIso(); };
 
 async function reloadAll() {
     const live = isLive();
-    if (!live) window.bbhSetLive(false, 'ipd-live-badge');   // เปลี่ยนไปช่วงอื่น: ซ่อนทันที ไม่รอโหลดเสร็จ
+    if (!live) window.bbhSetLive(false);   // เปลี่ยนไปช่วงอื่น: ซ่อนทันที ไม่รอโหลดเสร็จ
     await Promise.all([loadKpi(), loadTrend(), loadTop10()]);
-    window.bbhSetLive(live && isLive(), 'ipd-live-badge');
+    window.bbhSetLive(live && isLive());
 }
 
 reloadAll();

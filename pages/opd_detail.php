@@ -71,8 +71,6 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                         <div class="er-mast-heading">
                             <div class="er-mast-title-row">
                                 <h1 class="er-mast-title" id="opd-selected-date-title">ผู้มารับบริการตรวจโรคทั่วไป</h1>
-                                <!-- แสดงเมื่อดูวันนี้ (opd_detail.js) แทนข้อความวันที่ -->
-                                <span class="opd-live" id="opd-live-badge" title="ข้อมูลวันนี้ รีเฟรชทุก 60 วินาที" hidden><span class="opd-live-dot" aria-hidden="true"></span>Live</span>
                                 <?= opd_info_btn('mast', 'ผู้มารับบริการ OPD', true) ?>
                             </div>
                             <p class="er-mast-sub" id="opd-compare">—</p>

@@ -179,11 +179,9 @@ require_once __DIR__ . '/../config/app.php';
             });
         };
 
-        // ป้าย Live: แถบหัวของหน้า (badgeId) + ป้าย LIVE ใน navbar (ต้องตั้ง $showLiveStatus ก่อน include navbar.php)
+        // ป้าย LIVE ใน navbar (ต้องตั้ง $showLiveStatus ก่อน include navbar.php)
         // แสดงเฉพาะตอนดูข้อมูลวันนี้ซึ่งรีเฟรชอัตโนมัติ — เรียกทุกครั้งหลังโหลดข้อมูลสำเร็จ เวลาใน navbar จะเป็นเวลาล่าสุด
-        window.bbhSetLive = function (isLive, badgeId) {
-            const badge = badgeId && document.getElementById(badgeId);
-            if (badge) badge.hidden = !isLive;
+        window.bbhSetLive = function (isLive) {
             const box = document.getElementById('live-status');
             if (!box) return;
             box.style.display = isLive ? '' : 'none';
