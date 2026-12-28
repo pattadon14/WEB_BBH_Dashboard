@@ -47,7 +47,7 @@
     --er-good-fill: #1f9d55;   /* แถบทันเป้า */
     --er-bad-fill: #d0342c;    /* แถบเกินเป้า */
     --er-warn-fill: #e07b12;   /* แถบสัดส่วนที่เกินเกณฑ์เวลา */
-    --opd-live-fill: #22c55e;  /* จุด Live บนแถบหัว (ทุกหน้า ER/OPD/IPD) */
+    --opd-live-fill: #22c55e;  /* จุด Live บนแถบหัว (OPD/IPD) */
     --opd-live-bg: rgba(255, 255, 255, .16);
 
     /* ส่วนประกอบกลางที่ใช้ token เขียวของเว็บ (ตัวกรองช่วงเวลา, ปีงบ, ช่องวันที่) เปลี่ยนเป็นแดงในหน้านี้ */
@@ -511,7 +511,7 @@
 #er-tab-main[data-view="refer"] [data-v]:not([data-v~="refer"]) { display: none; }
 .er-theme .er-tabs { flex-wrap: wrap; }   /* จอแคบขึ้นบรรทัดใหม่ */
 
-/* ป้าย Live บนแถบหัว (ดูข้อมูลวันนี้): จุดเขียวกระพริบ — ใช้ทั้ง ER / OPD / IPD */
+/* ป้าย Live บนแถบหัว (ดูข้อมูลวันนี้): จุดเขียวกระพริบ — ใช้ใน OPD / IPD (ER ไม่มี ดูที่ navbar) */
 .er-theme .er-mast-title-row { flex-wrap: wrap; gap: 6px 10px; }
 .er-theme .opd-live {
     display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 2px 12px 2px 10px; border-radius: 999px;
