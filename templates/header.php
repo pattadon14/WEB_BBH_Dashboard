@@ -179,15 +179,15 @@ require_once __DIR__ . '/../config/app.php';
             });
         };
 
-        // ข้อความเทียบสัปดาห์ก่อนบนแถบหัว OPD / ER · บอกเป็นคำ ไม่ใช้ลูกศร ▲▼ (ผู้ใช้กำหนด 28 ธ.ค. 2569)
+        // ข้อความเทียบสัปดาห์ก่อนบนแถบหัว OPD / ER · ไอคอนเส้นกราฟขึ้น/ลง ไม่ใช้ ▲▼ และไม่ใช้คำ (ผู้ใช้กำหนด 28 ธ.ค. 2569)
         window.bbhCompareText = function (total, prev, prevDate, isToday) {
             const day = prevDate.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
             const n = Number(prev || 0).toLocaleString();
             const tail = isToday ? ' — นับถึงเวลาเดียวกัน' : '';
             if (!Number(prev)) return `เทียบ${day} ${n} ครั้ง${tail}`;
             const p = Math.round((total - prev) * 100 / prev);
-            const word = p === 0 ? 'ใกล้เคียงกับ' : `<b class="opd-delta">${p > 0 ? 'มากขึ้น' : 'น้อยลง'} ${Math.abs(p)}%</b> จาก`;
-            return `${word}${day} (${n} ครั้ง)${tail}`;
+            const [icon, word] = p === 0 ? ['equals', 'ใกล้เคียงเดิม'] : p > 0 ? ['arrow-trend-up', 'มากขึ้น'] : ['arrow-trend-down', 'น้อยลง'];
+            return `<b class="opd-delta" title="${word}"><i class="fa-solid fa-${icon}" aria-hidden="true"></i><span class="visually-hidden">${word}</span> ${Math.abs(p)}%</b> เทียบ${day} (${n} ครั้ง)${tail}`;
         };
 
         // ป้าย LIVE ใน navbar (ต้องตั้ง $showLiveStatus ก่อน include navbar.php)
