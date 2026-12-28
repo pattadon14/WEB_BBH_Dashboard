@@ -207,18 +207,18 @@
         const lvlLine = d.door_lvl.timed
             ? `<span class="erw-step-extra">เป้าตามระดับของ รพ. (ระดับ 1–2 ≤ ${d.door_lvl.targets[1]} นาที) ทัน ${fmt(pct(d.door_lvl.within, d.door_lvl.timed), 1)}%</span>` : '';
         $('erw-axis').innerHTML = AXIS.map(([k, cls, title, sub], i) => {
-            const s = S[k], late = s.median !== null && s.median > s.target;
+            const s = S[k], ok = erPass(s.within, s.n);   // เกณฑ์ 80% ที่เดียวกับแท็บภาพรวม (er_summary.js)
             const op = i === 0 ? '' : `<span class="erw-op" aria-hidden="true">${i === 3 ? '=' : '→'}</span>`;
             return `${op}<article class="erw-step ${cls}"${s.n ? ` ${DRILL_ATTR(k)}` : ''}>
                 <div class="erw-ring" aria-hidden="true"><b>${s.target}</b><small>นาที</small></div>
                 <div class="erw-step-body">
                     <h3>${title}</h3><p class="erw-step-sub">${sub} · เกณฑ์ ${s.target} นาที</p>
-                    <p class="erw-step-avg">Median <b class="${late ? 'is-bad' : 'is-good'}">${fmt(s.median, 1)}</b> นาที</p>
+                    <p class="erw-step-avg">Median <b class="${ok === null ? '' : ok ? 'is-good' : 'is-bad'}">${fmt(s.median, 1)}</b> นาที</p>
                     <p class="erw-step-meta">ได้ตามเป้า ${s.n ? fmt(pct(s.within, s.n), 1) + '%' : '—'} · ฐาน ${fmt(s.n)} ราย${s.avg !== null ? ` · ค่าเฉลี่ย ${fmt(s.avg, 1)}` : ''}</p>
                     ${k === 'door' ? lvlLine : ''}
                 </div></article>`;
         }).join('');
-        $('erw-axis-note').textContent = `เขียว = Median ไม่เกินเกณฑ์, แดง = เกินเกณฑ์ · แต่ละช่วงนับเฉพาะรายที่มีเวลาครบ (จาก ${fmt(d.n)} ราย) สามช่วงรวมกันจึงไม่เท่ากับช่องรวมพอดี`;
+        $('erw-axis-note').textContent = `เขียว = ได้ตามเป้า 80% ขึ้นไป, แดง = ต่ำกว่า 80% (น้อยกว่า 5 รายไม่ตัดสิน) · แต่ละช่วงนับเฉพาะรายที่มีเวลาครบ (จาก ${fmt(d.n)} ราย) สามช่วงรวมกันจึงไม่เท่ากับช่องรวมพอดี`;
 
         // 2 จุดที่ผู้ป่วยรอ
         const sub = (no, title, s, note, key) => {
@@ -238,11 +238,11 @@
             sub(5, 'Admit → ออกจาก ER', S.admit, 'ลงทะเบียน Admit → ออกจาก ER (ไม่มีเวลาถึงหอผู้ป่วย)', 'admit');
 
         // 3 Admit / ช่วงคนมาก
-        const A = d.admit;
+        const A = d.admit, aOk = erPass(A.within, A.los_n);
         const kpi = (label, val, unit, meta, bad, drill) => `<article class="erw-kpi"${drill ? ` ${DRILL_ATTR(drill)}` : ''}>
             <span>${label}</span><p><b class="${bad === undefined || bad === null ? '' : bad ? 'is-bad' : 'is-good'}">${val}</b> <small>${unit}</small></p><small>${meta}</small></article>`;
         $('erw-kpis').innerHTML =
-            kpi('เวลาอยู่ใน ER ของผู้ป่วย Admit (Median)', fmt(A.los_median, 1), 'นาที', `เข้า ER → ออกจาก ER · ฐาน ${fmt(A.los_n)} ราย`, A.los_median !== null && A.los_median > 120, A.los_n && 'admit_los') +
+            kpi('เวลาอยู่ใน ER ของผู้ป่วย Admit (Median)', fmt(A.los_median, 1), 'นาที', `เข้า ER → ออกจาก ER · ฐาน ${fmt(A.los_n)} ราย`, aOk === null ? null : !aOk, A.los_n && 'admit_los') +
             kpi('Admit เสร็จภายใน 120 นาที', fmt(A.within_pct, 1), '%', `${fmt(A.within)} จาก ${fmt(A.los_n)} ราย`, null, A.los_n && 'admit_los') +
             kpi('Admit', fmt(A.pct, 1), '%', `${fmt(A.n)} จาก ${fmt(d.n)} ราย`, null, A.n && 'admitted') +
             kpi('ช่วงผู้ป่วยมากที่สุด', d.peak ? String(d.peak.hour).padStart(2, '0') + ':00' : '—', 'น.', d.peak ? `${fmt(d.peak.n)} รายในช่วงที่เลือก` : '', null, d.peak && 'hour:' + d.peak.hour);

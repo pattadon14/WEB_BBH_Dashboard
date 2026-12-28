@@ -73,20 +73,25 @@
     }
 
     const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+    const pctFloor = (a, b) => Math.floor(a * 100 / b);   // % ผ่าน: ปัดลง ไม่ให้ 79.6% ขึ้นเป็น 80% แต่ป้ายแดง
     const min = n => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
     const hm = m => m === null ? '—' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
+    /* เกณฑ์ผ่านแบบหน้า OPD (ผู้ใช้กำหนด 28 ธ.ค. 2569 · SK_PASS / SK_MIN_N ใน api/opd_service_lib.php): ทันเป้า 80% ขึ้นไป = true
+     * น้อยกว่า 5 ราย = null ไม่ตัดสิน · ใช้ที่แท็บระยะเวลารอคอยด้วย (er_wait.js) */
+    const erPass = window.erPass = (pass, n) => n < 5 ? null : pass * 100 >= 80 * n;
+
     /* แถวเวลา (Door-to-Doctor / Length of Stay) แบบการ์ด "เวลารอ (Median)" หน้า OPD: ชื่อ + เป้า | Median | แถบผ่าน/ไม่ผ่านจาก n ราย | ป้าย % ผ่าน
-     * เขียว/แดงของตัวเลขและป้าย = Median เทียบเป้า (ER ยังไม่มีเกณฑ์ว่าต้องผ่านกี่ % จึงไม่ใช้ 80% ของ OPD)
+     * เขียว/แดงของตัวเลขและป้าย = % ผู้ป่วยที่ทันเป้า (erPass) ไม่ใช่ Median เทียบเป้า
      * tip = คำอธิบายตอนชี้เมาส์ · drill = กดดูรายชื่อ (แถวสร้างหลัง bbhDrill.bind จึงใส่ role/tabindex เอง — การคลิกจับที่ #er-summary อยู่แล้ว) */
     const fitRow = o => {
-        const late = o.median !== null && o.median > o.target, fail = o.n - o.pass;
-        const tip = [o.tip, o.median !== null && (late ? 'Median เกินเป้า' : 'Median ไม่เกินเป้า'), o.drill && 'คลิกเพื่อดูรายชื่อ'].filter(Boolean).join(' · ');
-        return `<div class="opd-wait-row ${o.cls || ''}${late ? ' over' : ''}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0"` : ''} title="${tip}">
+        const ok = erPass(o.pass, o.n), fail = o.n - o.pass;
+        const tip = [o.tip, o.n && (ok === null ? 'น้อยกว่า 5 ราย ไม่ตัดสินผ่านหรือไม่ผ่าน' : `${ok ? 'ผ่านเกณฑ์' : 'ไม่ผ่านเกณฑ์'} (ต้องทันเป้า 80% ขึ้นไป)`), o.drill && 'คลิกเพื่อดูรายชื่อ'].filter(Boolean).join(' · ');
+        return `<div class="opd-wait-row ${o.cls || ''}${ok === null ? ' is-few' : ok ? '' : ' over'}"${o.drill ? ` data-drill="${o.drill}" role="button" tabindex="0"` : ''} title="${tip}">
             <span class="opd-wait-name">${o.icon}<span>${o.key}<small>เป้า ≤ ${o.target} นาที</small></span></span>
             <span class="opd-wait-val">${o.median === null ? '—' : `<b>${min(o.median)}</b> นาที`}</span>
             ${o.n ? `<span class="er-fit-bar"><span class="er-seg" aria-hidden="true"><i class="is-pass" style="flex-grow:${o.pass}"></i><i class="is-fail" style="flex-grow:${fail}"></i></span><small>ผ่าน <b>${fmt(o.pass)}</b>, ไม่ผ่าน <b>${fmt(fail)}</b></small></span>
-            <span class="opd-wait-tag">ผ่าน ${pct(o.pass, o.n)}%</span>` : `<span class="er-fit-bar"><small>${o.none}</small></span>`}
+            <span class="opd-wait-tag">ผ่าน ${pctFloor(o.pass, o.n)}%</span>` : `<span class="er-fit-bar"><small>${o.none}</small></span>`}
         </div>`;
     };
 

@@ -178,6 +178,9 @@
 .er-theme .er-fit .opd-wait-row small { display: block; font-size: 1.05rem; font-weight: 400; line-height: 1.3; color: var(--er-muted-text); }
 .er-theme .er-fit .opd-wait-name { display: flex; align-items: center; gap: 10px; color: var(--er-ink-text); }
 .er-theme .er-fit .opd-wait-val { text-align: right; color: var(--er-muted-text); }
+/* น้อยกว่า 5 ราย ไม่ตัดสินผ่าน/ไม่ผ่าน = สีเทา */
+.er-theme .er-fit .is-few .opd-wait-val b { color: #4b5563; }
+.er-theme .er-fit .is-few .opd-wait-tag { background: #eceef1; color: #4b5563; }
 .er-theme .er-fit-bar { min-width: 0; font-variant-numeric: tabular-nums; }
 .er-theme .er-fit-bar b { color: var(--er-ink-text); }
 .er-theme .er-fit .opd-wait-row[data-drill] { cursor: pointer; }

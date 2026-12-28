@@ -506,6 +506,13 @@ html[data-theme="dark"] .er-theme {
 html[data-theme="dark"] .er-theme .er-mast .oq-seg button[aria-pressed="true"] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
 }
+html[data-theme="dark"] .er-theme .er-fit .is-few .opd-wait-val b {
+    color: #bcc7d8;
+}
+html[data-theme="dark"] .er-theme .er-fit .is-few .opd-wait-tag {
+    background: #1b1b1c;
+    color: #bcc7d8;
+}
 html[data-theme="dark"] .er-theme .er-dist .er-ico.is-day {
     color: #edd6d4;
 }
