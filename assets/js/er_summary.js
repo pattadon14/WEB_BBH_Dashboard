@@ -133,12 +133,11 @@
         window.BBH_ER.los = data.error ? null : data;
         $('er-now').hidden = $('er-mast-now').hidden = !data.now;
         $('er-steps').hidden = !data.now || !data.now.in_er;
-        $('er-now-at').textContent = data.now ? `และสถานะตอนนี้ ณ ${data.now.at} น.` : '';
+        $('er-now-sub').hidden = !data.now;
         if (data.error) { grid.innerHTML = ''; note.textContent = data.error; return; }
 
         if (data.now) {
             $('er-now-in').textContent = fmt(data.now.in_er);
-            $('er-mast-at').textContent = `ณ ${data.now.at} น.`;
             $('er-now-l12').textContent = fmt(data.now.l12);
             $('er-now-wait').textContent = fmt(data.now.waiting);
             $('er-now-over').textContent = fmt(data.now.over2h);   // เกณฑ์ สป. 2 ชม.
@@ -166,7 +165,7 @@
     /* คลิกการ์ด/ตัวเลข → รายชื่อผู้ป่วย (assets/js/er_list.js ใช้ร่วมกับหน้าแรก) */
     bbhDrill.bind($('er-summary'), key => {
         const date = input.value || today(), m = /^leave:(\d+):(.+)$/.exec(key), st = /^now_step:(\w+):(.+)$/.exec(key);
-        if (st) erList.open({ title: 'อยู่ใน ER ตอนนี้: ' + st[2], sub: $('er-now-at').textContent.replace('และ', ''), type: 'now_step', v: st[1], date });
+        if (st) erList.open({ title: 'อยู่ใน ER ตอนนี้: ' + st[2], sub: `สถานะ ณ ${window.BBH_ER.now.at} น.`, type: 'now_step', v: st[1], date });
         else if (m) erList.open({ title: 'สถานะออกจากห้อง ER: ' + m[2], sub: 'วันที่ ' + thai(date), type: 'leave', v: m[1], date });
         else erList.openKey(key, date);
     });
