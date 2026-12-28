@@ -119,16 +119,13 @@
 .er-theme .er-mast-now-label small { font-size: 1.1rem; font-weight: 400; color: var(--er-on-mast-dim); }
 .er-theme .er-mast-now-num { display: flex; align-items: baseline; gap: 8px; font-size: 1.5rem; font-weight: 700; line-height: 1; }
 .er-theme .er-mast-now-num b { font-size: 4.4rem; line-height: .8; font-variant-numeric: tabular-nums; }
-.er-theme .er-mast-now-num i { display: grid; place-items: center; align-self: center; width: 24px; height: 24px; margin-left: 4px; border-radius: 50%; background: color-mix(in srgb, var(--er-on-mast) 18%, transparent); color: var(--er-on-mast); font-size: 1.1rem; }
-/* ชี้เมาส์: พื้นสว่างขึ้นมุมมน วงกลมลูกศรเป็นสีขาวและเลื่อนไปทางขวา · #er-summary = ชนะเงาและกรอบเขียวของ [data-drill] ใน opd_tabs.css */
+.er-theme .er-mast-now-more { margin-left: auto; padding-left: 12px; font-size: 1.25rem; font-weight: 400; color: var(--er-on-mast-dim); }
+/* ชี้เมาส์: พื้นสว่างขึ้นมุมมน · #er-summary = ชนะเงาและกรอบเขียวของ [data-drill] ใน opd_tabs.css */
 .er-theme #er-summary .er-mast-now { transition: background-color .18s ease; }
 .er-theme #er-summary .er-mast-now:hover { background: color-mix(in srgb, var(--er-on-mast) 12%, transparent); box-shadow: none; }
-.er-theme .er-mast-now-num i { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
-.er-theme .er-mast-now:hover .er-mast-now-num i { background: var(--er-on-mast); color: var(--er-mast); transform: translateX(4px); }
 .er-theme #er-summary .er-mast-now:focus-visible { outline: 2px solid var(--er-on-mast); outline-offset: 0; }
 @media (prefers-reduced-motion: reduce) {
-    .er-theme #er-summary .er-mast-now, .er-theme .er-mast-now-num i { transition: none; }
-    .er-theme .er-mast-now:hover .er-mast-now-num i { transform: none; }
+    .er-theme #er-summary .er-mast-now { transition: none; }
 }
 
 /* ---------- 1 ภาพรวม: ช่องสีทึบ ---------- */

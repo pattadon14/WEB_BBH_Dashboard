@@ -61,7 +61,7 @@ include '../templates/sidebar.php';
                         <!-- ผู้ป่วยที่อยู่ใน ER ตอนนี้ (ผู้ใช้กำหนดให้อยู่บนแถบหัว 28 ธ.ค. 2569) · แสดงเฉพาะเมื่อดูวันนี้ -->
                         <div class="er-mast-now" id="er-mast-now" data-drill="now_in" hidden>
                             <span class="er-mast-now-label">อยู่ใน ER ตอนนี้ <small id="er-mast-at"></small></span>
-                            <span class="er-mast-now-num"><b id="er-now-in">—</b> ราย <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+                            <span class="er-mast-now-num"><b id="er-now-in">—</b> ราย <span class="er-mast-now-more">ดูรายชื่อ</span></span>
                         </div>
 
                         <div class="oq-controls opd-day-filter er-mast-controls">
