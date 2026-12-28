@@ -176,14 +176,11 @@
     color: #4b5f58;
 }
 
-/* ลูกศรเทียบยอด: มากขึ้น = เขียว, น้อยลง = แดง (สีเข้มพอ contrast ≥ 4.5:1) */
+/* มากขึ้น / น้อยลง กี่ % บนแถบหัว OPD / ER (bbhCompareText ใน header.php) */
 .opd-delta {
     font-weight: 700;
     white-space: nowrap;
 }
-
-.opd-delta.up { color: #146c43; }
-.opd-delta.down { color: #b02a37; }
 
 /* ยอด visit + ผู้ป่วยใหม่/เก่า (คน) ใต้ตัวเลขหลัก */
 .opd-summary-main-total {

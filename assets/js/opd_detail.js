@@ -441,20 +441,11 @@ function renderOpdExtras(data, isToday) {
     setText('opd_admit', fmtN(data.admit));
     setText('opd_refer', fmtN(data.refer));
 
-    // มากกว่า = เขียว ▲, น้อยกว่า = แดง ▼ (มีลูกศรกำกับ ไม่พึ่งสีอย่างเดียว)
-    const change = prev => {
-        if (!prev) return '';
-        const p = Math.round((data.opd_total_today - prev) * 100 / prev);
-        if (p === 0) return ' <span class="opd-delta">(เท่ากัน)</span>';
-        return ` <span class="opd-delta ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`;
-    };
     // เทียบวันเดียวกันของสัปดาห์ก่อน (จันทร์กับจันทร์) — ถ้าเป็นวันหยุด API ถอยไปอีกสัปดาห์ (prev_date)
     const prev = new Date((data.prev_date || getSelectedServiceDate()) + 'T00:00:00');
     if (!data.prev_date) prev.setDate(prev.getDate() - 7);
-    const prevLabel = prev.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
     document.getElementById('opd-compare').innerHTML =
-        `เทียบ${prevLabel} ${fmtN(data.prev_week)} ครั้ง${change(data.prev_week)}` +
-        (isToday ? ' — นับถึงเวลาเดียวกัน' : '');
+        window.bbhCompareText(data.opd_total_today, data.prev_week, prev, isToday);   // templates/header.php
 
     // % คิดจากนัดที่ไม่ได้ยกเลิก (มา + ไม่มา)
     const apptBase = data.oapp_success + data.miss_today;

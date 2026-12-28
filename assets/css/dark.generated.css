@@ -1363,12 +1363,6 @@ html[data-theme="dark"] .opd-summary-horizontal .exam-horizontal-card.refer-card
 html[data-theme="dark"] .opd-summary-horizontal .opd-summary-compare {
     color: #b4cac2;
 }
-html[data-theme="dark"] .opd-delta.up {
-    color: #89d8a9;
-}
-html[data-theme="dark"] .opd-delta.down {
-    color: #fba7a5;
-}
 html[data-theme="dark"] .opd-summary-newold .newpt {
     background: #171a1e;
     color: #9fc3fd;

@@ -59,17 +59,10 @@
                 <span class="er-stat-value"><b>${fmt(x.n)}</b> ครั้ง</span>
             </div>`).join('');
 
-        // เทียบวันเดียวกันของสัปดาห์ก่อน (เหมือนหน้า OPD) — มากกว่า ▲ เขียว / น้อยกว่า ▼ แดง
+        // เทียบวันเดียวกันของสัปดาห์ก่อน (ข้อความเดียวกับหน้า OPD — templates/header.php)
         const prev = new Date(date + 'T00:00:00');
         prev.setDate(prev.getDate() - 7);
-        const label = prev.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
-        let delta = '';
-        if (data.prev_week) {
-            const p = Math.round((data.total - data.prev_week) * 100 / data.prev_week);
-            delta = p === 0 ? ' <span class="opd-delta">(เท่ากัน)</span>'
-                : ` <span class="opd-delta ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`;
-        }
-        $('er-compare').innerHTML = `เทียบ${label} ${fmt(data.prev_week)} ครั้ง${delta}` + (isToday ? ' — นับถึงเวลาเดียวกัน' : '');
+        $('er-compare').innerHTML = window.bbhCompareText(data.total, data.prev_week, prev, isToday);
     }
 
     const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
