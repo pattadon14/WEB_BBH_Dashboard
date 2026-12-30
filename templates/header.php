@@ -31,6 +31,13 @@ require_once __DIR__ . '/../config/app.php';
             var sb = null;
             try { sb = localStorage.getItem('bbh-sidebar'); } catch (e) {}
             if (sb ? sb === 'open' : <?= provider_is_logged_in() ? 'true' : 'false' ?>) document.documentElement.classList.add('bbh-sb-docked');
+            // หน้าโหลดตอนเข้าเว็บ (templates/splash.php): ครั้งแรกของแท็บนี้เท่านั้น · เก็บค่าไม่ได้ = ไม่แสดง
+            try {
+                if (!sessionStorage.getItem('bbh-splash')) {
+                    sessionStorage.setItem('bbh-splash', '1');
+                    document.documentElement.classList.add('bbh-splash-on');
+                }
+            } catch (e) {}
         })();
         window.bbhToggleTheme = function () {
             var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -219,5 +226,6 @@ require_once __DIR__ . '/../config/app.php';
 <body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed">
 
     <?php include __DIR__ . '/pdpa.php'; ?>
+    <?php include __DIR__ . '/splash.php'; ?>
 
     <div class="wrapper">
