@@ -550,7 +550,7 @@
 .er-theme .er-check-row:hover { background: var(--er-wash); }
 .er-theme :is(.er-check-row, .er-check-all) small { display: block; color: var(--er-muted-text); font-weight: 400; }
 .er-theme .er-check-row b { min-width: 36px; color: var(--er-text); font-size: 1.6rem; text-align: right; font-variant-numeric: tabular-nums; }
-.er-theme .er-check-row:is(.is-done, .is-not_er) :is(i, b) { color: var(--er-muted-text); }
+.er-theme .er-check-row.is-not_er :is(i, b) { color: var(--er-muted-text); }
 .er-theme .er-check-msg { margin: 14px 0 4px; color: var(--er-muted-text); }
 /* วิธีแก้ไขใน HOSxP เหนือรายชื่อของกระดิ่ง: พับไว้เป็นปุ่ม กดแล้วกางเป็น 1 ตรวจสอบ | 2 แก้ไข + ข้อควรระวัง */
 .opd-drill-note { padding: 4px 0 12px; }
@@ -580,24 +580,9 @@
 .er-theme .er-guide-tips li { padding-left: 18px; }
 .er-theme .er-guide-tips li:not(.is-case)::before { left: 2px; background: #b86e00; }
 
-/* ปุ่ม "ตรวจแล้ว" ท้ายแถว · จอแคบตรึงไว้ขวาตาราง ไม่ต้องเลื่อนหา */
-.er-theme .er-act { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px; border: 1px solid #1c7a55; border-radius: 10px; background: transparent; color: #146c3c; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.er-theme .er-act:hover { background: #e7f4ec; }
-.er-theme .er-act-done { display: inline-flex; align-items: center; gap: 8px; color: #146c3c; text-align: left; line-height: 1.25; }
-.er-theme .er-act-done > span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
-.er-theme .er-act-done small { display: block; color: var(--er-muted-text); }
-.er-theme .er-act-done button { min-height: 40px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--er-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.er-theme .er-act-done button:hover { background: var(--er-tint); }
-:root .er-theme :is(.er-act, .er-act-done button):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
-.er-theme :is(.er-act, .er-act-done button):disabled { opacity: .5; cursor: progress; }
-.er-theme .er-act-err { display: block; max-width: 14em; color: #b4261c; white-space: normal; }
 @media (max-width: 767.98px) {
     .er-theme .er-guide-in { padding: 16px; }
     .er-theme .er-guide-steps, .er-theme .er-guide li.is-case { grid-template-columns: minmax(0, 1fr); }
-    .er-theme .opd-drill-table tr:has([data-act]) td:last-child { position: sticky; right: 0; background: var(--er-page-bg); box-shadow: -8px 0 12px -10px rgba(42, 26, 25, .5); }
-    .er-theme .er-act-done > span { display: none; }
-    .er-theme .er-act { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-    .er-theme .er-act span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* เหลือไอคอน ไม่บัง HN · โปรแกรมอ่านจอยังอ่านได้ */
 }
 @media (prefers-reduced-motion: reduce) { .er-theme .er-guide summary .fa-chevron-down { transition: none; } }
 @media (max-width: 1199.98px) {   /* แถวเดียวไม่พอ: กระดิ่งอยู่ขวาสุดแถวเดียวกับปุ่มหน้าแรก แท็บลงแถวถัดไป */

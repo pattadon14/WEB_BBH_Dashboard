@@ -94,52 +94,8 @@ const ER_CHECK_GUIDE = [
 // 1 Admit · 2 Refer ทางกาย · 3 Refer ทางจิต · 4 รับยา · 5 Observe · 6 กลับบ้าน · 7 เสียชีวิต
 const ER_CHECK_PAIRS = [1 => [4, 5, 6], 2 => [2, 3], 3 => [1], 4 => [7], 6 => [4, 5, 6], 7 => [4, 5, 6], 8 => [4, 5, 6], 9 => [7], 10 => [2, 3, 7]];
 
-/*
- * เครื่องหมาย "ตรวจแล้ว" (api/er_check_mark.php): เก็บในไฟล์ของเว็บ ใช้ร่วมกันทุกเครื่อง ไม่เขียนลง HOSxP
- * ไฟล์เป็น .php ขึ้นต้นด้วย exit: เปิดผ่านเว็บตรง ๆ ไม่เห็นข้อมูล · ในไฟล์มีแค่รหัส sha1, ชื่อผู้ตรวจ, เวลา (ไม่มี HN / ชื่อผู้ป่วย)
- * อ่าน: er_check_done() · เขียน: er_check_done(fn($all) => $all ใหม่) ล็อกไฟล์ตลอดการอ่าน-แก้-เขียน · ลบของเก่ากว่า 60 วันเอง (กระดิ่งดูย้อนหลังได้ 30 วัน)
- */
-const ER_CHECK_DONE_FILE = __DIR__ . '/../storage/data/er_check_done.php';
-const ER_CHECK_DONE_HEAD = "<?php exit; ?>\n";
-
-function er_check_done(?callable $change = null): array
-{
-    if ($change === null && !is_file(ER_CHECK_DONE_FILE)) {
-        return [];
-    }
-    $dir = dirname(ER_CHECK_DONE_FILE);
-    if (!is_dir($dir)) {
-        @mkdir($dir, 0775, true);
-    }
-    $h = @fopen(ER_CHECK_DONE_FILE, $change === null ? 'r' : 'c+');
-    if (!$h) {
-        throw new RuntimeException('เปิดไฟล์ ' . ER_CHECK_DONE_FILE . ' ไม่ได้ (ตรวจสิทธิ์เขียนของ storage/)');
-    }
-    try {
-        flock($h, $change === null ? LOCK_SH : LOCK_EX);
-        $raw = (string)stream_get_contents($h);
-        $all = $raw === '' ? [] : json_decode(substr($raw, strlen(ER_CHECK_DONE_HEAD)), true);
-        if (!is_array($all)) {
-            throw new RuntimeException('ไฟล์ ' . ER_CHECK_DONE_FILE . ' เสีย');   // ไม่เขียนทับ ให้กู้ได้
-        }
-        if ($change !== null) {
-            $old = date('Y-m-d', strtotime('-60 days'));
-            $all = array_filter($change($all), fn($m) => $m['at'] >= $old);
-            $new = ER_CHECK_DONE_HEAD . json_encode($all, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-            rewind($h);
-            if (fwrite($h, $new) !== strlen($new) || !ftruncate($h, strlen($new)) || !fflush($h)) {
-                throw new RuntimeException('เขียนไฟล์ ' . ER_CHECK_DONE_FILE . ' ไม่สำเร็จ');
-            }
-        }
-        return $all;
-    } finally {
-        fclose($h);
-    }
-}
-
-/* visit ที่ควรตรวจสอบในช่วงวัน → ['visits' => จำนวน visit ที่ตรวจ, 'dates' => [vn => วันที่มา],
- *   'flags' => [vn => [['key', 'detail' = สิ่งที่พบ, 'id', 'done' = null | [by, at]], ...]]]
- * id ผูกกับสิ่งที่พบ: ข้อมูลใน HOSxP เปลี่ยนแล้วยังไม่ถูก = รหัสใหม่ กลับมาเตือนอีกครั้ง (แก้ถ้อยคำใน er_check_row() ก็ทำให้เครื่องหมายเดิมหลุดด้วย) */
+/* visit ที่ควรตรวจสอบในช่วงวัน → ['visits' => จำนวน visit ที่ตรวจ, 'dates' => [vn => วันที่มา], 'flags' => [vn => [[key, สิ่งที่พบ], ...]]]
+ * คิดสดจาก HOSxP ทุกครั้ง: แก้ข้อมูลครบแล้วหายไปเอง ไม่มีปุ่มให้กดปิดเอง (ผู้ใช้กำหนด 30 ธ.ค. 2569 — เสี่ยงกดผิดหรือลืมกด) */
 function er_check_flags(PDO $conn, string $d1, string $d2): array
 {
     $doc = opd_physician_sql('x') . ' AND ' . opd_ignore_sql('x.depcode');
@@ -171,17 +127,10 @@ function er_check_flags(PDO $conn, string $d1, string $d2): array
     ");
     $st->execute([':d1' => $d1, ':d2' => $d2]);
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
-    try {
-        $done = er_check_done();
-    } catch (RuntimeException $e) {
-        error_log('er_check_done: ' . $e->getMessage());   // อ่านเครื่องหมายไม่ได้ กระดิ่งยังต้องใช้ได้ (ขึ้นเตือนครบทุกราย)
-        $done = [];
-    }
     $flags = [];
     foreach ($rows as $r) {
-        foreach (er_check_row($r) as [$key, $detail]) {
-            $id = sha1($r['vn'] . '|' . $key . '|' . $detail);
-            $flags[$r['vn']][] = ['key' => $key, 'detail' => $detail, 'id' => $id, 'done' => $done[$id] ?? null];
+        if ($f = er_check_row($r)) {
+            $flags[$r['vn']] = $f;
         }
     }
     return ['visits' => count($rows), 'dates' => array_column($rows, 'vstdate', 'vn'), 'flags' => $flags];

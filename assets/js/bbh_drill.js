@@ -14,7 +14,6 @@
  *         คลิกหัวคอลัมน์ทุกคอลัมน์เพื่อเรียง (Export เรียงตามที่เห็น)
  *   filters: [[key, ชื่อตัวกรอง], ...]      หรือ data => [...]
  *   mapRows: data => rows,                 (ไม่ใส่ = data.rows) เติมฟิลด์ที่คำนวณได้ เพื่อใช้กรอง/ค้นหา
- *   onAct: (row, button) => …,             // คลิกปุ่ม [data-act] ในแถว
  *   note: html,                            // คำแนะนำเหนือตาราง (ผู้เรียก escape เอง)
  *   placeholder: 'ค้นหา …',               searchKeys: [key, ...] (ไม่ใส่ = ทุกคอลัมน์)
  *   exportCols: [[key, หัว], ...]          (ไม่ใส่ = cols)
@@ -92,10 +91,6 @@ window.bbhDrill = (function () {
             state.page = 1;
             render();
             el.body.querySelector(`button[data-sort="${CSS.escape(k)}"]`)?.focus();
-        });
-        el.body.addEventListener('click', e => {
-            const b = e.target.closest('button[data-act]');
-            if (b) state.opts.onAct(state.shown[b.closest('tr').sectionRowIndex], b);
         });
         // แถวที่มีลิงก์ (rowLink): คลิกที่ใดก็ได้ในแถวเปิดแท็บใหม่ · คีย์บอร์ดใช้ลิงก์ในแถว
         el.body.addEventListener('click', e => {
@@ -209,7 +204,7 @@ window.bbhDrill = (function () {
         const last = Math.ceil(rows.length / size);
         const page = state.page = Math.min(Math.max(state.page, 1), last);
         const start = (page - 1) * size;
-        const pageRows = state.shown = rows.slice(start, start + size);
+        const pageRows = rows.slice(start, start + size);
 
         el.body.innerHTML = `
             <table class="opd-drill-table">
