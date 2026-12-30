@@ -23,6 +23,7 @@ if (!provider_is_logged_in()) {
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/er.php';
 require_once __DIR__ . '/../config/er_check.php';
+require_once __DIR__ . '/../config/check_bell.php';
 require_once __DIR__ . '/../config/period.php';
 date_default_timezone_set('Asia/Bangkok');
 
@@ -116,7 +117,7 @@ try {
     if ($type === 'check') {
         $flags = er_check_flags($conn, $d1, $d2)['flags'];
         // all = ทุกเรื่องที่รวมในตัวเลขบนกระดิ่ง (ไม่รวมกลุ่มรอยืนยันกับหน้างาน)
-        $flags = array_filter(array_map(fn($f) => array_values(array_filter($f, fn($x) => $v === 'all' ? ER_CHECK_RULES[$x[0]][0] !== 'ask' : $x[0] === $v)), $flags));
+        $flags = check_bell_pick($flags, ER_CHECK_RULES, $v);
         $scope = "e.vn = ANY(string_to_array(:vns, ','))";
     }
     $sql = "

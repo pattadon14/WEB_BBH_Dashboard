@@ -275,6 +275,8 @@
     .er-theme.opd-theme .opd-ring i { font-size: 1.2rem; }
     .er-theme.opd-theme .opd-toolbar .opd-page-tabs { flex-basis: 100%; order: 3; }
     .er-theme.opd-theme .opd-tool-btn:not(:only-child) { flex: 1 1 0; justify-content: center; }   /* IPD มีปุ่มเดียว ไม่ยืดเต็มแถว (เหมือน ER) */
+    .er-theme.opd-theme .opd-toolbar:has(.er-check) { column-gap: 8px; }
+    .er-theme.opd-theme .opd-toolbar:has(.er-check) > .opd-tool-btn { flex: 1 1 auto; padding-inline: 8px; }   /* มีกระดิ่ง: 2 ปุ่ม + กระดิ่งอยู่แถวเดียวกัน */
     .er-theme.opd-theme .opd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .er-theme.opd-theme .opd-kpis .er-k1 { grid-column: 1 / -1; }
     /* 10 อันดับโรค: ซ่อนคอลัมน์ ICD (ย้ายไปเป็นป้ายเหนือชื่อโรค) + ช่องแคบลง ให้ชาย/หญิงพอดีจอไม่ต้องเลื่อน */

@@ -6,6 +6,7 @@
  * ข้อมูลส่วนบุคคล (PDPA): ต้อง login Provider ID · ไม่ cache ลงดิสก์
  * เงื่อนไขแต่ละ type ต้องตรงกับที่ใช้นับใน opd_visit_today.php (ถ้าแก้ที่หนึ่ง ให้แก้อีกที่ด้วย)
  * kind: visit (1 แถว/visit) | appt (นัดทั้งหมด/มา/ยังไม่มา) | moved (เลื่อนออกจากวันนั้น) | cancel (ยกเลิก)
+ * type=check&key=<เรื่อง|all>&d1=&d2= = กระดิ่งแจ้งเตือน (config/opd_check.php ชุดเดียวกับ api/opd_check.php) · 1 แถว = 1 เรื่องของ visit นั้น
  * admit_ward = ward ของ ipt (ผ่าน ovst.an) · refer_to = รพ.ปลายทางจาก referout.refer_hospcode
  *   (บาง visit มี referout มากกว่า 1 แถว ราว 21 visit / 90 วัน → รวมชื่อในช่องเดียว ไม่เพิ่มแถว)
  */
@@ -23,6 +24,8 @@ if (!provider_is_logged_in()) {
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/opd.php';
 require_once __DIR__ . '/../config/period.php';
+require_once __DIR__ . '/../config/opd_check.php';
+require_once __DIR__ . '/../config/check_bell.php';
 // ?scope=general (ตรวจโรคทั่วไป) | special (คลินิกพิเศษ) | all (OPD ทั้งหมด — ส่วนปีงบประมาณ)
 $scope = ($_GET['scope'] ?? '') === 'all' ? 'all' : opd_scope();
 
@@ -38,7 +41,7 @@ if ($isRange) {
     $d1 = (string)($_GET['d1'] ?? '');
     $d2 = (string)($_GET['d2'] ?? '');
     if (!bbh_is_date($d1) || !bbh_is_date($d2) || $d2 < $d1 || (strtotime($d2) - strtotime($d1)) / 86400 > 400
-        || !in_array($type, ['all', 'pdx'], true)) {
+        || !in_array($type, ['all', 'pdx', 'check'], true)) {
         http_response_code(400);
         echo json_encode(['error' => 'ช่วงวันที่ไม่ถูกต้อง'], JSON_UNESCAPED_UNICODE);
         exit;
@@ -91,6 +94,7 @@ $VISIT_FILTERS = [
                           AND " . opd_physician_sql('t') . " AND t.depcode NOT IN ('" . implode("','", OPD_ER_DEPS) . "')
                         ORDER BY t.service_begin_datetime LIMIT 1) = :key",
     // ส่วนช่วงเวลา: การวินิจฉัยหลัก (นิยามเดียวกับ api/opd_top10_disease.php)
+    'check'       => "o.vn = ANY(string_to_array(:key, ','))",
     'pdx'         => 'EXISTS (SELECT 1 FROM vn_stat vs WHERE vs.vn = o.vn AND vs.pdx = :key)',
 ] + opd_visit_conditions();
 $APPT_FILTERS = [
@@ -101,7 +105,7 @@ $APPT_FILTERS = [
 // นัดที่ถูกเลื่อน/ยกเลิกออกจากวันนั้น (ไม่อยู่ในยอดนัดทั้งหมด) — รายการละ 1 นัด
 $CHANGE_TYPES = ['appt_moved', 'appt_cancel'];
 
-$needsKey = in_array($type, ['dept', 'walkin_dept', 'payer', 'nation', 'hour_in', 'hour_seen', 'room', 'pdx'], true);
+$needsKey = in_array($type, ['dept', 'walkin_dept', 'payer', 'nation', 'hour_in', 'hour_seen', 'room', 'pdx', 'check'], true);
 if ((!isset($VISIT_FILTERS[$type]) && !isset($APPT_FILTERS[$type]) && !in_array($type, $CHANGE_TYPES, true))
     || ($needsKey && $key === '')) {
     http_response_code(400);
@@ -110,6 +114,7 @@ if ((!isset($VISIT_FILTERS[$type]) && !isset($APPT_FILTERS[$type]) && !in_array(
 }
 if (($type === 'payer' && !preg_match('/^[A-Z]{2,4}(,[A-Z]{2,4})*$/', $key))
     || (str_starts_with($type, 'hour_') && !preg_match('/^\d{1,2}$/', $key))
+    || ($type === 'check' && (!$isRange || ($key !== 'all' && !isset(OPD_CHECK_RULES[$key]))))
     || ($type === 'pdx' && !preg_match('/^[A-Z][0-9A-Z.]{1,7}$/', $key))) {
     http_response_code(400);
     echo json_encode(['error' => 'ค่าที่เลือกไม่ถูกต้อง'], JSON_UNESCAPED_UNICODE);
@@ -192,6 +197,11 @@ if ($type === 'lab_result') {
 }
 
 try {
+    if ($type === 'check') {
+        $flags = check_bell_pick(opd_check_flags($conn, $d1, $d2)['flags'], OPD_CHECK_RULES, $key);
+        $params[':key'] = implode(',', array_keys($flags));
+        $nextCols = ', o.vn';
+    }
     if (isset($VISIT_FILTERS[$type])) {
         /*
          * เวลาแต่ละขั้น = บันทึกแรกของ visit ใน ovst_service_time
@@ -377,6 +387,13 @@ try {
         }
     }
     unset($r);
+    if ($type === 'check') {
+        $rows = array_merge(...array_map(function ($r) use ($flags) {
+            $f = $flags[$r['vn']];
+            unset($r['vn']);
+            return array_map(fn($x) => $r + ['check' => OPD_CHECK_RULES[$x[0]][1], 'check_detail' => $x[1]], $f);
+        }, $rows));
+    }
 
     echo json_encode(['kind' => $kind, 'rows' => $rows], JSON_UNESCAPED_UNICODE);
 

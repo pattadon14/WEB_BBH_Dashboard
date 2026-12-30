@@ -1,6 +1,7 @@
 /* หน้าต่างรายชื่อผู้ป่วย OPD — ที่เดียว ใช้ทั้งหน้า OPD (opd_detail.js, opd_quality.js) และหน้าแรก (home_drill.js) หน้าตาและข้อมูลจึงเหมือนกันเสมอ
  *   opdList.open({ type, scope, date, key?, label?, slot? })      รายวัน (api/opd_visit_list.php ต้อง login · เงื่อนไขเดียวกับตัวเลขบนการ์ด)
  *   opdList.openRange({ type, scope, key?, label, d1, d2 })        ช่วงวันที่ (กราฟรายวัน/รายเดือน, 10 อันดับโรค)
+ *   opdList.openCheck({ title, sub, v, d1, d2, note })             กระดิ่ง "ข้อมูลที่ควรตรวจสอบ" (er_check.js) 1 แถว = 1 เรื่อง
  *   opdList.openWait('d2d' | 'wait_scr' | 'wait_dr' | 'rx' | 'total')   เวลารอวันนี้ (api/opd_wait_list.php SQL ชุดเดียวกับตัวเลข) */
 window.opdList = (function () {
     'use strict';
@@ -208,6 +209,24 @@ window.opdList = (function () {
         });
     }
 
+    // กระดิ่ง: เวลาที่เกี่ยวข้องอยู่ในช่อง "สิ่งที่พบ" · คอลัมน์ "เรื่อง" เฉพาะรายชื่อที่รวมหลายเรื่อง
+    function openCheck({ title, sub, v, d1, d2, note }) {
+        const CHECK = ['check', 'เรื่อง', { max: '16em' }];
+        const cols = [COL.vstdate, COL.vsttime, COL.hn, COL.name, COL.main_dep, ...(v === 'all' ? [CHECK] : []), ['check_detail', 'สิ่งที่พบ', { max: '26em' }], COL.doctor];
+        bbhDrill.open({
+            title, sub: `OPD ทั้งหมด · ${sub}`, tone: 'opd', note,
+            url: bbhDrill.root + 'api/opd_visit_list.php?' + new URLSearchParams({ type: 'check', key: v, scope: 'all', d1, d2 }),
+            placeholder: 'ค้นหา HN / ชื่อ / แผนก',
+            cols,
+            exportCols: [...cols.map(c => c.slice(0, 2)), ...(v === 'all' ? [] : [CHECK.slice(0, 2)]), ['cur_dep', 'อยู่ที่ตอนนี้'], ['visit_type', 'ประเภทการมา']],
+            filters: [['vstdate', 'วันที่'], ...(v === 'all' ? [['check', 'เรื่อง']] : []), ['main_dep', 'แผนกที่ลงทะเบียน'], ['doctor', 'แพทย์ผู้ตรวจ'], ['cur_dep', 'อยู่ที่ตอนนี้']],
+            mapRows: drillRows,
+            cell: drillCell,
+            file: `OPD_check_${v}_${d1}_${d2}.csv`,
+            summary: rows => `${fmtN(rows.length)} รายการ จาก ${fmtN(new Set(rows.map(r => r.vstdate + r.vsttime + r.hn)).size)} ครั้งที่มา OPD`
+        });
+    }
+
     // เวลารอวันนี้ทั้ง OPD: [ชื่อ, หัวคอลัมน์เริ่ม, หัวคอลัมน์สิ้นสุด, หัวคอลัมน์จุดบริการ, คำอธิบาย]
     const GEN = 'ผู้ป่วยทั่วไป (ไม่มี Lab/หัตถการ)';
     const WAIT = {
@@ -237,5 +256,5 @@ window.opdList = (function () {
         });
     }
 
-    return { open, openRange, openWait, SCOPE_NAMES, TODAY_ONLY, escHtml };
+    return { open, openRange, openWait, openCheck, SCOPE_NAMES, TODAY_ONLY, escHtml };
 })();

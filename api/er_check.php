@@ -15,43 +15,14 @@ require_once __DIR__ . '/../config/api.php';
 date_default_timezone_set('Asia/Bangkok');
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/er_check.php';
+require_once __DIR__ . '/../config/check_bell.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 
 try {
-    $days = (int)($_GET['days'] ?? 2);
-    if (!in_array($days, [2, 7, 30], true)) {
-        throw new InvalidArgumentException('ช่วงเวลาไม่ถูกต้อง');
-    }
-    $d2 = date('Y-m-d');
-    $d1 = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
-    $res = er_check_flags($conn, $d1, $d2);
-
-    $n = array_fill_keys(array_keys(ER_CHECK_RULES), 0);
-    $people = $bell = 0;   // visit ที่มีอย่างน้อย 1 เรื่อง ไม่รวมกลุ่มรอยืนยัน
-    $yesterday = date('Y-m-d', strtotime('-1 day'));
-    foreach ($res['flags'] as $vn => $flags) {
-        foreach ($flags as [$k]) {
-            $n[$k]++;
-        }
-        if (ER_CHECK_RULES[$flags[0][0]][0] !== 'ask') {   // not_er อยู่ลำพังเสมอ
-            $people++;
-            $bell += $res['dates'][$vn] >= $yesterday ? 1 : 0;
-        }
-    }
-    $groups = [];
-    foreach (ER_CHECK_GROUPS as $g => $title) {
-        $rules = [];
-        foreach (ER_CHECK_RULES as $k => [$rg, $name, $effect]) {
-            if ($rg === $g) {
-                $rules[] = ['key' => $k, 'name' => $name, 'effect' => $effect, 'n' => $n[$k], 'guide' => ER_CHECK_GUIDE[$k]];
-            }
-        }
-        $groups[] = ['key' => $g, 'title' => $title, 'rules' => $rules];
-    }
-    echo json_encode(['days' => $days, 'd1' => $d1, 'd2' => $d2, 'visits' => $res['visits'], 'n' => $people, 'bell' => $bell, 'tips' => ER_CHECK_TIPS, 'groups' => $groups], JSON_UNESCAPED_UNICODE);
-
+    echo json_encode(check_bell_response(fn($d1, $d2) => er_check_flags($conn, $d1, $d2),
+        ER_CHECK_GROUPS, ER_CHECK_RULES, ER_CHECK_GUIDE, ER_CHECK_TIPS), JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     api_fail($e, 'er_check');
 }

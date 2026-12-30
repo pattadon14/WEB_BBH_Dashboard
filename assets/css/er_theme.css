@@ -550,7 +550,7 @@
 .er-theme .er-check-row:hover { background: var(--er-wash); }
 .er-theme :is(.er-check-row, .er-check-all) small { display: block; color: var(--er-muted-text); font-weight: 400; }
 .er-theme .er-check-row b { min-width: 36px; color: var(--er-text); font-size: 1.6rem; text-align: right; font-variant-numeric: tabular-nums; }
-.er-theme .er-check-row.is-not_er :is(i, b) { color: var(--er-muted-text); }
+.er-theme .er-check-row.is-ask :is(i, b) { color: var(--er-muted-text); }
 .er-theme .er-check-msg { margin: 14px 0 4px; color: var(--er-muted-text); }
 /* วิธีแก้ไขใน HOSxP เหนือรายชื่อของกระดิ่ง: พับไว้เป็นปุ่ม กดแล้วกางเป็น 1 ตรวจสอบ | 2 แก้ไข + ข้อควรระวัง */
 .opd-drill-note { padding: 4px 0 12px; }
@@ -587,7 +587,7 @@
 @media (prefers-reduced-motion: reduce) { .er-theme .er-guide summary .fa-chevron-down { transition: none; } }
 @media (max-width: 1199.98px) {   /* แถวเดียวไม่พอ: กระดิ่งอยู่ขวาสุดแถวเดียวกับปุ่มหน้าแรก แท็บลงแถวถัดไป */
     .er-theme .opd-toolbar:has(.er-check) { position: relative; }
-    .er-theme .opd-toolbar .er-tabs { order: 3; flex: 0 1 100%; }
+    .er-theme .opd-toolbar:has(.er-check) .opd-page-tabs { order: 3; flex: 0 1 100%; }
     .er-theme .er-check { position: static; margin-left: auto; }
     .er-theme .er-check-panel { top: 56px; width: min(460px, 100%); }
 }

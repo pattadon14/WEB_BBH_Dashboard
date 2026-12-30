@@ -1,5 +1,6 @@
-/* กระดิ่งแจ้งเตือนหน้า ER (ข้างแท็บ): การบันทึกข้อมูลที่ควรตรวจสอบ — api/er_check.php · นิยามใน config/er_check.php
- * ตัวเลขบนกระดิ่ง = ครั้งที่มา ER ของเมื่อวานและวันนี้ที่มีอย่างน้อย 1 เรื่อง · แก้ใน HOSxP ครบแล้วหายเอง · คลิกเรื่อง → รายชื่อ (erList type check) */
+/* กระดิ่ง "ข้อมูลที่ควรตรวจสอบ" ข้างแท็บ ใช้ร่วมกันหน้า ER และ OPD (templates/check_bell.php · PAGES = ส่วนที่ต่างกัน)
+ * นิยามใน config/er_check.php, config/opd_check.php · ตัวเลขบนกระดิ่ง = ครั้งที่มาของเมื่อวานและวันนี้ที่มีอย่างน้อย 1 เรื่อง
+ * แก้ใน HOSxP ครบแล้วหายเอง · คลิกเรื่อง → รายชื่อ (erList / opdList) */
 (function () {
     'use strict';
 
@@ -7,6 +8,15 @@
     const btn = $('er-check-btn'), panel = $('er-check-panel'), body = $('er-check-body');
     if (!btn) return;
 
+    const PAGES = {
+        er: { api: 'er_check', from: 'ครั้งที่มา ER และจบการรักษาแล้ว', open: o => erList.open({ ...o, type: 'check' }), icon: {
+            no_leave: 'door-open', leave_bad: 'calendar-xmark', no_doc: 'user-doctor', doc_after: 'user-clock', out_after: 'bed-pulse',
+            no_dch: 'clipboard-question', no_level: 'layer-group', no_slip: 'file-circle-question', conflict: 'code-compare', not_er: 'circle-question' } },
+        opd: { api: 'opd_check', from: 'ครั้งที่มา OPD และจบบริการแล้ว', open: o => opdList.openCheck(o), icon: {
+            no_doc: 'user-doctor', no_scr: 'clipboard-question', scr_after: 'clock-rotate-left', lab_open: 'vial-circle-check',
+            no_close: 'house-circle-xmark', doc_place: 'location-dot', scr_end: 'circle-question' } }
+    };
+    const PAGE = PAGES[$('er-check').dataset.checkPage];
     const DAYS = { 2: 'เมื่อวานและวันนี้', 7: '7 วันล่าสุด', 30: '30 วันล่าสุด' };
     const fmt = n => Number(n || 0).toLocaleString();
     let days = 2, data = null, seq = 0;
@@ -17,21 +27,16 @@
         btn.setAttribute('aria-label', n ? `ข้อมูลที่ควรตรวจสอบ เมื่อวานและวันนี้ ${n} ครั้ง` : 'ข้อมูลที่ควรตรวจสอบ เมื่อวานและวันนี้ไม่มีรายการ');
     }
 
-    const ICON = {
-        no_leave: 'door-open', leave_bad: 'calendar-xmark', no_doc: 'user-doctor', doc_after: 'user-clock', out_after: 'bed-pulse',
-        no_dch: 'clipboard-question', no_level: 'layer-group', no_slip: 'file-circle-question', conflict: 'code-compare', not_er: 'circle-question'
-    };
-
-    // แสดงเฉพาะเรื่องที่มีรายการ · ชื่อเรื่องมาจากค่าคงที่ใน config/er_check.php
+    // แสดงเฉพาะเรื่องที่มีรายการ · ชื่อเรื่องมาจากค่าคงที่ใน config/*_check.php
     function render() {
         const esc = bbhDrill.esc;
-        const row = (key, name, effect, n) => `<button type="button" class="er-check-row is-${key}" data-check="${key}">
-                <i class="fa-solid fa-${ICON[key]}" aria-hidden="true"></i><span>${esc(name)}<small>${esc(effect)}</small></span><b>${fmt(n)}</b></button>`;
+        const row = (g, key, name, effect, n) => `<button type="button" class="er-check-row is-${g}" data-check="${key}">
+                <i class="fa-solid fa-${PAGE.icon[key]}" aria-hidden="true"></i><span>${esc(name)}<small>${esc(effect)}</small></span><b>${fmt(n)}</b></button>`;
         const groups = data.groups.map(g => ({ ...g, rules: g.rules.filter(r => r.n).sort((a, b) => b.n - a.n) })).filter(g => g.rules.length);
         body.innerHTML = (data.n
-            ? `<button type="button" class="er-check-all" data-check="all"><b>${fmt(data.n)}</b><span>ครั้งที่ควรตรวจสอบ<small>จาก ${fmt(data.visits)} ครั้งที่มา ER และจบการรักษาแล้ว</small></span><em>ดูทั้งหมด</em></button>`
+            ? `<button type="button" class="er-check-all" data-check="all"><b>${fmt(data.n)}</b><span>ครั้งที่ควรตรวจสอบ<small>จาก ${fmt(data.visits)} ${PAGE.from}</small></span><em>ดูทั้งหมด</em></button>`
             : `<p class="er-check-msg"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ไม่พบรายการที่ควรตรวจสอบในช่วงนี้</p>`)
-            + groups.map(g => `<h3 class="er-check-group">${esc(g.title)}</h3>` + g.rules.map(r => row(r.key, r.name, r.effect, r.n)).join('')).join('');
+            + groups.map(g => `<h3 class="er-check-group">${esc(g.title)}</h3>` + g.rules.map(r => row(g.key, r.key, r.name, r.effect, r.n)).join('')).join('');
     }
 
     /* วิธีแก้ไขใน HOSxP เหนือรายชื่อ (ER_CHECK_GUIDE) — พับไว้เสมอ ผู้ใช้กดดูเอง (ผู้ใช้กำหนด 30 ธ.ค. 2569)
@@ -52,7 +57,7 @@
         if (!data) body.innerHTML = '<p class="er-check-msg">กำลังตรวจข้อมูล…</p>';
         let d;
         try {
-            d = await (await fetch('../api/er_check.php?days=' + want, { cache: 'no-store' })).json();
+            d = await (await fetch('../api/' + PAGE.api + '.php?days=' + want, { cache: 'no-store' })).json();
         } catch (e) {
             d = { error: 'โหลดข้อมูลไม่สำเร็จ' };
         }
@@ -94,7 +99,7 @@
         const rule = data.groups.flatMap(g => g.rules).find(x => x.key === key);
         const rules = rule ? [rule] : data.groups.filter(g => g.key !== 'ask').flatMap(g => g.rules).filter(x => x.n);
         const title = rule ? rule.name : 'ข้อมูลที่ควรตรวจสอบ';
-        erList.open({ title, sub: DAYS[data.days], type: 'check', v: key, d1: data.d1, d2: data.d2, note: guide(rules) });
+        PAGE.open({ title, sub: DAYS[data.days], v: key, d1: data.d1, d2: data.d2, note: guide(rules) });
     });
 
     bbhPoll(load, 60000);   // แก้ใน HOSxP แล้วหายจากกระดิ่งเองภายใน 1 นาที ไม่ต้องรีเฟรชหน้า

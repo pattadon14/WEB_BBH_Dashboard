@@ -57,6 +57,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
             <a class="opd-tool-btn is-3d" href="<?= BASE_URL ?>pages/opd_monitor.php">
                 <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Real time Monitor
             </a>
+            <?php $checkPage = 'opd'; include __DIR__ . '/../templates/check_bell.php'; ?>
             </div>
 
             <!-- =====================================================
@@ -582,6 +583,7 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
 <script src="<?= BASE_URL ?>assets/js/er_info.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_info.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/bbh_drill.js?v=<?= filemtime(__DIR__ . '/../assets/js/bbh_drill.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/opd_list.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_list.js') ?>"></script>
+<script src="<?= BASE_URL ?>assets/js/er_check.js?v=<?= filemtime(__DIR__ . '/../assets/js/er_check.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/opd_step.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_step.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/opd_detail.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_detail.js') ?>"></script>
 <script src="<?= BASE_URL ?>assets/js/opd_quality.js?v=<?= filemtime(__DIR__ . '/../assets/js/opd_quality.js') ?>"></script>
