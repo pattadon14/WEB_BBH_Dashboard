@@ -49,6 +49,10 @@ window.erList = (function () {
     // ช่อง "ตอนนี้": ยังไม่มีผลจำหน่าย → แสดงเวลาที่อยู่ใน ER แล้ว (ชม.:นาที) แทน
     const STAY_COL = ['dch', ['now_step', 'ขั้นตอนนี้', { max: '14em' }], ['stay', 'อยู่มาแล้ว', { nowrap: true, display: m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} ชม.` }]];
     ['now_in', 'now_l12', 'now_wait', 'now_over', 'now_step'].forEach(k => { DEST_COL[k] = STAY_COL; });
+    // กระดิ่งแจ้งเตือน (type check · er_check.js): 1 แถว = 1 เรื่อง · เวลาที่เกี่ยวข้องอยู่ในช่อง "สิ่งที่พบ"
+    const CHECK_COLS = [COLS[0], COLS[1], COLS[2], ['lvl', 'ระดับ', NW], ['check', 'เรื่อง', { max: '16em' }], ['check_detail', 'สิ่งที่พบ', { max: '24em' }],
+        ['doc_dep', 'แพทย์ตรวจที่', { short: true, max: '10em' }]];
+    const SHIFTS = ['ดึก', 'เช้า', 'บ่าย'];
     const withDest = (list, type) => DEST_COL[type] ? list.flatMap(c => c[0] === DEST_COL[type][0] ? DEST_COL[type].slice(1) : [c]) : list;
     // Export: ค่าเต็ม หน่วยอยู่ที่หัวคอลัมน์ แยกรหัส/ชื่อโรค
     const EXPORT_COLS = [
@@ -80,6 +84,7 @@ window.erList = (function () {
     const DIR_LABEL = { in: 'Refer in', out: 'Refer out', 'in+out': 'Refer in + Refer out' };
     const withDx = r => ({
         ...r,
+        shift: r.enter_at ? SHIFTS[Math.floor(Number(r.enter_at.slice(0, 2)) / 8)] : null,   // เวรที่เข้า ER
         // Refer รวม: ทิศทางเป็นข้อความ (กรอง/ค้นหา/Export) · สถานที่ตามทิศทาง
         ref_dir: r.ref_dir ? DIR_LABEL[r.ref_dir] : null,
         ref_place: r.ref_dir === 'in' ? r.refer_from : r.ref_dir === 'out' ? r.refer_to
@@ -102,7 +107,8 @@ window.erList = (function () {
         const range = !o.date;
         const params = range ? { d1: o.d1, d2: o.d2, type: o.type } : { date: o.date, type: o.type };
         if (o.v !== undefined) params.v = o.v;
-        const cols = withDest(COLS, o.type).filter(c => !(o.type === 'refer_all' && c[0] === 'd2d'));
+        const check = o.type === 'check';
+        const cols = check ? CHECK_COLS : withDest(COLS, o.type).filter(c => !(o.type === 'refer_all' && c[0] === 'd2d'));
         const dateCol = ['vstdate', 'วันที่', { nowrap: true, display: thaiShort }];
         bbhDrill.open({
             title: o.title,
@@ -110,14 +116,14 @@ window.erList = (function () {
             tone: 'er',
             url: bbhDrill.root + 'api/er_visit_list.php?' + new URLSearchParams(params),
             cols: range ? [dateCol, ...cols] : cols,
-            exportCols: (range ? [['vstdate', 'วันที่']] : []).concat(EXPORT_COLS, DEST_COL[o.type] ? DEST_COL[o.type].slice(1).map(c => c.slice(0, 2)) : []),
+            exportCols: (range ? [['vstdate', 'วันที่']] : []).concat(check ? [...CHECK_COLS.map(c => c.slice(0, 2)), ['shift', 'เวร'], ['dch', 'ผลจำหน่าย'], ['leave_name', 'สถานะออกจาก ER']] : EXPORT_COLS, DEST_COL[o.type] ? DEST_COL[o.type].slice(1).map(c => c.slice(0, 2)) : []),
             mapRows: data => data.rows.map(withDx).filter(o.keep || (() => true)),
-            placeholder: 'ค้นหา HN / ชื่อ / การวินิจฉัย',
+            placeholder: check ? 'ค้นหา HN / ชื่อ' : 'ค้นหา HN / ชื่อ / การวินิจฉัย',
             searchKeys: ['hn', 'name', 'dx', 'arrival', 'dch', 'admit_ward', 'refer_to', 'refer_from', 'ref_dir', 'refer_dest', 'refer_src', 'ipd_dest'],
-            filters: withDest([['lvl', 'ระดับ'], ['pt', 'ประเภท'], ['arrival', 'วิธีมา'], ['dch', 'ผลจำหน่าย']], o.type),
+            filters: check ? [['vstdate', 'วันที่'], ['check', 'เรื่อง'], ['shift', 'เวรที่เข้า ER'], ['doc_dep', 'แพทย์ตรวจที่']] : withDest([['lvl', 'ระดับ'], ['pt', 'ประเภท'], ['arrival', 'วิธีมา'], ['dch', 'ผลจำหน่าย']], o.type),
             cell: drillCell,
             file: `ER_${o.type}${o.v !== undefined ? '_' + o.v : ''}_${range ? o.d1 + '_' + o.d2 : o.date}.csv`,
-            summary: rows => extra(o.type, rows) + (o.type === 'refer_all' ? `in ${fmt(rows.filter(r => /Refer in/.test(r.ref_dir || '')).length)} · out ${fmt(rows.filter(r => /Refer out/.test(r.ref_dir || '')).length)} · ` : '') + `${fmt(rows.length)} ครั้ง (${fmt(new Set(rows.map(r => r.hn)).size)} คน)`
+            summary: rows => check ? `${fmt(rows.length)} รายการ จาก ${fmt(new Set(rows.map(r => r.vstdate + r.enter_at + r.hn)).size)} ครั้งที่มา ER` : extra(o.type, rows) + (o.type === 'refer_all' ? `in ${fmt(rows.filter(r => /Refer in/.test(r.ref_dir || '')).length)} · out ${fmt(rows.filter(r => /Refer out/.test(r.ref_dir || '')).length)} · ` : '') + `${fmt(rows.length)} ครั้ง (${fmt(new Set(rows.map(r => r.hn)).size)} คน)`
         });
     }
     // ห้องทำแผล: รายชื่อชุดเดียวกับ popup หน้าแรก (ไม่ใช่ทะเบียน ER จึงใช้คนละ API)

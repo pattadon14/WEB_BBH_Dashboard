@@ -1,0 +1,143 @@
+<?php
+
+/*
+ * กระดิ่งแจ้งเตือนหน้า ER: การบันทึกข้อมูลที่ควรตรวจสอบ (ทดลองที่หน้า ER ก่อน — ผู้ใช้สั่ง 30 ธ.ค. 2569) — ใช้ร่วมกัน:
+ *   api/er_check.php (จำนวนแต่ละเรื่อง) และ api/er_visit_list.php?type=check (รายชื่อ) — ตัวเลขกับรายชื่อจึงตรงกันเสมอ
+ * หลัก: เตือนเฉพาะรายที่ทำให้ตัวเลขบนหน้าเว็บขาดหรือเพี้ยน (หลุดจากการคิดเวลา หรือถูกนับผิดช่อง) ไม่ใช่การตัดสินว่าใครทำผิด
+ * ผู้ป่วยชุดเดียวกับตัวชี้วัดเวลา: ไม่นับงานบริการ (er_pt_type 4, 5) และ Black
+ * ยังไม่เตือนรายที่ยังไม่จบ: ไม่มีเวลาออก + ยังไม่ปิด visit (cur_dep 999) + เข้า ER ไม่ถึง 24 ชม.
+ * ข้อมูลจริง 30 พ.ย.–29 ธ.ค. 2569 (4,456 visit): ไม่มีเวลาออก 603 = แพทย์ ER ตรวจ 221 + ตรวจที่ห้อง OPD / ไม่พบแพทย์ 382 (not_er)
+ *   เวลาออกก่อนเวลาเข้าทั้ง 8 ราย เป็น 00:00:00 = ลงแต่วันที่
+ * ไม่เตือน (ยังไม่มีข้อตกลงกับหน้างาน): ใบสั่งมาก่อนแพทย์กดเริ่มตรวจนาน ๆ, อยู่ใน ER นาน, วินิจฉัยบาดเจ็บแต่ไม่ลงอุบัติเหตุ
+ */
+
+require_once __DIR__ . '/er.php';
+
+// ช่วงผ่อนผันก่อนเตือนว่าผิดลำดับ (นาทีหลังเวลาออกจาก ER) — ค่าที่เสนอ รอหน้างาน ER ยืนยัน
+const ER_CHECK_DOC_GRACE = 5;     // แพทย์กดเริ่มตรวจ
+const ER_CHECK_OUT_GRACE = 10;    // ลงทะเบียน Admit / ออกใบส่งต่อ
+
+// key => [กลุ่ม, ชื่อเรื่อง, กระทบตัวเลขไหน]
+const ER_CHECK_GROUPS = ['time' => 'กระทบเวลาที่แสดง', 'count' => 'กระทบจำนวนที่นับ', 'ask' => 'รอยืนยันกับหน้างาน (ไม่รวมในตัวเลขบนกระดิ่ง)'];
+const ER_CHECK_RULES = [
+    'no_leave'  => ['time', 'ไม่ได้ลงเวลาออกจาก ER', 'ไม่ถูกนำไปคิด Length of Stay'],
+    'leave_bad' => ['time', 'เวลาออกไม่ถูกต้อง', 'ออกก่อนเข้า หรือนานเกิน 24 ชม. ไม่ถูกนำไปคิด Length of Stay'],
+    'no_doc'    => ['time', 'ไม่มีเวลาพบแพทย์', 'ไม่ถูกนำไปคิด Door-to-Doctor'],
+    'doc_after' => ['time', 'แพทย์กดเริ่มตรวจหลังผู้ป่วยออกแล้ว', 'Door-to-Doctor อาจนานเกินจริง หรือไม่ถูกนำไปคิด'],
+    'out_after' => ['time', 'Admit / ส่งต่อ หลังเวลาออก', 'เวลา Admit / Refer ไม่ตรงกับเวลาออก'],
+    'no_dch'    => ['count', 'ไม่ได้ลงผลการรักษาที่ ER', 'ขึ้นเป็น "ยังไม่ลงผลจำหน่าย"'],
+    'no_level'  => ['count', 'ไม่ได้ลงระดับความเร่งด่วน', 'ไม่อยู่ใน Door-to-Doctor รายระดับ'],
+    'no_slip'   => ['count', 'ผลเป็นส่งต่อ แต่ไม่มีใบส่งต่อ', 'นับเป็น Refer out แต่ไม่มีเวลาออกใบและปลายทาง'],
+    'conflict'  => ['count', 'ผลการจำหน่ายขัดกัน', 'ยอด Admit / Refer / กลับบ้านอาจคลาดเคลื่อน'],
+    'not_er'    => ['ask', 'ลงทะเบียน ER แต่ไม่มีแพทย์ ER ตรวจ และไม่ลงเวลาออก', 'ตรวจที่ห้อง OPD หรือไม่พบแพทย์ แต่ยังนับในยอด ER'],
+];
+
+// ผลการรักษาที่ ER (er_dch_type) => สถานะออกจากห้อง ER ที่เข้ากันได้ (er_leave_status_id) · รหัสที่ไม่อยู่ในนี้ไม่ตรวจ
+// 1 Admit · 2 Refer ทางกาย · 3 Refer ทางจิต · 4 รับยา · 5 Observe · 6 กลับบ้าน · 7 เสียชีวิต
+const ER_CHECK_PAIRS = [1 => [4, 5, 6], 2 => [2, 3], 3 => [1], 4 => [7], 6 => [4, 5, 6], 7 => [4, 5, 6], 8 => [4, 5, 6], 9 => [7], 10 => [2, 3, 7]];
+
+/* visit ที่ควรตรวจสอบในช่วงวัน → ['visits' => จำนวน visit ที่ตรวจ, 'flags' => [vn => [[key, สิ่งที่พบ], ...]]] */
+function er_check_flags(PDO $conn, string $d1, string $d2): array
+{
+    $doc = opd_physician_sql('x') . ' AND ' . opd_ignore_sql('x.depcode');
+    $src = ER_D2D_SRC;
+    $st = $conn->prepare("
+        SELECT e.vn, e.enter_er_time AS t0, e.leave_datetime AS lv, e.er_dch_type AS d, e.er_leave_status_id AS ls,
+               " . ER_LEVEL_SQL . " AS lvl, " . ER_DCH_SQL . " AS dch,
+               dt.name AS d_name, s.er_leave_status_name AS ls_name,
+               dx.at AS doc, dx.depcode AS doc_dep,
+               {$src['doc']} AS s_doc, {$src['lab']} AS s_lab, {$src['xray']} AS s_xray, {$src['rx']} AS s_rx,
+               EXISTS (SELECT 1 FROM ipt i WHERE i.vn = e.vn) AS has_an,
+               (SELECT MIN(i.regdate::date + i.regtime) FROM ipt i WHERE i.vn = e.vn) AS adm,
+               EXISTS (SELECT 1 FROM referout r WHERE r.vn = e.vn AND COALESCE(r.cancel_status, '') <> 'Y') AS has_slip,
+               (SELECT MIN(r.refer_date::date + r.refer_time) FROM referout r
+                 WHERE r.vn = e.vn AND r.refer_point = 'ER' AND COALESCE(r.cancel_status, '') <> 'Y') AS ref_er
+        FROM er_regist e
+        LEFT JOIN ovst o               ON o.vn = e.vn
+        LEFT JOIN er_emergency_type et ON et.er_emergency_type = e.er_emergency_type
+        LEFT JOIN er_dch_type dt       ON dt.er_dch_type = e.er_dch_type
+        LEFT JOIN er_leave_status s    ON s.er_leave_status_id = e.er_leave_status_id
+        LEFT JOIN LATERAL (
+            SELECT x.service_begin_datetime AS at, x.depcode FROM ovst_service_time x
+            WHERE x.vn = e.vn AND x.ovst_service_time_type_code = 'OPD-DOCTOR' AND $doc
+            ORDER BY x.service_begin_datetime LIMIT 1
+        ) dx ON TRUE
+        WHERE e.vstdate BETWEEN :d1 AND :d2 AND e.enter_er_time IS NOT NULL
+          AND COALESCE(e.er_pt_type, 0) NOT IN (4, 5) AND " . ER_NOT_BLACK_SQL . "
+          AND (e.leave_datetime IS NOT NULL OR o.cur_dep = '999' OR e.enter_er_time < LOCALTIMESTAMP - interval '24 hours')
+    ");
+    $st->execute([':d1' => $d1, ':d2' => $d2]);
+    $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    $flags = [];
+    foreach ($rows as $r) {
+        if ($f = er_check_row($r)) {
+            $flags[$r['vn']] = $f;
+        }
+    }
+    return ['visits' => count($rows), 'flags' => $flags];
+}
+
+/* แถวจาก er_check_flags() → [[key, สิ่งที่พบ], ...] (ว่าง = ไม่มีอะไรต้องตรวจ) */
+function er_check_row(array $r): array
+{
+    $ts  = fn($v) => $v === null ? null : strtotime($v);
+    $t0  = $ts($r['t0']);
+    $lv  = $ts($r['lv']);
+    $doc = $ts($r['doc']);
+    // เวลาที่แสดง: คนละวันกับที่เข้า ER ใส่วันที่ด้วย
+    $at  = fn(int $t) => date('H:i', $t) . ' น.' . (date('Y-m-d', $t) === date('Y-m-d', $t0) ? '' : ' (' . date('j/n/', $t) . substr((string)((int)date('Y', $t) + 543), 2) . ')');
+    $inEr = $r['doc_dep'] !== null && strpos(ER_DEPCODES, "'" . $r['doc_dep'] . "'") !== false;
+    $d   = $r['d'] === null ? null : (int)$r['d'];
+    $dch = $r['dch'] === null ? null : (int)$r['dch'];
+    $f = [];
+
+    if ($lv === null && !$inEr) {
+        return [['not_er', $doc === null ? 'ไม่มีแพทย์กดเริ่มตรวจ' : 'แพทย์แผนกอื่นกดเริ่มตรวจ ' . $at($doc)]];   // ER ไม่ได้บันทึกอะไรต่อ ไม่แยกเตือนซ้ำทีละช่อง
+    }
+
+    // เวลา: เงื่อนไขเดียวกับที่ Length of Stay (0-1440 นาที) และ Door-to-Doctor (ER_D2D_SRC 0-240 นาที) ใช้ตัดออก
+    $los = $lv === null ? null : (int)round(($lv - $t0) / 60);
+    if ($los === null) {
+        $f[] = ['no_leave', 'แพทย์กดเริ่มตรวจ ' . $at($doc) . ' ไม่มีเวลาออก'];
+    } elseif ($los < 0) {
+        $f[] = ['leave_bad', date('H:i:s', $lv) === '00:00:00' ? 'ลงแต่วันที่ ไม่ได้ลงเวลา (เป็น 00:00 น.)' : 'เวลาออก ' . $at($lv) . ' ก่อนเวลาเข้า'];
+    } elseif ($los > 1440) {
+        $f[] = ['leave_bad', 'เวลาออก ' . $at($lv) . ' นานเกิน 24 ชม.'];
+    }
+    $late = $los !== null && $los >= 0 && $doc !== null && $doc - $lv > ER_CHECK_DOC_GRACE * 60;
+    if ($late) {
+        $f[] = ['doc_after', 'ออก ' . $at($lv) . ' แพทย์กดเริ่มตรวจ ' . $at($doc)];
+    }
+    $noD2d = $r['s_doc'] === null && $r['s_lab'] === null && $r['s_xray'] === null && $r['s_rx'] === null;
+    if ($noD2d && !in_array($dch, [6, 7, 8], true)) {   // ไม่รอตรวจ / หนีกลับ / ปฏิเสธการรักษา ไม่มีเวลาแพทย์ได้
+        $f[] = ['no_doc', $doc === null ? 'ไม่มีแพทย์กดเริ่มตรวจ และไม่มีใบสั่ง Lab / X-ray / ยา' : 'แพทย์กดเริ่มตรวจ ' . $at($doc) . ' เกิน 4 ชม. หลังเข้า ER'];
+    }
+    if ($los !== null && $los >= 0) {
+        foreach (['ลงทะเบียน Admit' => $dch === 3 ? $ts($r['adm']) : null, 'ออกใบส่งต่อ' => $dch === 2 ? $ts($r['ref_er']) : null] as $what => $t) {
+            if ($t !== null && $t - $lv > ER_CHECK_OUT_GRACE * 60) {
+                $f[] = ['out_after', 'ออก ' . $at($lv) . ' ' . $what . ' ' . $at($t)];
+            }
+        }
+    }
+
+    // จำนวน
+    if ($dch === null) {
+        $f[] = ['no_dch', 'สถานะออกจาก ER: ' . ($r['ls_name'] ?? 'ยังไม่ลง')];
+    }
+    if ($r['lvl'] === null) {
+        $f[] = ['no_level', 'ไม่ได้เลือกระดับ'];
+    }
+    $ls = $r['ls'] === null ? null : (int)$r['ls'];
+    if ($d === 2 && !$r['has_an'] && !$r['has_slip']) {
+        $f[] = ['no_slip', 'สถานะออกจาก ER: ' . ($r['ls_name'] ?? 'ยังไม่ลง')];
+    } elseif ($d === 3 && !$r['has_an']) {
+        $f[] = ['conflict', 'ผล = Admit แต่ไม่มีเลขผู้ป่วยใน (AN)'];
+    } elseif ($d !== null && $d !== 3 && $r['has_an']) {
+        $f[] = ['conflict', 'ผล = ' . $r['d_name'] . ' แต่มีเลขผู้ป่วยใน (AN)'];
+    } elseif (in_array($d, [1, 5, 6, 7, 8], true) && $r['ref_er'] !== null) {
+        $f[] = ['conflict', 'ผล = ' . $r['d_name'] . ' แต่มีใบส่งต่อจาก ER'];
+    } elseif ($d !== null && $ls !== null && isset(ER_CHECK_PAIRS[$d]) && !in_array($ls, ER_CHECK_PAIRS[$d], true)) {
+        $f[] = ['conflict', 'ผล = ' . $r['d_name'] . ' แต่สถานะออกจาก ER = ' . $r['ls_name']];
+    }
+    return $f;
+}

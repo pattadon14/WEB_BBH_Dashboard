@@ -510,6 +510,50 @@
 #er-tab-main[data-view="refer"] [data-v]:not([data-v~="refer"]) { display: none; }
 .er-theme .er-tabs { flex-wrap: wrap; }   /* จอแคบขึ้นบรรทัดใหม่ */
 
+/* กระดิ่ง "ข้อมูลที่ควรตรวจสอบ" ข้างแท็บ (er_check.js) */
+.er-theme .er-check { position: relative; }
+.er-theme .er-check-btn {
+    position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+    border: 1px solid var(--er-card-line); border-radius: 14px; background: var(--er-page-bg); color: var(--er-text);
+    font-size: 1.25rem; cursor: pointer; transition: background-color .15s ease;
+}
+.er-theme .er-check-btn:is(:hover, [aria-expanded="true"]) { background: var(--er-tint); }
+:root .er-theme :is(.er-check-btn, .er-check-row):focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+.er-theme .er-check-n {
+    position: absolute; top: -7px; right: -7px; min-width: 24px; padding: 3px 6px; border-radius: 12px;
+    background: var(--er-solid); color: var(--er-on-solid); font-size: 20px; font-weight: 700; line-height: 1; text-align: center; font-variant-numeric: tabular-nums;
+}
+.er-theme .er-check-n[hidden] { display: none; }
+.er-theme .er-check-panel {
+    position: absolute; z-index: 1000; top: calc(100% + 8px); right: 0; width: 460px; max-height: min(720px, calc(100vh - 170px)); overflow-y: auto; overscroll-behavior: contain;
+    padding: 14px 16px 16px; border: 1px solid var(--er-card-line); border-radius: 16px; background: var(--er-page-bg); box-shadow: 0 18px 44px rgba(42, 26, 25, .22);
+}
+.er-theme .er-check-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.er-theme .er-check-head h2 { margin: 0; color: var(--er-text); font-size: 1.6rem; font-weight: 700; }
+:root .er-theme .er-check .oq-seg { display: flex; background: var(--er-wash); border-color: var(--er-line); }
+:root .er-theme .er-check .oq-seg button { flex: 1 1 auto; min-width: 0; padding: 0 8px; color: var(--er-text); white-space: nowrap; }
+:root .er-theme .er-check .oq-seg button:hover { background: var(--er-tint); }
+:root .er-theme .er-check .oq-seg button[aria-pressed="true"] { background: var(--er-solid); color: var(--er-on-solid); box-shadow: none; }
+.er-theme .er-check-body[aria-busy="true"] { opacity: .55; }
+.er-theme .er-check-group { margin: 14px 0 2px; color: var(--er-muted-text); font-size: 20px; font-weight: 600; }
+.er-theme .er-check-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 8px 10px;
+    border: 0; border-bottom: 1px solid var(--er-line); border-radius: 8px; background: transparent; color: var(--er-ink-text);
+    font-size: 1.35rem; font-weight: 600; line-height: 1.3; text-align: left; cursor: pointer;
+}
+.er-theme .er-check-row:hover { background: var(--er-tint); }
+.er-theme .er-check-row small { display: block; color: var(--er-muted-text); font-weight: 400; }
+.er-theme .er-check-row b { color: var(--er-text); font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.er-theme .er-check-row.is-all { margin-top: 12px; border-bottom: 0; background: var(--er-tint); color: var(--er-text); }
+.er-theme .er-check-row.is-all b { font-size: 20px; white-space: nowrap; }
+.er-theme .er-check-msg { margin: 14px 0 4px; color: var(--er-muted-text); }
+@media (max-width: 1199.98px) {   /* แถวเดียวไม่พอ: กระดิ่งอยู่ขวาสุดแถวเดียวกับปุ่มหน้าแรก แท็บลงแถวถัดไป */
+    .er-theme .opd-toolbar:has(.er-check) { position: relative; }
+    .er-theme .opd-toolbar .er-tabs { order: 3; flex: 0 1 100%; }
+    .er-theme .er-check { position: static; margin-left: auto; }
+    .er-theme .er-check-panel { top: 56px; width: min(460px, 100%); }
+}
+
 .er-theme .er-mast-title-row { flex-wrap: wrap; gap: 6px 10px; }
 
 @media (prefers-reduced-motion: reduce) {

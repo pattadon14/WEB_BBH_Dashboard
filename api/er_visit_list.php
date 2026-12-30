@@ -6,6 +6,7 @@
  * ข้อมูลส่วนบุคคล (PDPA): ต้อง login Provider ID · ไม่ cache ลงดิสก์
  * นับเป็นครั้ง (แถว er_regist ของวันนั้น) · เงื่อนไขแต่ละ type ต้องตรงกับ er_today_summary.php
  * (ใช้ ER_LEVEL_SQL / ER_DCH_SQL ชุดเดียวกันใน config/er.php — ถ้าแก้ที่หนึ่ง ให้แก้อีกที่ด้วย)
+ * type=check&v=<เรื่อง|all> = กระดิ่งแจ้งเตือน (config/er_check.php ชุดเดียวกับ api/er_check.php) · 1 แถว = 1 เรื่องของ visit นั้น
  */
 
 require_once __DIR__ . '/../auth/provider.php';
@@ -21,6 +22,7 @@ if (!provider_is_logged_in()) {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/er.php';
+require_once __DIR__ . '/../config/er_check.php';
 require_once __DIR__ . '/../config/period.php';
 date_default_timezone_set('Asia/Bangkok');
 
@@ -70,10 +72,11 @@ $FILTERS = [
     'now_l12'       => 'x.lvl IN (1, 2)',
     'now_wait'      => 'TRUE',               // กรองต่อใน PHP: ยังไม่มีเวลาพบแพทย์ (d2d = null) แบบเดียวกับ er_los.php
     'now_step'      => 'x.now_step = :v',   // แถบสถานะผู้ป่วยใน ER ตอนนี้ (ER_NOW_STEP)
+    'check'         => 'TRUE',               // กระดิ่งแจ้งเตือน: เลือก visit ที่ $scope แล้ว
     'now_over'      => 'x.stay > 120',   // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 ];
 // ค่าประกอบของ type ที่มี :v (ตรวจรูปแบบก่อน bind)
-$V_RULES = ['lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'now_step' => '/^(' . implode('|', array_keys(ER_NOW_STEP)) . ')$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
+$V_RULES = ['check' => '/^(all|' . implode('|', array_keys(ER_CHECK_RULES)) . ')$/', 'lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'now_step' => '/^(' . implode('|', array_keys(ER_NOW_STEP)) . ')$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
 
 $type = (string)($_GET['type'] ?? '');
 $v = (string)($_GET['v'] ?? '');
@@ -90,6 +93,7 @@ $refIn = ER_REFER_IN_SQL;
 $dch   = ER_DCH_SQL;
 $d2d   = ER_D2D_SQL;
 $ipdRef = ER_IPD_REFER_SQL;
+$doc   = opd_physician_sql('s') . ' AND ' . opd_ignore_sql('s.depcode');
 // ขอบเขตแถว: รายการ "ตอนนี้" = ยังไม่ออกจาก ER (ไม่มี leave_datetime) อยู่แผนก ER และเข้า ER ภายใน 24 ชม. — ชุดเดียวกับ api/er_los.php
 $isNow = strncmp($type, 'now_', 4) === 0;
 $deps  = ER_DEPCODES;
@@ -109,10 +113,16 @@ $picks  = ER_REFER_OUT_PICK . "\n" . ER_REFER_IN_PICK . "\n" . ER_IPD_REFER_PICK
 //      ไม่ใช้ door_to_doctor_second (ลงแค่ราว 17% ของ visit)
 
 try {
+    if ($type === 'check') {
+        $flags = er_check_flags($conn, $d1, $d2)['flags'];
+        // all = ทุกเรื่องที่รวมในตัวเลขบนกระดิ่ง (ไม่รวมกลุ่มรอยืนยันกับหน้างาน)
+        $flags = array_filter(array_map(fn($f) => array_values(array_filter($f, fn($x) => $v === 'all' ? ER_CHECK_RULES[$x[0]][0] !== 'ask' : $x[0] === $v)), $flags));
+        $scope = "e.vn = ANY(string_to_array(:vns, ','))";
+    }
     $sql = "
         SELECT x.hn, x.name, x.age, x.enter_at, x.lvl, x.pt AS pt_code, x.arrival, x.dch, x.dch_name,
                x.pdx, x.diag_th, x.diag_en, x.d2d, x.admit_ward, x.refer_to, x.refer_from, x.refer_in,
-               x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer, x.leave_name, x.now_step
+               x.vstdate, x.stay, x.refer_dest, x.refer_reason, x.refer_src, x.ipd_refer, x.ipd_dest, x.ipd_reason, x.ipd_transfer, x.leave_name, x.now_step, x.vn, x.doc_dep
         FROM (
             SELECT
                 $level                                          AS lvl,
@@ -151,7 +161,11 @@ try {
                 rq.transfer                                     AS ipd_transfer,
                 e.er_leave_status_id                            AS leave_id,
                 ls.er_leave_status_name                         AS leave_name,
-                $step                                           AS now_step
+                $step                                           AS now_step,
+                e.vn,
+                (SELECT k.department FROM ovst_service_time s JOIN kskdepartment k ON k.depcode = s.depcode
+                  WHERE s.vn = e.vn AND s.ovst_service_time_type_code = 'OPD-DOCTOR' AND $doc
+                  ORDER BY s.service_begin_datetime LIMIT 1)    AS doc_dep
             FROM er_regist e
             LEFT JOIN ovst o               ON o.vn = e.vn
             LEFT JOIN vn_stat v            ON v.vn = e.vn
@@ -173,8 +187,8 @@ try {
         ORDER BY x.sort_at NULLS LAST, x.hn
     ";
     $st = $conn->prepare($sql);
-    $params = $isNow ? [] : [':d1' => $d1, ':d2' => $d2];
-    if (isset($V_RULES[$type])) {
+    $params = $isNow ? [] : ($type === 'check' ? [':vns' => implode(',', array_keys($flags))] : [':d1' => $d1, ':d2' => $d2]);
+    if ($type !== 'check' && isset($V_RULES[$type])) {
         $params[':v'] = in_array($type, ['pdx', 'now_step'], true) ? $v : (int)$v;
     }
     $st->execute($params);
@@ -213,6 +227,13 @@ try {
     if ($type === 'now_wait') {
         $rows = array_values(array_filter($rows, fn($r) => $r['d2d'] === null));
     }
+    if ($type === 'check') {
+        $rows = array_merge(...array_map(fn($r) => array_map(
+            fn($f) => $r + ['check' => ER_CHECK_RULES[$f[0]][1], 'check_detail' => $f[1]],
+            $flags[$r['vn']]
+        ), $rows));
+    }
+    $rows = array_map(function ($r) { unset($r['vn']); return $r; }, $rows);
 
     echo json_encode(['d1' => $d1, 'd2' => $d2, 'type' => $type, 'rows' => $rows], JSON_UNESCAPED_UNICODE);
 
