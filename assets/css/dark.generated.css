@@ -541,6 +541,29 @@ html[data-theme="dark"] body .er-theme .opd-toolbar .opd-page-tab.active {
 html[data-theme="dark"] body .er-theme .opd-toolbar .opd-page-tab.active i {
     background: rgba(22, 22, 22, 0.2);
 }
+html[data-theme="dark"] .er-theme .er-guide-tips {
+    background: #1d1912;
+    color: #eac696;
+}
+html[data-theme="dark"] .er-theme .er-guide-tips h5 {
+    color: #f2b373;
+}
+html[data-theme="dark"] .er-theme .er-guide-tips li:not(.is-case)::before {
+    background: #b86e00;
+}
+html[data-theme="dark"] .er-theme .er-act {
+    border: 1px solid #1c7a55;
+    color: #89d9a3;
+}
+html[data-theme="dark"] .er-theme .er-act:hover {
+    background: #171c19;
+}
+html[data-theme="dark"] .er-theme .er-act-done {
+    color: #89d9a3;
+}
+html[data-theme="dark"] .er-theme .er-act-err {
+    color: #fea699;
+}
 html[data-theme="dark"] .er-theme {
     --er-ref-in-bg: #141d1c;
     --er-ref-in-text: #7bd2c8;

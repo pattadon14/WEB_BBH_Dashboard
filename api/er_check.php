@@ -3,6 +3,7 @@
 /*
  * กระดิ่งแจ้งเตือนหน้า ER: จำนวนรายที่ควรตรวจสอบการบันทึกข้อมูล แยกตามเรื่อง — ?days=2 (เมื่อวานและวันนี้) | 7 | 30
  * นิยามทุกเรื่องอยู่ใน config/er_check.php · รายชื่อ: api/er_visit_list.php?type=check&v=<key|all>
+ * n = ที่ยังไม่ได้กด "ตรวจแล้ว" · done = ที่กดแล้ว (api/er_check_mark.php) · bell = ตัวเลขบนกระดิ่ง ของเมื่อวานและวันนี้เสมอ
  * ต้อง login (บอกคุณภาพการบันทึกของหน่วยงาน) · ไม่ cache: แก้ใน HOSxP แล้วเปิดกระดิ่งใหม่ต้องหายทันที
  */
 
@@ -28,12 +29,20 @@ try {
     $res = er_check_flags($conn, $d1, $d2);
 
     $n = array_fill_keys(array_keys(ER_CHECK_RULES), 0);
-    $people = 0;   // visit ที่มีอย่างน้อย 1 เรื่อง ไม่รวมกลุ่มรอยืนยัน = ตัวเลขบนกระดิ่ง
-    foreach ($res['flags'] as $flags) {
-        foreach ($flags as [$k]) {
-            $n[$k]++;
+    $done = $people = $bell = 0;   // people = visit ที่เหลืออย่างน้อย 1 เรื่อง ไม่รวมกลุ่มรอยืนยัน
+    $yesterday = date('Y-m-d', strtotime('-1 day'));
+    foreach ($res['flags'] as $vn => $flags) {
+        $open = false;
+        foreach ($flags as $f) {
+            if ($f['done']) {
+                $done++;
+                continue;
+            }
+            $n[$f['key']]++;
+            $open = $open || ER_CHECK_RULES[$f['key']][0] !== 'ask';
         }
-        $people += ER_CHECK_RULES[$flags[0][0]][0] === 'ask' ? 0 : 1;   // not_er อยู่ลำพังเสมอ
+        $people += $open ? 1 : 0;
+        $bell += $open && $res['dates'][$vn] >= $yesterday ? 1 : 0;
     }
     $groups = [];
     foreach (ER_CHECK_GROUPS as $g => $title) {
@@ -45,7 +54,7 @@ try {
         }
         $groups[] = ['key' => $g, 'title' => $title, 'rules' => $rules];
     }
-    echo json_encode(['days' => $days, 'd1' => $d1, 'd2' => $d2, 'visits' => $res['visits'], 'n' => $people, 'tips' => ER_CHECK_TIPS, 'groups' => $groups], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['days' => $days, 'd1' => $d1, 'd2' => $d2, 'visits' => $res['visits'], 'n' => $people, 'done' => $done, 'bell' => $bell, 'tips' => ER_CHECK_TIPS, 'groups' => $groups], JSON_UNESCAPED_UNICODE);
 
 } catch (Throwable $e) {
     api_fail($e, 'er_check');

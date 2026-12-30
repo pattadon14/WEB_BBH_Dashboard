@@ -6,7 +6,7 @@
  * ข้อมูลส่วนบุคคล (PDPA): ต้อง login Provider ID · ไม่ cache ลงดิสก์
  * นับเป็นครั้ง (แถว er_regist ของวันนั้น) · เงื่อนไขแต่ละ type ต้องตรงกับ er_today_summary.php
  * (ใช้ ER_LEVEL_SQL / ER_DCH_SQL ชุดเดียวกันใน config/er.php — ถ้าแก้ที่หนึ่ง ให้แก้อีกที่ด้วย)
- * type=check&v=<เรื่อง|all> = กระดิ่งแจ้งเตือน (config/er_check.php ชุดเดียวกับ api/er_check.php) · 1 แถว = 1 เรื่องของ visit นั้น
+ * type=check&v=<เรื่อง|all|done> = กระดิ่งแจ้งเตือน (config/er_check.php ชุดเดียวกับ api/er_check.php) · 1 แถว = 1 เรื่องของ visit นั้น
  */
 
 require_once __DIR__ . '/../auth/provider.php';
@@ -76,7 +76,7 @@ $FILTERS = [
     'now_over'      => 'x.stay > 120',   // เกณฑ์ สป. อยู่ ER ไม่เกิน 2 ชม. (ผู้ใช้กำหนด 19 ธ.ค. 2569)
 ];
 // ค่าประกอบของ type ที่มี :v (ตรวจรูปแบบก่อน bind)
-$V_RULES = ['check' => '/^(all|' . implode('|', array_keys(ER_CHECK_RULES)) . ')$/', 'lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'now_step' => '/^(' . implode('|', array_keys(ER_NOW_STEP)) . ')$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
+$V_RULES = ['check' => '/^(all|done|' . implode('|', array_keys(ER_CHECK_RULES)) . ')$/', 'lvl' => '/^[0-6]$/', 'pt' => '/^[1-5]$/', 'leave' => '/^\d{1,2}$/', 'now_step' => '/^(' . implode('|', array_keys(ER_NOW_STEP)) . ')$/', 'pdx' => '/^[A-Z][0-9A-Z.]{1,7}$/'];
 
 $type = (string)($_GET['type'] ?? '');
 $v = (string)($_GET['v'] ?? '');
@@ -115,8 +115,10 @@ $picks  = ER_REFER_OUT_PICK . "\n" . ER_REFER_IN_PICK . "\n" . ER_IPD_REFER_PICK
 try {
     if ($type === 'check') {
         $flags = er_check_flags($conn, $d1, $d2)['flags'];
-        // all = ทุกเรื่องที่รวมในตัวเลขบนกระดิ่ง (ไม่รวมกลุ่มรอยืนยันกับหน้างาน)
-        $flags = array_filter(array_map(fn($f) => array_values(array_filter($f, fn($x) => $v === 'all' ? ER_CHECK_RULES[$x[0]][0] !== 'ask' : $x[0] === $v)), $flags));
+        // done = ที่กด "ตรวจแล้ว" ทุกเรื่อง · นอกนั้นเฉพาะที่ยังไม่กด: all = ทุกเรื่องที่รวมในตัวเลขบนกระดิ่ง (ไม่รวมกลุ่มรอยืนยันกับหน้างาน)
+        $pick = fn($x) => $v === 'done' ? $x['done'] !== null
+            : $x['done'] === null && ($v === 'all' ? ER_CHECK_RULES[$x['key']][0] !== 'ask' : $x['key'] === $v);
+        $flags = array_filter(array_map(fn($f) => array_values(array_filter($f, $pick)), $flags));
         $scope = "e.vn = ANY(string_to_array(:vns, ','))";
     }
     $sql = "
@@ -229,7 +231,8 @@ try {
     }
     if ($type === 'check') {
         $rows = array_merge(...array_map(fn($r) => array_map(
-            fn($f) => $r + ['check' => ER_CHECK_RULES[$f[0]][1], 'check_detail' => $f[1]],
+            fn($f) => $r + ['check' => ER_CHECK_RULES[$f['key']][1], 'check_detail' => $f['detail'], 'check_id' => $f['id'],
+                'done_by' => $f['done']['by'] ?? null, 'done_at' => $f['done']['at'] ?? null],
             $flags[$r['vn']]
         ), $rows));
     }
