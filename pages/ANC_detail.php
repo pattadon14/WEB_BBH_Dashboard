@@ -266,7 +266,7 @@ $currentYear = date('Y') + 543 + (date('n') >= 10 ? 1 : 0);
 
             <!-- 12 แนวโน้ม 3 ปีงบ (เรียก api/anc_indicators.php 3 ครั้ง) -->
             <section class="er-panel" aria-labelledby="anc-sec12">
-                <?= anc_sec(12, 'anc-sec12', 'แนวโน้มตัวชี้วัด 3 ปีงบประมาณ', 'fy3', 'ใช้ตัวหาร/สัญชาติเดียวกับด้านบน · ปีงบล่าสุดนับถึงวันสิ้นสุดที่เลือก · ลูกศรเทียบกับปีก่อนหน้า') ?>
+                <?= anc_sec(12, 'anc-sec12', 'แนวโน้มตัวชี้วัด 3 ปีงบประมาณ', 'fy3', 'ใช้ตัวหาร/สัญชาติเดียวกับด้านบน · ปีงบล่าสุดนับถึงวันสิ้นสุดที่เลือก · ป้ายแนวโน้มเทียบกับปีก่อนหน้า') ?>
                 <div class="table-responsive">
                     <table class="table er-table anc-mini-table" id="anc-fy3-table">
                         <thead id="anc-fy3-head"></thead>

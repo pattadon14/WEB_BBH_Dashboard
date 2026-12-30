@@ -26,7 +26,7 @@ async function loadCard(config) {
             month.innerHTML = `เดือนนี้ <b>${Number(data.month_patient).toLocaleString()}</b> คน · <b>${Number(data.month_visit).toLocaleString()}</b> ${config.unit || 'ครั้ง'}`;
         }
 
-        // เทียบวันทำการเดียวกันของสัปดาห์ก่อน (API ข้ามวันหยุด) ถึงเวลาเดียวกัน — ลูกศรมากขึ้นสีแดง / น้อยลงสีเขียว (ตามที่ผู้ใช้กำหนด)
+        // เทียบวันทำการเดียวกันของสัปดาห์ก่อน (API ข้ามวันหยุด) ถึงเวลาเดียวกัน — ป้าย bbhDelta มากขึ้นแดง / น้อยลงเขียว (ตามที่ผู้ใช้กำหนด)
         // บรรทัดเดียว: ป้ายผลต่าง + วันที่เทียบ · ยอดของวันนั้นอยู่ใน tooltip
         const trend = document.getElementById(config.today.replace('-total', '-trend'));
         if (trend && data.prev_week !== undefined) {
@@ -36,8 +36,7 @@ async function loadCard(config) {
                 ? new Date(data.prev_date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })
                 : 'สัปดาห์ก่อน';
             trend.title = `${day} ถึงเวลาเดียวกัน ${prev.toLocaleString()}`;
-            trend.innerHTML = (diff === 0 ? '<span class="kpi-chip">เท่าเดิม</span>'
-                    : `<span class="kpi-chip ${diff > 0 ? 'is-up' : 'is-down'}"><i class="fa-solid fa-arrow-${diff > 0 ? 'up' : 'down'}" aria-hidden="true"></i><span class="visually-hidden">${diff > 0 ? 'มากกว่า' : 'น้อยกว่า'}</span>${Math.abs(diff).toLocaleString()}${pct === null ? '' : ` (${Math.abs(pct)}%)`}</span>`)
+            trend.innerHTML = bbhDelta(diff, Math.abs(diff).toLocaleString() + (pct === null ? '' : ` (${Math.abs(pct)}%)`))
                 + `<span class="kpi-prev">เทียบ ${day}</span>`;
         }
 

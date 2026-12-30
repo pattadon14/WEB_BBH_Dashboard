@@ -29,13 +29,10 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = v => v === null || v === undefined ? '–' : Number(v).toLocaleString('th-TH');
 
-    // ลูกศรเทียบช่วงก่อน · lowerBetter = เวลารอ (ลดลง = ดี)
-    function delta(v, lowerBetter) {
+    // เทียบช่วงก่อน (%) · ยอดผู้ป่วยและเวลารอ มากขึ้น = แดง เหมือนทุกหน้า (bbhDelta ใน templates/header.php)
+    function delta(v) {
         if (v === null || v === undefined) return '<span class="oq-d">ไม่มีข้อมูลช่วงก่อน</span>';
-        const good = lowerBetter ? v < 0 : v > 0;
-        const cls = v === 0 ? '' : (good ? 'up' : 'down');
-        const arrow = v > 0 ? '▲' : (v < 0 ? '▼' : '•');
-        return `<span class="oq-d ${cls}">${arrow} ${Math.abs(v)}% เทียบช่วงก่อน</span>`;
+        return `<span class="oq-d">${bbhDelta(v, Math.abs(v) + '%')} <span class="text-nowrap">เทียบช่วงก่อน</span></span>`;
     }
 
     // ปุ่ม (i) ของการ์ด → หน้าต่างที่มาของข้อมูล (assets/js/opd_info.js · er_info.js จับคลิกที่ document)
@@ -64,13 +61,13 @@
         const NC = '<span class="oq-d">วันนี้ยังไม่จบวัน ไม่เทียบ</span>';
         $('oq-kpis').innerHTML = [
             card('q_k_visits', 'ผู้ป่วยนอก', fmt(k.visits), 'ราย', side(`ทั่วไป ${fmt(g('gen'))}`, `หัตถการ ${fmt(g('proc'))}`),
-                k.partial ? NC : delta(k.visits_delta, false)),
+                k.partial ? NC : delta(k.visits_delta)),
             card('q_k_walkin', 'Walk-in / นัด', `${fmt(k.walkin)} / ${fmt(k.appt)}`, 'ราย', '',
                 `<span class="oq-k-mix oq-k-note"><span>Walk-in ${100 - apptPct}%</span><span class="oq-k-split" aria-hidden="true"><i style="width:${100 - apptPct}%"></i></span><span>นัด ${apptPct}%</span></span>`),
             card('q_k_d2d', 'Door-to-Doctor (Median)', fmt(k.d2d), 'นาที', k.d2d_ok === null ? '' : goal(`ทัน\u00a0${k.d2d_ok}% · เป้า\u00a0≤\u00a0${d2dTarget}`, level(k.d2d_ok, t.pass, true)),
-                delta(k.d2d_delta, true), level(k.d2d_ok, t.pass, true)),
+                delta(k.d2d_delta), level(k.d2d_ok, t.pass, true)),
             card('q_k_total', 'เวลารวมต่อราย (Median ทุก\u2060กลุ่ม)', fmt(k.total), 'นาที', k.done === null ? '' : goal(`ทัน\u00a0${k.done}% · เป้า\u00a0≤\u00a0${t.total}`, level(k.done, t.pass, true)),
-                k.partial ? NC : delta(k.total_delta, true), level(k.done, t.pass, true)),
+                k.partial ? NC : delta(k.total_delta), level(k.done, t.pass, true)),
             card('q_k_done', 'จบภายใน 2 ชม. (ทุก\u2060กลุ่ม)', k.done ?? '–', '%', k.done === null ? '' : goal(`เป้า ≥ ${t.done}%`, level(k.done, t.done, true)),
                 k.partial ? NC : `<span class="oq-d">ช่วงก่อน ${k.done_prev ?? '–'}%</span>`, level(k.done, t.done, true)),
             card('q_k_noshow', 'อัตราผิดนัด', k.noshow ?? '–', '%', k.noshow === null ? '' : goal(`เป้า ≤ ${t.noshow}%`, level(k.noshow, t.noshow)),
@@ -87,8 +84,7 @@
     const cmp = (cur, prev) => {
         if (cur === null || cur === undefined || prev === null || prev === undefined) return '<span class="oq-sc-cmp">ไม่มีข้อมูลช่วงก่อน</span>';
         const d = cur - prev;
-        if (!d) return `<span class="oq-sc-cmp">• เท่าช่วงก่อน (${dur(prev)})</span>`;
-        return `<span class="oq-sc-cmp ${d < 0 ? 'up' : 'down'}">${d < 0 ? '▼' : '▲'} ${dur(Math.abs(d))} จากช่วงก่อน (${dur(prev)})</span>`;
+        return `<span class="oq-sc-cmp">${bbhDelta(d, dur(Math.abs(d)))} จากช่วงก่อน (${dur(prev)})</span>`;
     };
     // เส้นทางของแต่ละกลุ่ม: [ชื่อจุด, ไอคอน, ขั้นที่นำมาถึงจุดนี้ (ป้ายนาทีบนเส้น) หรือข้อความคงที่]
     const J_HEAD = [['ลงทะเบียน', 'fa-clipboard-list'], ['ซักประวัติ', 'fa-heart-pulse', 'wait_scr'], ['พบแพทย์', 'fa-stethoscope', 'wait_dr'], ['ตรวจเสร็จ', 'fa-file-signature', 'dr']];

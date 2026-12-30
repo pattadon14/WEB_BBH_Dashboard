@@ -504,13 +504,6 @@ html[data-theme="dark"] .er-theme {
 }
 html[data-theme="dark"] .er-theme .er-mast .opd-delta {
     background: #161616;
-    color: #bfd0c7;
-}
-html[data-theme="dark"] .er-theme .er-mast .opd-delta.is-up {
-    color: #fea699;
-}
-html[data-theme="dark"] .er-theme .er-mast .opd-delta.is-down {
-    color: #79d6a7;
 }
 html[data-theme="dark"] .er-theme .er-mast .oq-seg button[aria-pressed="true"] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
@@ -954,12 +947,6 @@ html[data-theme="dark"] .oq-k-foot {
 html[data-theme="dark"] .oq-d {
     color: #b3c1cd;
 }
-html[data-theme="dark"] .oq-d.up {
-    color: #89d8a9;
-}
-html[data-theme="dark"] .oq-d.down {
-    color: #fc9f94;
-}
 html[data-theme="dark"] .oq-table th {
     color: #b4bccb;
 }
@@ -1217,12 +1204,6 @@ html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-foot,
 html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp {
     color: #e9cd9d;
 }
-html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp.up {
-    color: #8fdcaf;
-}
-html[data-theme="dark"] .oq-sc-hero.is-warn .oq-sc-cmp.down {
-    color: #feb3aa;
-}
 html[data-theme="dark"] .oq-sc-hero.is-warn .oq-band {
     background: rgba(0, 0, 0, .14);
 }
@@ -1294,20 +1275,8 @@ html[data-theme="dark"] .oq-live-link:focus-visible {
 html[data-theme="dark"] .oq-sc-cmp {
     color: #b3c1cd;
 }
-html[data-theme="dark"] .oq-sc-cmp.up {
-    color: #89d8a9;
-}
-html[data-theme="dark"] .oq-sc-cmp.down {
-    color: #fea095;
-}
 html[data-theme="dark"] .oq-sc-total .oq-sc-cmp {
     color: #d6efe2;
-}
-html[data-theme="dark"] .oq-sc-total .oq-sc-cmp.up {
-    color: #b7f5d0;
-}
-html[data-theme="dark"] .oq-sc-total .oq-sc-cmp.down {
-    color: #ffd2cc;
 }
 @media (max-width: 575.98px) {
     html[data-theme="dark"] .oq-table-stack tr {
@@ -1372,6 +1341,18 @@ html[data-theme="dark"] .opd-summary-horizontal .exam-horizontal-card.refer-card
 }
 html[data-theme="dark"] .opd-summary-horizontal .opd-summary-compare {
     color: #b4cac2;
+}
+html[data-theme="dark"] .opd-delta {
+    background: #1a1b1a;
+    color: #bfd0c7;
+}
+html[data-theme="dark"] .opd-delta.is-bad {
+    background: #201918;
+    color: #fea699;
+}
+html[data-theme="dark"] .opd-delta.is-good {
+    background: #161d19;
+    color: #87d9ae;
 }
 html[data-theme="dark"] .opd-summary-newold .newpt {
     background: #171a1e;

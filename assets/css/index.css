@@ -683,7 +683,6 @@
 }
 .svc-kpi span:first-child { display: block; margin-bottom: 2px; }
 .svc-kpi strong { font-size: 1.9rem; color: var(--bbh-text); font-variant-numeric: tabular-nums; }
-.svc-trend { margin-left: 4px; white-space: nowrap; color: var(--bbh-text); }
 
 .svc-panels {
     display: grid;

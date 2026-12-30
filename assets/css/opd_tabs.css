@@ -176,15 +176,20 @@
     color: #4b5f58;
 }
 
-/* ไอคอนขึ้น/ลง + % บนแถบหัว OPD / ER (bbhCompareText ใน header.php) */
+/* ป้ายแนวโน้มทั้งเว็บ (bbhDelta ใน header.php) · หน้าแรกปรับขนาดใน home.css */
 .opd-delta {
     display: inline-block;
     margin-right: 4px;
     padding: 1px 10px;
     border-radius: 999px;
+    background: #eef1f0;
+    color: #3d4b44;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+.opd-delta.is-bad { background: #fdeae8; color: #b4261c; }
+.opd-delta.is-good { background: #e3f4ea; color: #0b6b46; }
 .opd-delta i { margin-right: 3px; font-size: .8em; vertical-align: baseline; }   /* ฟอนต์ข้อความย่อ 62% ไอคอนไม่ย่อ จึงลดขนาดเอง */
 
 /* ยอด visit + ผู้ป่วยใหม่/เก่า (คน) ใต้ตัวเลขหลัก */

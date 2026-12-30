@@ -179,15 +179,22 @@ require_once __DIR__ . '/../config/app.php';
             });
         };
 
-        // ข้อความเทียบสัปดาห์ก่อนบนแถบหัว OPD / ER · ไอคอนเส้นกราฟขึ้น/ลง ไม่ใช้ ▲▼ และไม่ใช้คำ (ผู้ใช้กำหนด 28 ธ.ค. 2569) · สีป้ายเหมือนการ์ดหน้าแรก: มากขึ้นแดง น้อยลงเขียว
+        // ป้ายแนวโน้มที่เดียวทั้งเว็บ (.opd-delta ใน opd_tabs.css): ไอคอนเส้นกราฟขึ้น/ลง + ตัวเลข ไม่ใช้ ▲▼ และไม่ใช้คำ (ผู้ใช้กำหนด 28–30 ธ.ค. 2569)
+        // diff = ค่าใหม่ − ค่าเดิม (0 = เครื่องหมาย =) · มากขึ้นแดง น้อยลงเขียว (ยอดผู้ป่วย เวลารอ) · upIsGood = สลับสี (รายรับ ตัวชี้วัดที่ยิ่งสูงยิ่งดี)
+        window.bbhDelta = function (diff, text, upIsGood) {
+            const [icon, word] = !diff ? ['equals', 'ใกล้เคียงเดิม'] : diff > 0 ? ['arrow-trend-up', 'มากขึ้น'] : ['arrow-trend-down', 'น้อยลง'];
+            const cls = !diff ? '' : (diff > 0) === !!upIsGood ? ' is-good' : ' is-bad';
+            return `<b class="opd-delta${cls}" title="${word}"><i class="fa-solid fa-${icon}" aria-hidden="true"></i><span class="visually-hidden">${word}</span> ${text}</b>`;
+        };
+
+        // ข้อความเทียบสัปดาห์ก่อนบนแถบหัว OPD / ER
         window.bbhCompareText = function (total, prev, prevDate, isToday) {
             const day = prevDate.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
             const n = Number(prev || 0).toLocaleString();
             const tail = isToday ? ' — นับถึงเวลาเดียวกัน' : '';
             if (!Number(prev)) return `เทียบ${day} ${n} ครั้ง${tail}`;
             const p = Math.round((total - prev) * 100 / prev);
-            const [icon, word, cls] = p === 0 ? ['equals', 'ใกล้เคียงเดิม', ''] : p > 0 ? ['arrow-trend-up', 'มากขึ้น', ' is-up'] : ['arrow-trend-down', 'น้อยลง', ' is-down'];
-            return `<b class="opd-delta${cls}" title="${word}"><i class="fa-solid fa-${icon}" aria-hidden="true"></i><span class="visually-hidden">${word}</span> ${Math.abs(p)}%</b> เทียบ${day} (${n} ครั้ง)${tail}`;
+            return `${bbhDelta(p, Math.abs(p) + '%')} เทียบ${day} (${n} ครั้ง)${tail}`;
         };
 
         // ป้าย LIVE ใน navbar (ต้องตั้ง $showLiveStatus ก่อน include navbar.php)

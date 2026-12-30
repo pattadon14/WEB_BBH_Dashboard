@@ -52,8 +52,6 @@
 .oq-d { font-size: 1.05rem; color: #5f6b76; }
 @media (max-width: 1399.98px) { .oq-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .oq-k-val b { font-size: 2.5rem; } }
 @media (max-width: 767.98px) { .oq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .oq-kpi { padding: 10px 12px; } .oq-k-row { flex-wrap: wrap; } .oq-k-val b { font-size: 2rem; } .oq-k-side { align-items: flex-start; text-align: left; } .oq-k-mix { flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; } .oq-k-mix .oq-k-split { order: 3; flex-basis: 100%; } }
-.oq-d.up { color: #146c43; }
-.oq-d.down { color: #c9302c; }
 
 .oq-table { font-size: 1.1rem; }
 .oq-table th { color: #6b7280; font-weight: 600; border-top: 0; white-space: nowrap; }
@@ -172,8 +170,6 @@
 .oq-sc-hero.is-warn, .oq-sc-hero.is-warn:hover { background: #f7cf62; color: #2b1d00; }
 .oq-sc-hero.is-warn .oq-sc-val, .oq-sc-hero.is-warn .oq-sc-val b, .oq-sc-hero.is-warn .oq-sc-meta b, .oq-sc-hero.is-warn .oq-sc-name { color: #1f1500; }
 .oq-sc-hero.is-warn .oq-sc-desc, .oq-sc-hero.is-warn .oq-sc-val small, .oq-sc-hero.is-warn .oq-sc-meta, .oq-sc-hero.is-warn .oq-sc-foot, .oq-sc-hero.is-warn .oq-sc-cmp { color: #4a3300; }
-.oq-sc-hero.is-warn .oq-sc-cmp.up { color: #05603a; }
-.oq-sc-hero.is-warn .oq-sc-cmp.down { color: #8f1b1b; }
 .oq-sc-hero.is-warn .oq-band { background: rgba(0, 0, 0, .14); box-shadow: 0 0 0 2px rgba(31, 21, 0, .55); }
 .er-theme .oq-sc-hero.is-warn .er-info-btn, .er-theme .oq-sc-hero.is-warn .er-info-btn:hover { background: rgba(0, 0, 0, .12); color: #1f1500; }
 @media (max-width: 991.98px) {
@@ -253,13 +249,10 @@ th.num .oq-sort { justify-content: flex-end; }
 /* ลิงก์ไป 3D Monitor ด้านบนของส่วนรอเกิน 2 ชม. */
 .oq-live-link { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 6px 14px; border-radius: 10px; background: #eef7f2; color: #146c43; font-size: 1.05rem; font-weight: 600; text-decoration: none; }
 .oq-live-link:hover { background: #dcefe4; color: #0b4f36; text-decoration: none; }
-.oq-live-link:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }/* เทียบ Mean กับช่วงก่อนหน้าบนการ์ด SLA · ลดลง (ดีขึ้น) เขียว / เพิ่มขึ้น (แย่ลง) แดง · มีลูกศรบอกทิศ ไม่สื่อด้วยสีอย่างเดียว */
+.oq-live-link:focus-visible { outline: 3px solid #198754; outline-offset: 2px; }
+/* เทียบ Median กับช่วงก่อนหน้าบนการ์ด SLA (ป้าย .opd-delta ใน opd_tabs.css) */
 .oq-sc-cmp { color: #5f6b76; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.oq-sc-cmp.up { color: #146c43; }
-.oq-sc-cmp.down { color: #c62828; }
 .oq-sc-total .oq-sc-cmp { color: #d6efe2; }
-.oq-sc-total .oq-sc-cmp.up { color: #b7f5d0; }
-.oq-sc-total .oq-sc-cmp.down { color: #ffd2cc; }
 /* Alert & Action บนมือถือ: แถวละการ์ด หัวคอลัมน์อยู่ซ้าย ค่าอยู่ขวา (5 คอลัมน์บีบจนตัดคำทีละคำ) */
 @media (max-width: 575.98px) {
     .oq-table-stack thead { display: none; }

@@ -427,7 +427,7 @@ async function loadTrend() {
             const pct = Math.round((a - b) * 100 / b);
             const span = !live && done === 12 ? `ทั้งปีงบ ${fy}` : done === 1 ? trendData.labels[0] : trendData.labels[0] + '–' + trendData.labels[done - 1];
             sum.innerHTML = `${span} รวม <b>${fmt(a)}</b> visit, `
-                + (pct === 0 ? 'เท่ากับ' : `${pct > 0 ? 'มากกว่า' : 'น้อยกว่า'} <b>${Math.abs(pct)}%</b> จาก`) + `ปีงบ ${fy - 1}`;
+                + `${bbhDelta(pct, Math.abs(pct) + '%')} เทียบปีงบ ${fy - 1}`;
         } else {
             sum.textContent = live ? `ปีงบ ${fy} เริ่มเดือนนี้ ยังไม่มีเดือนที่จบแล้วให้เทียบ` : `ไม่มีข้อมูลปีงบ ${fy - 1} ให้เทียบ`;
         }
@@ -599,8 +599,7 @@ async function loadServiceSummary() {
             el.querySelector('.service-total').textContent = fmt(n);
             const diff = n - prev;
             el.querySelector('.svc-cmp').innerHTML = prev === undefined ? ''
-                : (diff === 0 ? '<span class="kpi-chip">เท่าเดิม</span>'
-                    : `<span class="kpi-chip ${diff > 0 ? 'is-up' : 'is-down'}"><i class="fa-solid fa-arrow-${diff > 0 ? 'up' : 'down'}" aria-hidden="true"></i><span class="visually-hidden">${diff > 0 ? 'มากกว่า' : 'น้อยกว่า'}</span>${fmt(Math.abs(diff))}</span>`)
+                : bbhDelta(diff, fmt(Math.abs(diff)))
                 + `<span class="kpi-prev">${fmt(prev)} เมื่อ ${day}</span>`;
             el.classList.toggle('is-zero', n === 0);
             box.appendChild(el);
@@ -627,13 +626,11 @@ const baht = n => (n / 1e6).toLocaleString('th-TH', { minimumFractionDigits: 2, 
 const thDay = (iso, withYear) => new Date(iso + 'T00:00:00').toLocaleDateString('th-TH',
     withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
 
-// เทียบช่วงที่เลือก (b): ลูกศร + ข้อความ (ไม่ใช้สีอย่างเดียว) · ต่างไม่ถึง 1% = ใกล้เคียง
+// เทียบช่วงที่เลือก (b) · รายรับมากขึ้น = เขียว · ต่างไม่ถึง 1% = ใกล้เคียง (เครื่องหมาย =)
 function finDelta(cur, prev) {
-    if (!prev) return '<span class="fin-d is-flat">ไม่มีข้อมูลช่วงที่เทียบ</span>';
+    if (!prev) return '<b class="opd-delta">ไม่มีข้อมูลช่วงที่เทียบ</b>';
     const p = (cur - prev) / prev * 100;
-    if (Math.abs(p) < 1) return '<span class="fin-d is-flat"><i class="fa-solid fa-equals" aria-hidden="true"></i>ใกล้เคียง</span>';
-    const up = p > 0;
-    return `<span class="fin-d ${up ? 'is-up' : 'is-down'}"><i class="fa-solid fa-arrow-${up ? 'up' : 'down'}" aria-hidden="true"></i>${up ? 'มากกว่า' : 'น้อยกว่า'} ${Math.abs(p).toFixed(1)}%</span>`;
+    return bbhDelta(Math.abs(p) < 1 ? 0 : p, Math.abs(p).toFixed(1) + '%', true);
 }
 
 // ตัวกรอง: รายเดือน (ทั้งเดือน) / รายปีงบ · เลือกช่วงที่ดู (a) และช่วงที่เทียบ (b) — เปลี่ยน a แล้ว b กลับเป็นช่วงก่อนหน้า

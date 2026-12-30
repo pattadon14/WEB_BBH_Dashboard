@@ -99,10 +99,10 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .hx-sub b { font-weight: 600; color: var(--ink); }
 /* ผลต่างจากสัปดาห์ก่อน: ป้าย (มากขึ้น = แดง, น้อยลง = เขียว ตามที่ผู้ใช้กำหนด) + ยอดสัปดาห์ก่อนตัวเล็ก */
 #hx .kpi-trend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-variant-numeric: tabular-nums; }
-#hx .kpi-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--track); color: var(--muted); }
-#hx .kpi-chip i { font-size: 11px; }
-#hx .kpi-chip.is-up { background: var(--bad-bg); color: var(--bad); }
-#hx .kpi-chip.is-down { background: var(--good-bg); color: var(--good); }
+#hx .opd-delta { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 2px 10px; font-size: 13px; font-weight: 600; background: var(--track); color: var(--muted); }
+#hx .opd-delta i { margin: 0; font-size: 11px; }
+#hx .opd-delta.is-bad { background: var(--bad-bg); color: var(--bad); }
+#hx .opd-delta.is-good { background: var(--good-bg); color: var(--good); }
 #hx .kpi-prev { font-size: 13px; color: var(--muted); }
 #hx .hx-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
 #hx .hx-go {
@@ -265,10 +265,6 @@ html[data-theme="dark"] .content-wrapper.home-dash { background: #070c0a; }
 #hx .fin-big small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
 #hx .fin-split { display: grid; gap: 10px; }
 #hx .fin-split .hx-mini b { font-size: 16px; }
-#hx .fin-d { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#hx .fin-d.is-up { color: var(--good); background: var(--good-bg); }
-#hx .fin-d.is-down { color: var(--bad); background: var(--bad-bg); }
-#hx .fin-d.is-flat { color: var(--muted); background: var(--track); }
 #hx .fin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 #hx .fin-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; }
 #hx .fin-name { font-size: 15px; color: var(--ink); min-width: 0; overflow-wrap: break-word; }
@@ -384,7 +380,7 @@ html[data-theme="dark"] #hx .hx-select select option { background: #1a201d; colo
 /* ---------- รายรับ: คอลัมน์ยอดเงิน / ผลต่างกว้างคงที่ ทุกแถวตรงกัน ---------- */
 #hx .fin-row { grid-template-columns: minmax(0, 1fr) 7.5em 9.5em; }
 #hx .fin-row .fin-amt { text-align: right; }
-#hx .fin-row .fin-d { justify-self: stretch; justify-content: space-between; }
+#hx .fin-row .opd-delta { justify-self: stretch; justify-content: space-between; }
 #hx .fin-big { color: var(--good); }
 
 /* รายรับ: ขีดตั้ง (ช่วงที่เทียบ) ชัดขึ้น — หนา 3px สูงเกินแถบ สีเข้มเต็ม + ขอบสีพื้นแยกจากแถบ */
@@ -433,7 +429,7 @@ html[data-theme="dark"] #hx .hx-select select option { background: #1a201d; colo
     /* มือถือ: ชื่อ | ยอดเงิน แล้วแถบ | ผลต่าง — คอลัมน์ขวากว้างคงที่ ตัวเลขทุกแถวยังตรงกัน */
     #hx .fin-row { grid-template-columns: minmax(0, 1fr) 8.5em; }
     #hx .fin-row .fin-bar { grid-column: 1; grid-row: 2; }
-    #hx .fin-row .fin-d { grid-column: 2; grid-row: 2; }
+    #hx .fin-row .opd-delta { grid-column: 2; grid-row: 2; }
 }
 
 /* การ์ดหอ: ชื่อหอจางและบางลง ช่องไฟกว้างขึ้น · % ไม่หนาเกิน */
@@ -611,9 +607,9 @@ html[data-theme="dark"] #hx.v2 .hx-orbs i { opacity: .08; }
 #hx.v2 .hx-big small { margin-left: 8px; font-size: 15px; letter-spacing: 0; color: rgba(255, 255, 255, .96); }
 #hx.v2 .hx-kpi :is(.kpi-prev, .hx-sub) { color: rgba(255, 255, 255, .96); }
 #hx.v2 .hx-kpi .hx-sub b { color: #fff; }
-#hx.v2 .hx-kpi .kpi-chip { background: #fff; color: #3d4b44; }
-#hx.v2 .hx-kpi .kpi-chip.is-up { color: #b4261c; }
-#hx.v2 .hx-kpi .kpi-chip.is-down { color: #0b7a50; }
+#hx.v2 .hx-kpi .opd-delta { background: #fff; color: #3d4b44; }
+#hx.v2 .hx-kpi .opd-delta.is-bad { color: #b4261c; }
+#hx.v2 .hx-kpi .opd-delta.is-good { color: #0b7a50; }
 #hx.v2 .hx-links { flex-wrap: nowrap; gap: 8px; padding-top: 12px; }
 #hx.v2 .hx-kpi .hx-go {
     flex: 1 1 auto; justify-content: center; min-height: 38px; padding: 0 10px; border-radius: 13px; font-size: 13px; white-space: nowrap; color: #fff;

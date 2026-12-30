@@ -131,7 +131,7 @@ html[data-theme="dark"] body:has(.er-theme:not(.anc-page), .ipd-ward-page)::befo
     .oq-d, .oq-note, .oq-lv, .oq-table, .oq-kpi b span, .oq-seg button, .oq-range-sep, .oq-date,
     .oq-k-goal, .oq-k-note, .oq-sc-cmp, .oq-tabs-label, .oq-over-tabs button,
     .ward-status, .ward-period, .ward-detail, .bed-full, .ipd-flag-warn,
-    .anc-h-note, .anc-src, .anc-srcb, .anc-delta, .anc-lv, .anc-pass-of, .anc-st, .anc-filter-label, .anc-alert,
+    .anc-h-note, .anc-src, .anc-srcb, .anc-lv, .anc-pass-of, .anc-st, .anc-filter-label, .anc-alert,
     .ipd-filter-label, .ipd-quick-label, .ipd-quick-btn, .ipd-filter-reset, .ipd-filter-result, .ipd-flow-label, .ipd-ward-status,
     .patient-meta, .patient-badge, .patient-info-label, .admit-date, .doctor-name, .value,
     input, select, .form-control, .form-select

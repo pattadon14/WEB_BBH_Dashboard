@@ -157,11 +157,6 @@
 }
 .er-theme.anc-page .anc-srcb.is-t { background: var(--anc-alert-bg); color: var(--anc-alert-text); }
 
-/* แนวโน้ม 3 ปี: ลูกศรมีข้อความ (title) และเครื่องหมาย ▲▼ กำกับ ไม่พึ่งสีอย่างเดียว */
-.er-theme.anc-page .anc-delta { margin-left: 4px; font-size: 1rem; font-weight: 700; white-space: nowrap; }
-.er-theme.anc-page .anc-delta.is-up { color: var(--anc-ok-text); }
-.er-theme.anc-page .anc-delta.is-down { color: var(--anc-no-text); }
-
 .er-theme.anc-page .anc-chart-sm { min-height: 320px; }
 
 @media (max-width: 1399.98px) {

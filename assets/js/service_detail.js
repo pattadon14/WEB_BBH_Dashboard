@@ -144,9 +144,7 @@
 
         const diff = d.total - d.prev;
         const pct = d.prev ? Math.round(diff / d.prev * 100) : null;
-        const trend = diff === 0 ? '<span class="svc-trend">เท่าเดิม</span>'
-            : `<span class="svc-trend"><i class="fa-solid fa-arrow-${diff > 0 ? 'up' : 'down'}" aria-hidden="true"></i>
-               ${diff > 0 ? '+' : ''}${fmt(diff)}${pct === null ? '' : ` (${pct > 0 ? '+' : ''}${pct}%)`}</span>`;
+        const trend = bbhDelta(diff, fmt(Math.abs(diff)) + (pct === null ? '' : ` (${Math.abs(pct)}%)`));   // templates/header.php
         const peak = d.hours.reduce((a, b) => (b.n > a.n ? b : a), { h: null, n: 0 });
         const hh = h => String(h).padStart(2, '0');
 

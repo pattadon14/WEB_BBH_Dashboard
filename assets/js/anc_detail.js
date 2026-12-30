@@ -318,8 +318,7 @@ async function loadFy3() {
                 let arrow = '';
                 if (i > 0 && r.value !== null && data[i - 1][key].value !== null) {
                     const diff = r.value - data[i - 1][key].value;
-                    const better = LOWER.includes(key) ? diff < 0 : diff > 0;
-                    arrow = Math.abs(diff) < 0.05 ? '' : ` <span class="anc-delta ${better ? 'is-up' : 'is-down'}" title="${better ? 'ดีขึ้น' : 'แย่ลง'} ${fmt1(Math.abs(diff))} จุด">${diff > 0 ? '▲' : '▼'}${fmt1(Math.abs(diff))}</span>`;
+                    arrow = Math.abs(diff) < 0.05 ? '' : ' ' + bbhDelta(diff, fmt1(Math.abs(diff)), !LOWER.includes(key));
                 }
                 return `<td class="text-right${r.low_base ? ' is-faint' : ''}"><b>${fmtP(r.value)}</b>${arrow}<small class="anc-src">${fmtN(r.num)}/${fmtN(r.den)}</small></td>`;
             }).join('');
