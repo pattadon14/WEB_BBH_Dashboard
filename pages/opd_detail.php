@@ -54,10 +54,10 @@ function opd_info_btn(string $key, string $label, bool $onMast = false): string
                     เวลารอ &amp; คุณภาพบริการ
                 </button>
             </div>
+            <?php $checkPage = 'opd'; include __DIR__ . '/../templates/check_bell.php'; ?>
             <a class="opd-tool-btn is-3d" href="<?= BASE_URL ?>pages/opd_monitor.php">
                 <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Real time Monitor
             </a>
-            <?php $checkPage = 'opd'; include __DIR__ . '/../templates/check_bell.php'; ?>
             </div>
 
             <!-- =====================================================

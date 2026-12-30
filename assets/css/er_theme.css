@@ -588,7 +588,7 @@
 @media (max-width: 1199.98px) {   /* แถวเดียวไม่พอ: กระดิ่งอยู่ขวาสุดแถวเดียวกับปุ่มหน้าแรก แท็บลงแถวถัดไป */
     .er-theme .opd-toolbar:has(.er-check) { position: relative; }
     .er-theme .opd-toolbar:has(.er-check) .opd-page-tabs { order: 3; flex: 0 1 100%; }
-    .er-theme .er-check { position: static; margin-left: auto; }
+    .er-theme .er-check { position: static; order: 1; margin-left: auto; }
     .er-theme .er-check-panel { top: 56px; width: min(460px, 100%); }
 }
 
