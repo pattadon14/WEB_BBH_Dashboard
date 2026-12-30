@@ -547,6 +547,14 @@
 .er-theme .er-check-row.is-all { margin-top: 12px; border-bottom: 0; background: var(--er-tint); color: var(--er-text); }
 .er-theme .er-check-row.is-all b { font-size: 20px; white-space: nowrap; }
 .er-theme .er-check-msg { margin: 14px 0 4px; color: var(--er-muted-text); }
+/* วิธีตรวจและแก้ใน HOSxP เหนือรายชื่อของกระดิ่ง */
+.opd-drill-note { padding: 4px 0 12px; }
+.er-theme .er-guide { padding: 8px 16px; border: 1px solid var(--er-line); border-radius: 12px; background: var(--er-wash); color: var(--er-ink-text); font-size: 1.25rem; line-height: 1.45; }
+.er-theme .er-guide summary { color: var(--er-text); font-weight: 700; cursor: pointer; }
+:root .er-theme .er-guide summary:focus-visible { outline: 2px solid var(--er-solid); outline-offset: 2px; }
+.er-theme .er-guide h4 { margin: 12px 0 0; color: var(--er-text); font-size: 1.35rem; font-weight: 700; }
+.er-theme .er-guide-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 28px; margin-top: 8px; }
+.er-theme .er-guide ul { margin: 0; padding-left: 1.4em; }
 @media (max-width: 1199.98px) {   /* แถวเดียวไม่พอ: กระดิ่งอยู่ขวาสุดแถวเดียวกับปุ่มหน้าแรก แท็บลงแถวถัดไป */
     .er-theme .opd-toolbar:has(.er-check) { position: relative; }
     .er-theme .opd-toolbar .er-tabs { order: 3; flex: 0 1 100%; }

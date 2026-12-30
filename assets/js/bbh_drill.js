@@ -14,6 +14,7 @@
  *         คลิกหัวคอลัมน์ทุกคอลัมน์เพื่อเรียง (Export เรียงตามที่เห็น)
  *   filters: [[key, ชื่อตัวกรอง], ...]      หรือ data => [...]
  *   mapRows: data => rows,                 (ไม่ใส่ = data.rows) เติมฟิลด์ที่คำนวณได้ เพื่อใช้กรอง/ค้นหา
+ *   note: html,                            // คำแนะนำเหนือตาราง (ผู้เรียก escape เอง)
  *   placeholder: 'ค้นหา …',               searchKeys: [key, ...] (ไม่ใส่ = ทุกคอลัมน์)
  *   exportCols: [[key, หัว], ...]          (ไม่ใส่ = cols)
  *   cell: (row, key) => html | undefined,   // แสดงเซลล์พิเศษ (ค่าที่คืนต้อง escape เองด้วย bbhDrill.esc)
@@ -61,6 +62,7 @@ window.bbhDrill = (function () {
                 <button type="button" class="opd-drill-export" data-el="export"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Export Excel</button>
             </div>
             <div class="opd-drill-filters" data-el="filters"></div>
+            <div class="opd-drill-note" data-el="note" hidden></div>
             <div class="opd-drill-body" data-el="body"></div>
             <nav class="opd-drill-pager" data-el="pager" aria-label="เปลี่ยนหน้ารายชื่อ"></nav>`;
         // วางใต้ .content-wrapper ให้ได้สีธีมของหน้า (เช่น .er-theme)
@@ -115,6 +117,8 @@ window.bbhDrill = (function () {
         el.q.placeholder = opts.placeholder || 'ค้นหา HN / ชื่อ';
         el.export.disabled = true;
         el.filters.innerHTML = '';
+        el.note.innerHTML = opts.note || '';
+        el.note.hidden = !opts.note;
         el.pager.innerHTML = '';
         el.body.innerHTML = '<p class="opd-drill-msg"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> กำลังโหลดรายชื่อ…</p>';
         if (!dlg.open) dlg.showModal();
@@ -215,6 +219,7 @@ window.bbhDrill = (function () {
                     return `<tr${href ? ` class="is-link" data-href="${esc(href)}"` : ''}><td>${start + i + 1}</td>${cols.map(([k, , o = {}]) => `<td${o.nowrap || o.max ? ' class="nw"' : ''}>${cellHtml(r, k, o)}</td>`).join('')}</tr>`;
                 }).join('')}</tbody>
             </table>`;
+        if (state.opts.note) el.body.prepend(el.note);   // เลื่อนไปพร้อมตาราง และคงสถานะกาง/พับไว้ตอนเรียงหรือเปลี่ยนหน้า
         el.body.scrollTop = 0;
 
         const btn = (p, label, aria, disabled, current) =>

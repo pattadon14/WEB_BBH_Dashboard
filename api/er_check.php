@@ -40,12 +40,12 @@ try {
         $rules = [];
         foreach (ER_CHECK_RULES as $k => [$rg, $name, $effect]) {
             if ($rg === $g) {
-                $rules[] = ['key' => $k, 'name' => $name, 'effect' => $effect, 'n' => $n[$k]];
+                $rules[] = ['key' => $k, 'name' => $name, 'effect' => $effect, 'n' => $n[$k], 'guide' => ER_CHECK_GUIDE[$k]];
             }
         }
         $groups[] = ['key' => $g, 'title' => $title, 'rules' => $rules];
     }
-    echo json_encode(['days' => $days, 'd1' => $d1, 'd2' => $d2, 'visits' => $res['visits'], 'n' => $people, 'groups' => $groups], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['days' => $days, 'd1' => $d1, 'd2' => $d2, 'visits' => $res['visits'], 'n' => $people, 'tips' => ER_CHECK_TIPS, 'groups' => $groups], JSON_UNESCAPED_UNICODE);
 
 } catch (Throwable $e) {
     api_fail($e, 'er_check');

@@ -113,6 +113,7 @@ window.erList = (function () {
         bbhDrill.open({
             title: o.title,
             sub: o.sub,
+            note: o.note,
             tone: 'er',
             url: bbhDrill.root + 'api/er_visit_list.php?' + new URLSearchParams(params),
             cols: range ? [dateCol, ...cols] : cols,

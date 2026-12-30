@@ -24,9 +24,18 @@
                 <span>${esc(name)}<small>${esc(effect)}</small></span><b>${tail}</b></button>`;
         const groups = data.groups.map(g => ({ ...g, rules: g.rules.filter(r => r.n).sort((a, b) => b.n - a.n) })).filter(g => g.rules.length);
         body.innerHTML = (data.n
-            ? row('all', `ควรตรวจสอบ ${fmt(data.n)} ครั้ง`, `จาก ${fmt(data.visits)} ครั้งที่มา ER และจบการรักษาแล้ว 1 ครั้งมีได้หลายเรื่อง`, 'ดูทั้งหมด', 'is-all')
+            ? row('all', `ควรตรวจสอบ ${fmt(data.n)} ครั้ง`, `จาก ${fmt(data.visits)} ครั้งที่มา ER และจบการรักษาแล้ว กดแต่ละเรื่องเพื่อดูรายชื่อและวิธีแก้`, 'ดูทั้งหมด', 'is-all')
             : '<p class="er-check-msg">ไม่พบรายการที่ควรตรวจสอบในช่วงนี้</p>')
             + groups.map(g => `<h3 class="er-check-group">${esc(g.title)}</h3>` + g.rules.map(r => row(r.key, r.name, r.effect, fmt(r.n))).join('')).join('');
+    }
+
+    // วิธีตรวจและแก้ใน HOSxP เหนือรายชื่อ (ER_CHECK_GUIDE) · เรื่องเดียวกางไว้ให้ ดูทั้งหมด/จอเล็กพับไว้
+    function guide(rules) {
+        const esc = bbhDrill.esc, box = (title, a) => `<div><b>${title}</b><ul>${a.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+        const one = rules.length === 1, tips = box('ก่อนแก้ทุกครั้ง', data.tips);
+        return `<details class="er-guide"${one && innerWidth >= 768 ? ' open' : ''}><summary><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> วิธีตรวจและแก้ใน HOSxP</summary>`
+            + (one ? '' : `<div class="er-guide-cols">${tips}</div>`)
+            + rules.map(r => `${one ? '' : `<h4>${esc(r.name)}</h4>`}<div class="er-guide-cols">${box('ตรวจอะไร', r.guide.check)}${box('แก้อย่างไร', r.guide.fix)}${one ? tips : ''}</div>`).join('') + '</details>';
     }
 
     async function load() {
@@ -74,7 +83,8 @@
         if (!r || !data) return;
         const key = r.dataset.check;
         const rule = data.groups.flatMap(g => g.rules).find(x => x.key === key);
-        erList.open({ title: rule ? rule.name : 'ข้อมูลที่ควรตรวจสอบ', sub: DAYS[data.days], type: 'check', v: key, d1: data.d1, d2: data.d2 });
+        const rules = rule ? [rule] : data.groups.filter(g => g.key !== 'ask').flatMap(g => g.rules).filter(x => x.n);
+        erList.open({ title: rule ? rule.name : 'ข้อมูลที่ควรตรวจสอบ', sub: DAYS[data.days], type: 'check', v: key, d1: data.d1, d2: data.d2, note: guide(rules) });
     });
 
     bbhPoll(() => { if (panel.hidden && days === 2) load(); }, 5 * 60 * 1000);   // หน้าจอที่เปิดค้างไว้: ตัวเลขบนกระดิ่งไม่ค้างของเก่า
