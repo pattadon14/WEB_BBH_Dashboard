@@ -243,7 +243,7 @@
 }
 :root body .er-theme.opd-theme .oq-overview .oq-kpi.is-bad::before { background: #e5484d; }
 :root body .er-theme.opd-theme .oq-overview .oq-kpi.is-warn::before { background: #f79009; }
-@media (max-width: 1399.98px) {
+@media (max-width: 1599.98px) {   /* ตรงกับ .oq-kpis 3 คอลัมน์ใน opd_quality.css */
     :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(3n+1) { border-left: 0; }
     :root body .er-theme.opd-theme .oq-overview .oq-kpi:nth-child(n+4) { border-top: 1px solid var(--g-line); }
 }
