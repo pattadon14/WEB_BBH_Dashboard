@@ -178,6 +178,10 @@
 
 /* ไอคอนขึ้น/ลง + % บนแถบหัว OPD / ER (bbhCompareText ใน header.php) */
 .opd-delta {
+    display: inline-block;
+    margin-right: 4px;
+    padding: 1px 10px;
+    border-radius: 999px;
     font-weight: 700;
     white-space: nowrap;
 }

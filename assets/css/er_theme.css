@@ -94,7 +94,10 @@
 .er-theme .er-mast-heading { min-width: 0; }
 .er-theme .er-mast-title { margin: 0; font-size: 2.1rem; font-weight: 700; line-height: 1.2; color: var(--er-on-mast); overflow-wrap: break-word; }
 .er-theme .er-mast-sub { margin: 4px 0 0; color: var(--er-on-mast-dim); }
-:root .er-theme .er-mast .opd-delta { color: var(--er-on-mast); font-weight: 700; }
+/* ป้ายเทียบสัปดาห์ก่อน สีชุดเดียวกับ .kpi-chip หน้าแรก (home.css): มากขึ้นแดง น้อยลงเขียว */
+:root .er-theme .er-mast .opd-delta { background: #fff; color: #3d4b44; }
+:root .er-theme .er-mast .opd-delta.is-up { color: #b4261c; }
+:root .er-theme .er-mast .opd-delta.is-down { color: #0b7a50; }
 /* ตัวเลือกช่วงเวลาบนแถบหัว: รางพื้นขาว ปุ่มที่เลือกนูน 3D สีธีม (แบบเดียวกับ .bbh-seg ของหน้า IPD) */
 :root .er-theme .er-mast .oq-seg { background: var(--er-page-bg); border-color: transparent; }
 :root .er-theme .er-mast .oq-seg button { color: var(--er-text); }

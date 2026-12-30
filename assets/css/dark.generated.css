@@ -502,6 +502,16 @@ html[data-theme="dark"] .er-theme {
     --er-page-bg: #161616;
     --er-on-mast-rule: rgba(56, 56, 56, 0.3);
 }
+html[data-theme="dark"] .er-theme .er-mast .opd-delta {
+    background: #161616;
+    color: #bfd0c7;
+}
+html[data-theme="dark"] .er-theme .er-mast .opd-delta.is-up {
+    color: #fea699;
+}
+html[data-theme="dark"] .er-theme .er-mast .opd-delta.is-down {
+    color: #79d6a7;
+}
 html[data-theme="dark"] .er-theme .er-mast .oq-seg button[aria-pressed="true"] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--er-solid) 86%, #161616), var(--er-solid) 60%);
 }
